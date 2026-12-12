@@ -1,0 +1,3 @@
+export default function DefaultLayout({ children }: { children: React.ReactNode }) {
+  return <html lang="fr"><body>{children}</body></html>;
+}

@@ -1,0 +1,24 @@
+# Local project archive. Publish the application and CI only.
+/*
+!/.gitignore
+!/.github/
+/.github/*
+!/.github/workflows/
+!/website/
+/website/*
+!/website/full-version/
+/website/full-version/src/assets/
+**/.DS_Store
+**/.env*
+**/*.pem
+**/*.key
+**/*.tsbuildinfo
+**/node_modules/
+**/.next/
+**/next-env.d.ts
+**/coverage/
+**/test-results/
+**/playwright-report/
+**/.lighthouseci/
+**/.evidence/
+**/raw-export/
