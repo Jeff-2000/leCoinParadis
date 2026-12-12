@@ -17,8 +17,8 @@ for (const width of [320,390,768,1440]) {
         await expect(page.locator('html')).toHaveAttribute('lang',locale);
         await expect(page.locator('html')).toHaveCSS('color-scheme',colorScheme);
         await expect(page.locator('main')).toContainText(business.location);
-        await expect(page.getByRole('main').getByRole('heading')).toHaveText('Le Coin Paradis');
-        const link = page.getByRole('main').getByRole('link');
+        await expect(page.getByRole('main').getByRole('heading',{level:1})).toBeVisible();
+        const link = page.getByRole('main').getByRole('link').first();
         await page.keyboard.press('Tab');
         const skip = page.locator('a[href="#main-content"]');
         await expect(skip).toBeFocused();
@@ -36,7 +36,8 @@ for (const width of [320,390,768,1440]) {
         expect(axe.violations.filter(v => ['critical','serious'].includes(v.impact ?? ''))).toEqual([]);
         await page.screenshot({path:info.outputPath('fixture.png')});
         await page.keyboard.press('Enter');
-        await expect(page).toHaveURL(paths[locale === 'fr' ? 'en' : 'fr']);
+        if (width === 320 || width === 768) await expect(page.locator('[data-book-chooser]')).toBeVisible();
+        else await expect(page).toHaveURL(locale==='fr'?'/fr/restaurant/reserver':'/en/restaurant/book');
         expect(errors).toEqual([]);
       });
     }
@@ -46,9 +47,9 @@ test('native FR entry and language link without JS', async ({browser,baseURL}) =
   const page = await browser.newPage({javaScriptEnabled:false,baseURL});
   await page.goto('/');
   await expect(page).toHaveURL('/fr');
-  await page.getByRole('main').getByRole('link').click();
+  await page.locator('[data-shell-footer] a[data-shell-language]').click();
   await expect(page).toHaveURL('/en');
-  await expect(page.getByText('Sample data')).toBeVisible();
+  await expect(page.getByRole('main')).toHaveAttribute('data-public-page','home');
   await page.close();
 });
 

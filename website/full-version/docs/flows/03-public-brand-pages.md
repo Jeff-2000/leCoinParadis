@@ -1,0 +1,57 @@
+# Phase 3 · Public brand pages
+
+Phase 2 approval `bd9559b`. Phase 3 is stacked on `flow/02-shared-shell` for review. The public implementation is indexed by explicit FR/EN route pairs. Read-only source ordering is defined in the development map. [FigJam development map](https://www.figma.com/board/1UR3RXNv1bS40jGgzihi9y?node-id=23-175)
+
+## Routes and reference frames
+
+Page 07 governs 1440 and 390 px. Édition 08 governs 768 and 320 px. Each URL renders from the same shared shell in both themes.
+
+| Page | FR · EN | 1440 | 768 | 390 | 320 |
+|---|---|---|---|---|---|
+| home | `/fr` · `/en` | [182:3](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-3) | [343:127](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-127) | [182:8890](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-8890) | [343:129](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-129) |
+| experiences | `/fr/univers` · `/en/experiences` | [182:611](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-611) | [343:131](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-131) | [182:9534](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-9534) | [343:133](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-133) |
+| venue | `/fr/le-lieu` · `/en/the-venue` | [182:5629](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-5629) | [343:135](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-135) | [182:14151](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-14151) | [343:137](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-137) |
+| restaurant | `/fr/restaurant` · `/en/restaurant` | [182:1149](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-1149) | [343:139](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-139) | [182:9895](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-9895) | [343:141](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-141) |
+| beauty | `/fr/esthetique-coiffure` · `/en/beauty-hair` | [182:1530](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-1530) | [343:143](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-143) | [182:10236](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-10236) | [343:145](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-145) |
+| wellness | `/fr/bien-etre` · `/en/wellness` | [182:3321](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-3321) | [343:147](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-147) | [182:12077](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-12077) | [343:149](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-149) |
+| stays | `/fr/hebergement` · `/en/stays` | [182:4460](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-4460) | [343:155](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-155) | [182:13060](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-13060) | [343:157](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-157) |
+| music | `/fr/piano-chant` · `/en/piano-singing` | [182:5048](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-5048) | [343:159](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-159) | [182:13621](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-13621) | [343:161](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-161) |
+| upcoming | `/fr/a-venir` · `/en/coming-soon` | [182:5380](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-5380) | [343:163](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-163) | [182:13926](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-13926) | [343:165](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-165) |
+| contact | `/fr/contact` · `/en/contact` | [182:6342](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-6342) | [343:167](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-167) | [182:14778](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=182-14778) | [343:169](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=343-169) |
+
+## Component and content mapping
+
+| Figma | Source | Behavior |
+|---|---|---|
+| Header 79:309, Footer 80:572, chooser 263:14181 / 263:14207 | `src/components/shell/` | Phase 2 landmarks, language and theme behavior, mobile menu and native booking controls |
+| Button 72:98, Link 74:50, icons 71:7 and 433:1100 | `src/components/controls/actions.tsx`, `src/components/Icon.tsx` | Phase 1 targets and semantic token bindings |
+| Media 77:133, Signature word 108:1025, Location card 82:531, Info row 77:140 | `src/components/brand-pages/editorial.tsx` | Responsive images, labeled concept visuals, decorative signature words, pin and public venue facts |
+| Service card 81:500, Activity card 81:548 | `src/components/brand-pages/discovery.tsx` | Native service links and in-page index, editorial cards, upcoming alert entries and directions |
+| Menu row 77:134, Prestation card 103:650, Accordion item 105:1228 | `src/components/brand-pages/service-pages.tsx`, `editorial.tsx` | Dessert selection, treatment families, disclosure FAQ and concept gallery |
+| Story chapter 108:1000, Value flip card 103:849 | `src/components/brand-pages/venue.tsx` | Story chapters and keyboard-operable value disclosures |
+| Roles, layout, type and motion tokens, Locale 182:19753 | `src/styles/generated/figma.css`, `src/i18n/generated/` | Read-only exports. Shared confirmed labels use the Locale keys. Adapted editorial copy is authored in FR/EN pairs in the templates. |
+
+The whole site uses **Cocody, Riviera Bonoumin, Abidjan**, including the map card, venue facts and English. The hours and telephone are the approved general public venue facts. Operational service availability is separate. Four dessert prices come from the reviewed export and carry the localized **Tarif à valider** status.
+
+The Home, restaurant and beauty derivatives reuse approved local presentation artwork. Seven additional image pairs in `public/editorial/` are derived from existing media in the Nos univers reference. Each has a 480 px and a wider candidate. Dining and salon detail feed the galleries, wellness, stays and music feed the service index, and studio and vehicles feed the previews. Each image has a visible **Visuel généré / Generated visual** caption. There are no documentary images of the venue in this phase.
+
+## Deliberate differences from the reference
+
+- Existing header and footer use the accepted implementation at the approved commit. The public pages share real responsive DOM. The two compact Home layouts use the chooser, while 390 and 1440 expose both direct booking actions.
+- Desktop and phone designs differ in paragraph spacing, localized wrapping and some block placement. There is no independent Figma export of all FR/EN and theme combinations. The comparison viewer pairs each rendered configuration with the saved source mode at the corresponding width. Figma exports for certain Édition 08 frames show only the clipped viewport. The component design context includes the rest of the layout.
+- Incorporates D5 compact public fact rows and D10 styled per-letter signature motion. Meaningful heading text is available as a complete accessible string. The background signature word is decorative and suppressed from assistive technology.
+- Existing artwork is treated as concept art. The three enquiry-led heroes use the Page 07 icon panels at 1440 and 390 px and the captioned Édition 08 artwork at 768 and 320 px. Verified descriptions replace unsupported copy about live service availability or payment.
+- Keep the alert, enquiry, quote, booking, account and payment flows at the review-fixture boundary. Links resolve to labeled review pages; open contact forms and email signup fields wait for their implementation phase. The About values use native disclosures and a brief perspective reveal so the readable content stays accessible with reduced motion and JavaScript disabled.
+- The venue map is a static schematic, with a native link to the supplied pin. The client still needs to verify the entrance pin before release.
+
+## 2D motion
+
+[Motion spec v1](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=88-8036) · [Signature interactions](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=118-5083)
+
+Transforms and opacity use the existing duration and easing tokens. The Home image settles at 1.04 → 1 while in-flow sizing stays stable. Decorative signature letters enter in small staggered groups. Story chapter marks move with native scroll timelines where the browser supports them. Service imagery responds to hover and keyboard focus. The gallery uses a native dialog, explicit close and focus return; the inline disclosure remains accessible through its link. Normal navigation stays native, with a brief crossfade in browsers supporting same-origin view transitions. Reduced motion disables these animations and preserves the same content and actions. Video playback waits for approved playable media and captions.
+
+## Evidence and review gate
+
+Open `website/full-version/.evidence/p3/index.html` for the local comparison viewer and `coverage.csv` for the source/render register. `verify.log` records the suite and cold 4G checks. The public matrix checks the ten pages across all sixteen width/locale/theme combinations. The booking test uses ordinary real browser navigation with JavaScript and WebGL disabled. The separate gallery test checks keyboard focus return, native reduced motion and current-route theme continuity. Cold instrumentation uses the existing 4 Mbps / 1 Mbps / 120 ms profile. LHCI repeats each localized Home three times.
+
+Chrome lab results cover local site behavior. Client-device 60 fps, one-frame feedback, field INP, a screen reader session, Safari and Firefox, operational concurrency and full-journey payload remain open. Later phases retain B1/B2 scope gates and B3 operational configuration. Launch still depends on client photo and copy clearance, verified contact and legal text, merchant onboarding and the client-owned domain, hosting and email plan. Review Phase 3 before building the booking engine.

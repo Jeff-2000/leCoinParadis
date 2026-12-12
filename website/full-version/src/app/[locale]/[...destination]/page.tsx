@@ -1,4 +1,6 @@
 import {Shell} from '@/components/shell/Shell';
+import {BrandPage} from '@/components/brand-pages/BrandPage';
+import {isPublicPage} from '@/components/brand-pages/content';
 import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {isLocale, translator} from '@/i18n/locales';
@@ -31,6 +33,7 @@ export default async function Destination({params}: Props) {
   if(!isLocale(locale)) notFound();
   const route=shellRouteAt(locale,'/'+locale+'/'+destination.join('/'));
   if(!route) notFound();
+  if(isPublicPage(route)) return <Shell locale={locale} route={route}><BrandPage locale={locale} route={route}/></Shell>;
   const t=translator(locale);
   const fr=locale==='fr';
   return <Shell locale={locale} route={route}><main id="main-content" tabIndex={-1} className={styles.fixture}>
