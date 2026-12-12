@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Icon } from "@/components/Icon";
 import beauty from "@/components/content/beauty.gen.webp";
+import visit from "./visit.gen.webp";
 import { DatePicker, PartySizeStepper, type PickerMode, type Selection } from "./Calendar";
 import {
   AccountTile, BookingSteps, BookingSummary, ChoiceCard, CreditMeter, NextVisit,
@@ -33,10 +34,12 @@ export function BookingGallery({ locale }: { locale: keyof typeof messages }) {
   const [choice,setChoice] = useState(1);
   const [status,setStatus] = useState<PaymentState>("pending");
   const [remaining,setRemaining] = useState<Credit>(3);
-  const [ticket,setTicket] = useState<"confirmed"|"pending"|"closed">("pending");
+  const [outcomeNotice,setOutcomeNotice] = useState(false);
   const titles = { confirmed:t["t/277"],pending:t["t/228"],expired:t["t/497"],failed:t["t/512"],review:t["t/508"] };
   const details = { confirmed:t["t/552"],pending:t["t/498"],expired:t["t/502"],failed:t["t/513"],review:t["t/509"] };
   const tones = {confirmed:"success",pending:"pending",expired:"warning",failed:"error",review:"info"} as const;
+  const ticket = status === "confirmed" ? "confirmed" : status === "failed" || status === "expired" ? "closed" : "pending";
+  const stateActions = {confirmed:t["t/917"],pending:t["t/499"],expired:t["t/055"],failed:t["t/270"],review:t["t/500"]};
   const amounts = {total:"35 000 FCFA",deposit:"10 500 FCFA",balance:"24 500 FCFA"};
   const facts = [
     {icon:"calendar",label:t["t/102"],value:t["t/1042"]},
@@ -55,7 +58,7 @@ export function BookingGallery({ locale }: { locale: keyof typeof messages }) {
     <div data-master="75:143"><PartySizeStepper locale={locale} min={1} max={6} value={party} onChange={setParty}/></div>
     <div className={s.row}>{(Object.keys(options) as PickerMode[]).map(key=>
       <button type="button" key={key} onClick={()=>setPicker(key)} className={`cp-label ${s.slot}`} aria-pressed={picker===key}>{options[key]}</button>)}</div>
-    <div data-master="105:1053">
+    <div tabIndex={-1} id={group+"-dates"} data-master="105:1053">
       <DatePicker key={picker} locale={locale} mode={picker} today={demo.today}
         selection={picker==="range" ? range : date} onChange={next=>{ setConfirmed(false); if (picker==="range") setRange(next); else setDate(next); }}
         onConfirm={()=>setConfirmed(true)} times={times} unavailable={{"2026-12-16":t["t/1011"],"2027-01-05":t["t/1011"]}}/>
@@ -74,7 +77,7 @@ export function BookingGallery({ locale }: { locale: keyof typeof messages }) {
           <ChoiceCard title="Jacuzzi" detail="" eyebrow={fr?"Bien-être":"Wellness"} icon="waves" unavailable={t["t/1011"]}
             selected={false} onSelect={()=>setChoice(2)}/>
         </div>
-        <fieldset id={group+"-payment"} data-master="181:1207" className={s.stack}>
+        <fieldset tabIndex={-1} id={group+"-payment"} data-master="181:1207" className={s.stack}>
           <legend className="cp-label">{t["t/213"]} · {t["t/990"]}</legend>
           {methods.map(m=><PaymentOption key={m} locale={locale} name={group} checked={m===method} method={m} onChange={setMethod}/>)}
         </fieldset>
@@ -82,9 +85,8 @@ export function BookingGallery({ locale }: { locale: keyof typeof messages }) {
     </div>
     <h3 className="cp-heading-2">{t["t/1039"]}</h3>
     <label className="cp-label">{t["t/990"]} <select value={status} onChange={e=>{
-      const value = e.target.value as PaymentState;
-      setStatus(value);
-      setTicket(value === "confirmed" ? "confirmed" : value === "failed" || value === "expired" ? "closed" : "pending");
+      setOutcomeNotice(false);
+      setStatus(e.target.value as PaymentState);
     }}>
       {states.map(key=><option key={key} value={key}>{titles[key]}</option>)}
     </select></label>
@@ -93,38 +95,40 @@ export function BookingGallery({ locale }: { locale: keyof typeof messages }) {
         detail={details[status]} reference={demo.reference}/></div>
       <div data-master="77:233"><PaymentStatus status={status} title={titles[status]} detail={details[status]}
         reference={t["t/273"] + " " + demo.reference}>
-        <a className={`cp-label ${s.textLink}`} href={"#"+group+"-ticket"}>{t["t/917"]}<Icon name="arrow-right" size={16}/></a>
-        <span className="cp-small">{t["t/990"]}</span>
+        {status === "pending" || status === "review" ?
+          <button type="button" className={`cp-label ${s.textLink}`}
+            onClick={()=>setOutcomeNotice(true)}>{stateActions[status]}<Icon name="arrow-right" size={16}/></button> :
+          <a className={`cp-label ${s.textLink}`}
+            href={"#"+group+(status === "expired" ? "-dates" : status === "failed" ? "-payment" : "-ticket")}>
+            {stateActions[status]}<Icon name="arrow-right" size={16}/></a>}
+        <span className="cp-small" aria-live="polite">{outcomeNotice ? details[status] : t["t/131"]}</span>
       </PaymentStatus></div>
     </div>
     <h3 className="cp-heading-2">{t["t/490"]}</h3>
+    <div data-master="388:23066"><NextVisit locale={locale} title={t["t/460"]} service={t["t/461"]}
+      when={t["t/1042"]} image={visit} amounts={amounts} status={status} statusLabel={titles[status]}
+      reference={t["t/273"] + " " + demo.reference} manageHref={"#"+group+"-ticket"}
+      directionsHref="https://maps.google.com/?q=5.355662,-3.972913"/></div>
     <div className={s.columns}>
       <div className={s.stack}>
-        <div data-master="388:23066"><NextVisit title={fr?"Prochaine visite":"Next visit"} service={t["t/1041"]} rows={facts}>
-          <a className={`cp-label ${s.action}`} href={"#"+group+"-ticket"}>{t["t/507"]}</a>
-        </NextVisit></div>
         <div data-master="388:23115" className={s.tiles}>
-          <AccountTile title={t["t/918"]} detail={t["t/919"]} icon="document" href={"#"+group+"-quote"}/>
-          <AccountTile title={t["t/931"]} detail={t["t/920"]} icon="wallet" href={"#"+group+"-payment"}/>
+          <AccountTile title={t["t/468"]} metric={t["t/469"]} detail={t["t/470"]} href={"#"+group+"-quote"}/>
+          <AccountTile title={t["t/471"]} metric={t["t/472"]} detail={t["t/473"]} href={"#"+group+"-credits"}/>
         </div>
-        <div id={group+"-quote"} data-master="435:1168"><Timeline locale={locale} steps={[
+        <div tabIndex={-1} id={group+"-quote"} data-master="435:1168"><Timeline locale={locale} steps={[
           {state:"done",title:t["t/1034"],detail:t["t/1035"]},
-          {state:"current",title:t["t/1029"],detail:t["t/1036"]},
+          {state:status === "review" ? "issue" : "current",title:t["t/1029"],detail:t["t/1036"]},
           {state:"upcoming",title:t["t/1030"],detail:t["t/1037"]},
           {state:"upcoming",title:t["t/1031"],detail:t["t/1032"]},
         ]}/></div>
       </div>
       <div className={s.stack}>
-        <label id={group+"-ticket"} className="cp-label">{t["t/117"]} <select value={ticket} onChange={e=>setTicket(e.target.value as typeof ticket)}>
-          <option value="confirmed">{t["t/277"]}</option><option value="pending">{t["t/550"]}</option>
-          <option value="closed">{fr?"Dossier clos":"Closed"}</option>
-        </select></label>
-        <div data-master="435:1353"><Ticket status={ticket} locale={locale} venue="Le Coin Paradis" service={t["t/1041"].split(" · ")[0]!}
+        <div tabIndex={-1} id={group+"-ticket"} data-master="435:1353"><Ticket status={ticket} locale={locale} venue="Le Coin Paradis" service={t["t/461"]}
           rows={facts} amounts={amounts} reference={demo.reference}/></div>
         <label className="cp-label">{t["t/808"]} <select value={remaining} onChange={e=>setRemaining(Number(e.target.value) as Credit)}>
           {[4,3,2,1,0].map(n=><option key={n}>{n}</option>)}
         </select></label>
-        <div data-master="434:1311"><CreditMeter remaining={remaining} locale={locale} title={t["t/1025"]} validity={t["t/1026"]}/></div>
+        <div tabIndex={-1} id={group+"-credits"} data-master="434:1311"><CreditMeter remaining={remaining} locale={locale} title={t["t/1025"]} validity={t["t/1026"]}/></div>
       </div>
     </div>
   </div>;

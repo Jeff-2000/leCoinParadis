@@ -2,7 +2,7 @@
 import {chromium} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {writeFileSync,mkdirSync,existsSync,readFileSync} from 'node:fs';
-const root='.evidence/p1';
+const root=process.env.CP_EVIDENCE_DIR ?? '.evidence/p1';
 mkdirSync(root+'/renders',{recursive:true});
 const browser=process.env.INDEX_ONLY?undefined:await chromium.launch({channel:process.env.PW_CHANNEL||undefined,args:['--disable-webgl']});
 const results=[];
@@ -30,6 +30,12 @@ async function worker(){
       if(!['foundations','motion'].includes(section))await page.locator('main [data-master]').first().waitFor({timeout:8000});
       await page.evaluate(async()=>{
         await Promise.all([...document.images].map(img=>{img.loading='eager';return img.decode().catch(()=>{})}));
+        const icons = new Set([...document.querySelectorAll('[data-icon]')].map(el=>el.dataset.icon));
+        await Promise.all([...icons].map(name=>{
+          const icon=new Image();
+          icon.src='/icons/'+name+'.svg';
+          return icon.decode();
+        }));
         await document.fonts.ready;window.scrollTo(0,0);
       });
       const result=await page.evaluate(()=>{
@@ -59,6 +65,13 @@ async function worker(){
       if(section==='content'){
         await page.locator('[data-master="108:977"] button[aria-haspopup=dialog]').first().click();
         const dialog=page.locator('dialog[open]');
+        await dialog.evaluate(async el=>{
+          await Promise.all([...el.querySelectorAll('[data-icon]')].map(node=>{
+            const icon=new Image();
+            icon.src='/icons/'+node.dataset.icon+'.svg';
+            return icon.decode();
+          }));
+        });
         await dialog.screenshot({path:root+'/renders/'+key+'-drawer.png',animations:'disabled'});
         await page.keyboard.press('Escape');
       }

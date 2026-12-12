@@ -28,11 +28,18 @@
 .secondary {background:var(--cp-action-secondary-bg);color:var(--cp-action-secondary-fg);}
 .outline {border:var(--cp-stroke-hairline) solid var(--cp-border-strong);}
 .glass,.header[data-surface=glass] .bar {
-  background:var(--cp-bg-glass);
+  background:var(--cp-bg-raised);
   color:var(--cp-fg-primary);
-  border:var(--cp-stroke-hairline) solid var(--cp-border-specular);
-  backdrop-filter:blur(var(--cp-blur-glass));
+  border:var(--cp-stroke-hairline) solid var(--cp-border-subtle);
   box-shadow:var(--cp-glass-shadow);
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .glass,.header[data-surface=glass] .bar {
+    background:var(--cp-bg-glass);
+    border-color:var(--cp-border-specular);
+    -webkit-backdrop-filter:blur(var(--cp-blur-glass));
+    backdrop-filter:blur(var(--cp-blur-glass));
+  }
 }
 .button:enabled:hover {box-shadow:var(--cp-elevation-2);}
 .button:enabled:active {box-shadow:none;opacity:.9;}
@@ -132,7 +139,7 @@
   .bar {padding-inline:var(--cp-space-8);}
   .actions .button {padding-inline:var(--cp-space-16);}
 }
-@container (min-width:360px) {
+@container (min-width:340px) {
   .brandText {display:inline;}
 }
 @container (min-width:560px) {
@@ -201,11 +208,18 @@
 .menuPreview {width:390px;padding:var(--cp-space-16);background:var(--cp-bg-page);border:var(--cp-stroke-hairline) solid var(--cp-border-subtle);border-radius:var(--cp-radius-lg);}
 .stack>.inverse {padding:var(--cp-space-16);background:var(--cp-bg-footer);}
 .feedback {position:sticky;bottom:var(--cp-space-16);background:var(--cp-bg-raised);color:var(--cp-fg-primary);padding:var(--cp-space-8);border:var(--cp-stroke-hairline) solid var(--cp-border-strong);border-radius:var(--cp-radius-md);}
+.footerOption {display:flex;align-items:center;flex-wrap:wrap;gap:var(--cp-space-12);margin-block-end:var(--cp-space-12);}
+.footerOption select {font:inherit;color:inherit;background:var(--cp-bg-raised);border:var(--cp-stroke-hairline) solid var(--cp-border-strong);border-radius:var(--cp-radius-sm);min-height:var(--target);padding-inline:var(--cp-space-8);}
 @media (prefers-reduced-motion:reduce) {
   .spinner {animation:none;}
   .link:hover [data-icon] {transform:none;}
   .gallery * {transition:none;}
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass,.header[data-surface=glass] .bar {background:var(--cp-bg-raised);backdrop-filter:none;}
+  .glass,.header[data-surface=glass] .bar {
+    background:var(--cp-bg-raised);
+    border-color:var(--cp-border-subtle);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
 }

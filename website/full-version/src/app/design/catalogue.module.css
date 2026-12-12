@@ -34,10 +34,10 @@
   height:var(--cp-stroke-focus);background:currentColor;
 }
 .main{padding-block:var(--cp-space-32) var(--cp-space-80)}
-.main>h1{margin-bottom:var(--cp-space-32)}
+.main h1:first-child{margin-bottom:var(--cp-space-32)}
 .cover{display:grid;grid-template-columns: 5fr 6fr;align-items:stretch}
 .intro{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding-block:var(--cp-space-48)}
-.intro p,.intro i,.face span:first-child{color:var(--cp-fg-accent)}
+.intro i,.face span:first-child{color:var(--cp-fg-accent)}
 .intro h1 {margin:var(--cp-space-24) 0 var(--cp-space-40)}
 .intro i{font-style:italic}
 .action{padding:var(--cp-space-12) var(--cp-space-24);gap:var(--cp-space-20)}

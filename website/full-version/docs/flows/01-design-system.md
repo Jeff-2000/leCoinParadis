@@ -7,7 +7,7 @@
 ## Review locally
 
 1. Run `pnpm build`, then `CP_DESIGN=1 pnpm start -p 3102`. The production route requires both a local host header and explicit opt-in. Bind to loopback only. Never set the flag on shared servers. The preview has no account authentication.
-2. Start in French. Change the appearance between System, Light and Dark. Switch to English while editing a field or after changing a payment choice. Switch back. These controls operate in memory. A fixed-width preview opens an isolated iframe and starts a fresh example. Fluid mode is the state-continuity test surface.
+2. Start in French. Change the appearance between System, Light and Dark. Switch to English while editing a field or after changing a payment choice. Switch back. These controls operate in memory. The fixed-width iframe has its own example. FR/EN, appearance and fixed-width changes keep that example active. Returning to fluid restores its previous example.
 3. Use Tab and Enter to open the treatment sheet and Escape to return. Select a date with arrow keys and change month with Page Up or Page Down. Try the guest count, range, payment method, status and remaining lesson controls. No funds move. Check reduced motion and replay under the other two tiers.
 4. Run `pnpm verify`. For the private full matrix run `node scripts/compare.mjs` with the preview on port 3102. Set `PW_CHANNEL=chrome` for locally installed Chrome. Keep Figma renders in `.evidence/p1/refs/<id-id>.png` outside Git. The viewer opens at `.evidence/p1/index.html`. Select a viewport, language, theme and group, then a master. Use the full screenshot for context. The drawer comparison uses its open state.
 
@@ -32,7 +32,7 @@
 | D6 | Choice card exposes image, icon, hover, focus, pressed, unavailable and selected modes. Test selection with Space. |
 | D7 | Only pending status has the rotating dashed halo. Reduced motion removes animation. |
 | D8 | Outcome views accept state. The Phase 4 server state machine must supply verified results. No real confirmation is implied. |
-| D9 | Accordion uses native disclosure. Final legal content and account pages are deferred. |
+| D9 | The accordion button exposes expanded state and controls a named panel. Final legal content and account pages are deferred. |
 | D10 | The signature groups individual letter spans into one accessible word. A decorative rendering can be hidden. |
 
 ## Evidence and limits
@@ -44,6 +44,8 @@ Local unit checks cover SVG geometry, bilingual message slices and 44 opaque sem
 Local checks on 12 December 2026 passed 23 unit tests and 25 browser tests. The expanded comparison run captured 96 section views and 16 open drawer screenshots. Across those 96 views the checker found no serious or critical axe violations, horizontal page overflow, small target candidates or browser errors. All 192 rendered type samples matched the exported family, weight, style, size, line height and tracking. The production preview returned HTTP 404 with the opt-in off and for a foreign host, and 200 on the enabled loopback host. Initial fixture JS was 176,117 bytes gzipped against a 184,320 byte limit.
 
 Phase 0 budget gates cover the two entry fixtures only. The production booking action, real images, cold-device frame rate, INP and future route budgets require their own flows. Production fees, services and the gated B1–B7 decisions remain unchanged.
+
+See the [independent acceptance review](01-design-system-review.md) for corrected components and follow-up evidence.
 
 ## Figma-to-code registry
 

@@ -80,10 +80,37 @@ export function DatePicker({ locale, mode, today, selection, onChange, unavailab
   const fr = locale === "fr";
   const copy = messages[locale];
   const range = mode === "range";
+  const calendars = useRef<HTMLDivElement>(null);
+  const monthChoices = useRef<HTMLDivElement>(null);
+  const [returnMonth, setReturnMonth] = useState<{ month: string; anchor: string }>();
+  const [focusRequest, setFocusRequest] = useState<{ kind: "date" | "month" | "heading"; value: string }>();
+  const [cursor, setCursor] = useState<string>();
+  useLayoutEffect(() => {
+    if (!focusRequest) return;
+    const container = focusRequest.kind === "month" ? monthChoices.current : calendars.current;
+    const target = container?.querySelector<HTMLButtonElement>(`[data-${focusRequest.kind}="${focusRequest.value}"]`);
+    target?.focus();
+  }, [focusRequest]);
   const format = (value: string | Date, options: Intl.DateTimeFormatOptions) =>
     new Date(value).toLocaleDateString(fr ? "fr-FR" : "en-GB", { ...options, timeZone: "UTC" });
   const display = (value: string) => format(value, { day: "numeric", month: "short" });
   const title = range ? fr ? "Séjour · arrivée et départ" : "Stay · arrival and departure" : copy["t/059"];
+  const nights = start && end ? (Date.parse(end) - Date.parse(start)) / 86_400_000 : undefined;
+
+  function openMonths(month: string) {
+    setReturnMonth({ month, anchor });
+    setFocusRequest({ kind: "month", value: month });
+    setAnchor(month);
+    setMonths(true);
+  }
+
+  function selectMonth(month: string) {
+    const nextFocus = start?.slice(0, 7) === month.slice(0, 7) ? start : month;
+    setFocusRequest({ kind: "date", value: nextFocus });
+    setAnchor(month);
+    setCursor(nextFocus);
+    setMonths(false);
+  }
 
   function choose(value: string) {
     setError(undefined);
@@ -93,7 +120,7 @@ export function DatePicker({ locale, mode, today, selection, onChange, unavailab
     }
     const conflict = Object.keys(unavailable).find(date => start < date && date < value);
     if (conflict) {
-      setError(`${display(conflict)} · ${unavailable[conflict]}`);
+      setError(conflict);
       return;
     }
     onChange({ start, end: value });
@@ -108,15 +135,6 @@ export function DatePicker({ locale, mode, today, selection, onChange, unavailab
     </button>;
   }
 
-  const calendars = useRef<HTMLDivElement>(null);
-  const [cursor, setCursor] = useState<string>();
-  const pendingFocus = useRef<string | undefined>(undefined);
-  useLayoutEffect(() => {
-    if (!pendingFocus.current) return;
-    calendars.current?.querySelector<HTMLButtonElement>('[data-date="'+pendingFocus.current+'"]')?.focus();
-    pendingFocus.current = undefined;
-  }, [anchor, cursor]);
-
   function move(event: KeyboardEvent<HTMLDivElement>) {
     if (!(event.target instanceof HTMLButtonElement)) return;
     const from = event.target.dataset.date;
@@ -128,13 +146,16 @@ export function DatePicker({ locale, mode, today, selection, onChange, unavailab
       const endOfMonth = new Date(shiftMonth(from,amount+1));
       endOfMonth.setUTCDate(0);
       date.setUTCMonth(date.getUTCMonth()+amount, Math.min(date.getUTCDate(),endOfMonth.getUTCDate()));
+    } else if (event.key === "Home" || event.key === "End") {
+      const weekday = (date.getUTCDay() + 6) % 7;
+      date.setUTCDate(date.getUTCDate() + (event.key === "Home" ? -weekday : 6 - weekday));
     } else if (Object.hasOwn(jumps,event.key)) {
       date.setUTCDate(date.getUTCDate()+jumps[event.key]!);
     } else return;
     event.preventDefault();
     const target = date.toISOString().slice(0,10);
     if (target < anchor || target >= shiftMonth(anchor,range ? 2 : 1)) setAnchor(shiftMonth(target,0));
-    pendingFocus.current=target;
+    setFocusRequest({ kind: "date", value: target });
     setCursor(target);
   }
 
@@ -147,11 +168,11 @@ export function DatePicker({ locale, mode, today, selection, onChange, unavailab
     return <div data-master={offset === 0 ? "75:131" : undefined} className={s.month}>
       <div className={s.monthHead}>
         {!offset && arrow(-1)}
-        <button className={`cp-body-strong ${s.monthName}`} type="button" onClick={() => setMonths(true)}>{month}</button>
+        <button className={`cp-body-strong ${s.monthName}`} data-heading={first} type="button" onClick={() => openMonths(first)}>{month}</button>
         {(!range || offset === 1) && arrow(1)}
       </div>
       <div className={s.days} role="grid" aria-label={month} onKeyDown={move}>
-        <div role="row">{Array.from({length:7}, (_,i) => <span role="columnheader" className="cp-eyebrow" key={i}>
+        <div role="row">{Array.from({length:7}, (_,i) => <span role="columnheader" aria-label={format(new Date(Date.UTC(2024,0,i+1)), {weekday:"long"})} className="cp-eyebrow" key={i}>
           {format(new Date(Date.UTC(2024,0,i+1)), {weekday:"narrow"})}
         </span>)}</div>
         {Array.from({length:Math.ceil((pad+last.getUTCDate())/7)}, (_,week) =>
@@ -160,7 +181,7 @@ export function DatePicker({ locale, mode, today, selection, onChange, unavailab
             if(day<1 || day>last.getUTCDate())return <span key={column} role="gridcell"/>;
             const date=first.slice(0,8)+String(day).padStart(2,"0");
             const active=[cursor,start,today].find(d=>d?.slice(0,7)===first.slice(0,7)) ?? first;
-            return <span key={date} role="gridcell">
+            return <span key={date} role="gridcell" aria-selected={date === start || date === end || !!(start && end && date > start && date < end)}>
               <DateCell date={date} tabIndex={active===date?0:-1} label={format(date,{dateStyle:"full"})}
                 day={day} selected={date === start || date === end} today={date === today}
                 inRange={!!(start && end && date > start && date < end)}
@@ -171,14 +192,23 @@ export function DatePicker({ locale, mode, today, selection, onChange, unavailab
     </div>;
   }
 
-  return <div className={`${s.panel} ${s.picker}`} role="group" aria-labelledby={uid}>
+  return <div className={`${s.panel} ${s.picker}`} role="group" aria-labelledby={uid} data-mode={months ? "month" : mode}
+    onKeyDown={event => {
+      if (event.key !== "Escape" || !months || !returnMonth) return;
+      event.preventDefault();
+      setFocusRequest({ kind: "heading", value: returnMonth.month });
+      setAnchor(returnMonth.anchor);
+      setMonths(false);
+    }}>
     <div className="cp-eyebrow" id={uid}>{months ? fr ? "Aller à un mois" : "Go to month" : title}</div>
     {months ? <>
       <div className={s.monthHead}>{arrow(-1)}<strong className="cp-body-strong">{anchor.slice(0,4)}</strong>{arrow(1)}</div>
-      <div className={s.months}>{Array.from({length:12}, (_,i) => {
+      <div ref={monthChoices} className={s.months}>{Array.from({length:12}, (_,i) => {
         const month = shiftMonth(anchor, i - new Date(anchor).getUTCMonth());
-        return <TimeSlot key={month} label={format(month, {month:"short"})} selected={month === anchor}
-          onSelect={() => {setAnchor(month); setMonths(false);}} />;
+        const short = format(month, {month:"short"});
+        return <button type="button" key={month} data-month={month} className={`cp-label ${s.slot}`}
+          aria-pressed={month === anchor} aria-label={`${short} · ${format(month, {month:"long",year:"numeric"})}`}
+          onClick={() => selectMonth(month)}>{month === anchor && <Icon size={16} name="check"/>}{short}</button>;
       })}</div>
     </> : <>
       <div ref={calendars} className={s.calendars}>
@@ -190,7 +220,7 @@ export function DatePicker({ locale, mode, today, selection, onChange, unavailab
         </div>}
       </div>
       {range ? <div className={s.row}>
-        <output className="cp-small">{error || (start ? [display(start),end && display(end)].filter(Boolean).join(" – ") : copy["t/059"])}</output>
+        <output className="cp-small" data-range-error={!!error}>{error ? `${display(error)} · ${unavailable[error]}` : start && end ? `${display(start)} – ${display(end)} · ${nights} ${fr ? nights === 1 ? "nuit" : "nuits" : nights === 1 ? "night" : "nights"}` : start ? display(start) : copy["t/059"]}</output>
         <button type="button" className={`cp-label ${s.slot}`} onClick={() => { onChange({}); setError(undefined); }}>{fr?"Effacer":"Clear"}</button>
         {onConfirm && <button className={`cp-label ${s.action}`} type="button" disabled={!start || !end}
           onClick={() => onConfirm(selection)}>{fr?"Valider les dates":"Confirm dates"}<Icon size={16} name="check"/></button>}

@@ -25,6 +25,7 @@ const styles = ['display-xl','display-l','heading-1','heading-2','heading-3','qu
   'body-l','body','body-strong','small','label','eyebrow'];
 const themes = [['system','monitor','Système','System'],['light','sun','Clair','Light'],['dark','moon','Sombre','Dark']] as const;
 type Theme = typeof themes[number][0];
+type PreviewMode = { type: 'cp-preview-mode' | 'cp-preview-change'; locale: Locale; theme: Theme };
 const widths = [1440,768,390,320];
 
 function Foundations({fr, explore}: {fr:boolean; explore:()=>void}) {
@@ -32,7 +33,6 @@ function Foundations({fr, explore}: {fr:boolean; explore:()=>void}) {
   return <>
     <section className={s.cover}>
       <div className={s.intro}>
-        <p className="cp-eyebrow">Le Coin Paradis &nbsp; / &nbsp; 01</p>
         <h1 className="cp-display-xl">{fr?'Système':'Design'}<br/><i>{fr?'de design':'system'}</i></h1>
         <button className={s.action+' cp-label'} onClick={explore}>{fr?'Explorer les composants':'Explore components'} <Icon name="arrow-right"/></button>
       </div>
@@ -105,9 +105,55 @@ export function Catalogue({initialSection,initialLocale,initialTheme,embedded}:P
   const [theme,setTheme]=useState(initialTheme);
   const [width,resize]=useState(0);
   const top=useRef<HTMLElement>(null);
+  const frame=useRef<HTMLIFrameElement>(null);
   const fr=locale==='fr', lang=fr?1:2;
   const current=sections.find(item=>item[0]===section)??sections[0];
   const active=current[0];
+  useEffect(()=>{
+    if (!embedded) return;
+    function receive(event: MessageEvent<Partial<PreviewMode> | null>) {
+      if(event.origin!==location.origin || event.source!==window.parent || event.data?.type!=='cp-preview-mode') return;
+      const {locale,theme}=event.data;
+      if(locale==='fr'||locale==='en') setLocale(locale);
+      if(theme==='light'||theme==='dark'||theme==='system') setTheme(theme);
+    }
+    window.addEventListener('message',receive);
+    if(window.parent!==window) window.parent.postMessage('cp-preview-ready',location.origin);
+    return ()=>window.removeEventListener('message',receive);
+  },[embedded]);
+  useEffect(()=>{
+    if(embedded||!width) return;
+    const preview=frame.current;
+    function send() {
+      const settings: PreviewMode={type:'cp-preview-mode',locale,theme};
+      preview?.contentWindow?.postMessage(settings,location.origin);
+    }
+    function receive(event: MessageEvent<PreviewMode | 'cp-preview-ready' | null>) {
+      if(event.origin!==location.origin || event.source!==preview?.contentWindow) return;
+      if(event.data==='cp-preview-ready') {
+        send();
+        return;
+      }
+      if(event.data?.type!=='cp-preview-change') return;
+      const {locale,theme}=event.data;
+      if(locale==='fr'||locale==='en') setLocale(locale);
+      if(theme==='light'||theme==='dark'||theme==='system') setTheme(theme);
+    }
+    window.addEventListener('message',receive);
+    preview?.addEventListener('load',send);
+    send();
+    return ()=>{
+      window.removeEventListener('message',receive);
+      preview?.removeEventListener('load',send);
+    };
+  },[active,embedded,locale,theme,width]);
+  function changePreviewMode(nextLocale: Locale, nextTheme: Theme) {
+    setLocale(nextLocale);
+    setTheme(nextTheme);
+    if(!embedded || window.parent===window) return;
+    const mode: PreviewMode={type:'cp-preview-change',locale:nextLocale,theme:nextTheme};
+    window.parent.postMessage(mode,location.origin);
+  }
   useEffect(()=>{
     document.documentElement.lang=locale;
     document.documentElement.dataset.theme=theme;
@@ -121,12 +167,13 @@ export function Catalogue({initialSection,initialLocale,initialTheme,embedded}:P
     {active!=='foundations' && <h1 className="cp-heading-1">{current[lang]}</h1>}
     {active==='foundations' && <Foundations fr={fr} explore={()=>{go('controls');top.current?.focus();window.scrollTo(0,0)}}/>}
     {active==='icons' && <Icons fr={fr}/>}
-    {active==='controls' && <Controls locale={locale} onLocale={setLocale} appearance={theme} onAppearance={setTheme}/>}
+    {active==='controls' && <Controls locale={locale} onLocale={next=>changePreviewMode(next,theme)}
+      appearance={theme} onAppearance={next=>changePreviewMode(locale,next)}/>}
     {active==='content' && <Content locale={locale}/>}
     {active==='booking' && <Booking locale={locale}/>}
     {active==='motion' && <Motion fr={fr}/>}
   </>;
-  return <div className={s.book}>
+  return <div className={s.book} lang={locale}>
     {!embedded && <header className={s.head}>
       <div className={s.bar}>
         <Brand compact/>
@@ -152,7 +199,8 @@ export function Catalogue({initialSection,initialLocale,initialTheme,embedded}:P
       </div>
     </header>}
     <main ref={top} tabIndex={-1} data-catalogue={active} className={s.main}>
-      {width ? <div className={s.preview}><iframe title={current[lang]} width={width} src={'/design?preview=1&section='+active+'&lang='+locale+'&theme='+theme}/></div> : gallery}
+      <div hidden={width!==0} data-fluid>{gallery}</div>
+      {width>0 && <div className={s.preview}><iframe ref={frame} title={current[lang]} width={width} src={'/design?preview=1&section='+active}/></div>}
     </main>
   </div>;
 }

@@ -1,6 +1,7 @@
 import Image, { type StaticImageData } from "next/image";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/Icon";
+import { Chip, Link } from "@/components/controls/primitives";
 import visa from "./visa-2021.svg";
 import mastercard from "./mastercard-2019.svg";
 import wave from "./wave.png";
@@ -72,11 +73,18 @@ export type Method = "card"|"wave"|"orange";
 export function PaymentOption({ name, method, locale, checked, onChange }: Local & {
   name:string; method:Method; checked:boolean; onChange:(method:Method)=>void;
 }) {
+  const copy = messages[locale];
+  const hint = {card:copy["t/351"],wave:copy["t/344"],orange:copy["t/343"]};
   return <label className={`cp-body-strong ${s.payment}`}>
-    <input type="radio" name={name} value={method} checked={checked} onChange={()=>onChange(method)} />
-    <span>{method === "card" ? messages[locale]["t/053"] : logos[method].alt}</span>
+    <input type="radio" name={name} value={method} checked={checked}
+      aria-labelledby={`${name}-${method}-name`} aria-describedby={`${name}-${method}-hint`}
+      onChange={()=>onChange(method)} />
+    <span className={s.optionCopy}>
+      <span id={`${name}-${method}-name`}>{method === "card" ? copy["t/053"] : logos[method].alt}</span>
+      <span id={`${name}-${method}-hint`} className="cp-small">{hint[method]}</span>
+    </span>
     <span className={s.logos}>{method === "card" ?
-      <><PaymentLogo brand="visa" /><PaymentLogo brand="mastercard" /></> :
+      <><PaymentLogo brand="visa" decorative /><PaymentLogo brand="mastercard" decorative /></> :
       <PaymentLogo brand={method} decorative />}</span>
   </label>;
 }
@@ -141,7 +149,6 @@ export function TimelineStep({ state,title,detail,locale }: Milestone & Local) {
   return <li data-state={state} aria-current={state === "current" ? "step" : undefined}>
     <span className={s.dot} role="img" aria-label={labels[state]}>
       {state === "done" && <Icon size={16} name="check"/>}
-      {state === "issue" && <Icon size={16} name="alert"/>}
     </span>
     <span className={s.details}><strong className="cp-body-strong">{title}</strong><span className="cp-small">{detail}</span></span>
   </li>;
@@ -182,21 +189,43 @@ export function CreditMeter({ locale, remaining, title, validity }:Local & {
   </div>;
 }
 
-export function NextVisit({ title, service, rows, children }: {
-  title:string; service:string; rows:Fact[]; children:ReactNode;
+export function NextVisit({ locale, title, service, when, status, statusLabel, amounts, reference, image, manageHref, directionsHref }: Local & {
+  title:string; service:string; when:string; status:PaymentState; statusLabel:string;
+  amounts:Money; reference:string; image?:StaticImageData; manageHref:string; directionsHref:string;
 }) {
+  const copy = messages[locale];
+  const paid = status === "confirmed";
   return <div className={`${s.panel} ${s.next}`}>
-    <span className="cp-eyebrow">{title}</span>
-    <strong className="cp-heading-2">{service}</strong><Facts rows={rows}/>
-    <div className={s.rule}>{children}</div>
+    {image && <div className={s.visitPhoto}><Image src={image} alt="" fill unoptimized
+      sizes="(min-width: 1200px) 385px, (min-width: 740px) 50vw, 100vw" /></div>}
+    <div className={s.visitCopy}>
+      <div className={s.visitChips}>
+        <Chip tone={paid ? "selected" : "info"}>{statusLabel}</Chip>
+        <Chip tone="sample">{copy["t/117"]}</Chip>
+        {image && <Chip tone="generated">{copy["t/491"]}</Chip>}
+      </div>
+      <span className="cp-eyebrow">{title}</span>
+      <strong className="cp-heading-2">{service}</strong>
+      <p className="cp-body">{when}</p>
+      <dl className={`${s.stack} ${s.rule}`}>
+        <div className={s.row}><dt className="cp-small">{paid ? copy["t/463"] : copy["t/023"]}</dt><dd className="cp-body-strong">{amounts.deposit}</dd></div>
+        <div className={s.row}><dt className="cp-small">{copy["t/464"]}</dt><dd className="cp-body-strong">{amounts.balance}</dd></div>
+      </dl>
+      <p className="cp-small">{reference}</p>
+      <div className={s.visitChips}>
+        <Link icon={null} className={`cp-label ${s.action}`} href={manageHref}>{paid ? copy["t/466"] : copy["t/917"]}</Link>
+        <Link icon={null} className={`cp-label ${s.outline}`} href={directionsHref}>{copy["t/467"]}</Link>
+      </div>
+    </div>
   </div>;
 }
 
-export function AccountTile({ title, detail, href, icon }: {
-  title:string; detail:string; href:string; icon:string;
+export function AccountTile({ title, metric, detail, href }: {
+  title:string; metric:string; detail:string; href:string;
 }) {
   return <a className={`${s.panel} ${s.tile}`} href={href}>
-    <span className={s.row}><Icon name={icon}/><Icon name="arrow-up-right"/></span>
-    <strong className="cp-body-strong">{title}</strong><span className="cp-small">{detail}</span>
+    <span className="cp-eyebrow">{title}</span>
+    <strong className="cp-heading-3">{metric}</strong>
+    <span className="cp-small">{detail}</span>
   </a>;
 }

@@ -8,6 +8,7 @@ import beauty from "./beauty.gen.webp";
 import glass from "./glass.gen.webp";
 import table from "./table.gen.webp";
 import labels from "./specimens.json";
+import mapGlow from "./map-glow.svg";
 import s from "./content.module.css";
 
 type Picture = { src: StaticImageData; alt: string; caption?: string };
@@ -15,6 +16,7 @@ type Action = { label: string; onSelect: () => void };
 type Story = { title: string; description: string };
 type Offer = { title: string; detail: string; rate: string; priceNote: string; photo?: Picture; icon: string };
 type Choice = { title: string; onSelect: () => void };
+type SignatureStage = "hidden" | "revealing" | "revealed";
 
 function Caption({ text }: { text: string }) {
   return <span className={s.caption + " cp-small"}><Icon name="sparkle" size={14} />{text}</span>;
@@ -69,7 +71,7 @@ export function AccordionItem({ title, children, defaultOpen = false }: {
   const id = useId();
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className={s.accordion}>
+    <div className={s.accordion} data-expanded={open}>
       <h3><button type="button" aria-expanded={open} aria-controls={id} className="cp-body-strong"
         onClick={() => setOpen(!open)}>{title}<Icon name={open ? "minus" : "plus"} /></button></h3>
       <div id={id} hidden={!open} className={s.secondary + " cp-body"}>{children}</div>
@@ -97,24 +99,34 @@ function SymbolWell({ icon }: { icon: string }) {
   return <span className={s.well}><Icon name={icon} /></span>;
 }
 
-export function PrestationCard({ item, onSelect }: { item: Offer; onSelect: () => void }) {
+export function PrestationCard({ item, category, index, onSelect }: {
+  item: Offer; category: string; index?: string; onSelect: () => void;
+}) {
   return (
     <button type="button" className={s.prestation} onClick={onSelect} aria-haspopup="dialog">
-      {item.photo ? <Media photo={item.photo} className={s.thumb} /> :
-        <span className={s.placeholder}><SymbolWell icon={item.icon} /></span>}
-      <span className={s.copy}>
+      {item.photo && <Media photo={item.photo} className={s.thumb} />}
+      <span className={s.offerCopy}>
+        {!item.photo && <span className={s.offerGlyphs} aria-hidden>
+          <SymbolWell icon={item.icon} />{index && <span className="cp-display-l">{index}</span>}
+        </span>}
+        <span className={s.accent + " cp-eyebrow"}>{category}</span>
         <span className="cp-heading-3">{item.title}</span>
         <span className={s.secondary + " cp-small"}>{item.detail}</span>
-        <span className={s.line + " cp-body-strong"}>{item.rate}<Icon name="arrow-right" /></span>
-        <span className={s.secondary + " cp-small"}>{item.priceNote}</span>
+        <span className={s.offerPrice + " " + s.line}>
+          <span><span className="cp-body-strong">{item.rate}</span>
+            <span className={s.secondary + " cp-small"}>{item.priceNote}</span></span>
+          <Icon name="chevron-right" />
+        </span>
       </span>
     </button>
   );
 }
 
-export function PrestationRow({ item, onSelect }: { item: Offer; onSelect: () => void }) {
+export function PrestationRow({ item, onSelect, size = "regular" }: {
+  item: Offer; onSelect: () => void; size?: "regular" | "compact";
+}) {
   return (
-    <button className={s.row} type="button" onClick={onSelect} aria-haspopup="dialog">
+    <button className={s.row} data-size={size} type="button" onClick={onSelect} aria-haspopup="dialog">
       {item.photo ? <Image src={item.photo.src} alt={item.photo.alt} width={64} height={64} /> :
         <SymbolWell icon={item.icon} />}
       <span className="cp-body-strong">{item.title}
@@ -183,40 +195,63 @@ export function PrestationDrawer({ dialogRef, item, category, close, sample, des
   );
 }
 
-export function StoryChapter({ title, number, state, onSelect }: Choice & {
-  number: string; state: "past" | "current" | "next";
+export function StoryChapter({ title, number, state, progress, onSelect }: Choice & {
+  number: string; state: "past" | "current" | "next"; progress?: string;
 }) {
   return (
     <button type="button" data-state={state} aria-current={state === "current" ? "step" : undefined}
-      className={s.chapter + " cp-heading-3"} onClick={onSelect}>
-      <span className="cp-eyebrow">{number}</span>{title}
+      className={s.chapter} onClick={onSelect}>
+      <span className={s.chapterMarker} aria-hidden />
+      <span className={s.chapterLabel}>
+        <span className="cp-eyebrow">{number}</span>
+        <span className="cp-heading-3">{title}</span>
+        {state === "current" && progress && <span className={s.secondary + " cp-small"}>{progress}</span>}
+      </span>
     </button>
   );
 }
 
-export function TeamCard({ photo, title, description, role }: Story & { photo?: Picture; role: string }) {
+export function TeamCard({ photo, title, description, role, portraitPending, status }: Story & {
+  photo?: Picture; role: string; portraitPending?: string; status?: string;
+}) {
   return (
     <article className={s.team}>
-      {photo ? <Media photo={photo} /> : <div className={s.placeholder}><SymbolWell icon="users" /></div>}
-      <span className={s.accent + " cp-eyebrow"}>{role}</span>
-      <h3 className="cp-heading-2">{title}</h3>
+      {photo ? <Media photo={photo} /> : portraitPending ?
+        <div className={s.teamPlaceholder}>
+          <Icon name="image" size={40} /><span className={s.secondary + " cp-small"}>{portraitPending}</span>
+        </div> :
+        <div className={s.teamMonogram} aria-hidden>
+          <span className="cp-display-xl">CP</span><span className="cp-eyebrow">{role}</span>
+        </div>}
+      <h3 className="cp-heading-3">{title}</h3>
+      <span className={s.accent + " cp-label"}>{role}</span>
       <p className={s.secondary + " cp-body"}>{description}</p>
+      {status && <span className={s.badge + " cp-small"}><Icon name="info" size={14} />{status}</span>}
     </article>
   );
 }
 
-export function ValueFlipCard({ icon, title, description, flip }: Story & { icon: string; flip: string }) {
+export function ValueFlipCard({ index, icon, title, description, flip, returnLabel }: Story & {
+  index: string; icon: string; flip: string; returnLabel: string;
+}) {
   const [back, setBack] = useState(false);
+  const faceMark = <span className={s.faceMark} aria-hidden>
+    <span className={s.ordinal + " cp-display-l"}>{index}</span><SymbolWell icon={icon} />
+  </span>;
   return (
     <button type="button" className={s.value} aria-pressed={back}
       onClick={() => setBack(!back)}>
       <span className={s.faces}>
-        <span className={s.front} aria-hidden={back}><Icon name={icon} /><span className="cp-heading-2">{title}</span>
-          <span className={s.link + " cp-label"}>{flip}<Icon name="flip" /></span>
+        <span className={s.front} aria-hidden={back}>
+          {faceMark}
+          <span className="cp-heading-2">{title}</span>
+          <span className={s.flipLabel + " cp-label"}><Icon name="flip" />{flip}</span>
         </span>
         <span className={s.back} aria-hidden={!back}>
-          <span className="cp-eyebrow">{title}</span><span className="cp-quote">{description}</span>
-          <Icon name="flip" />
+          {faceMark}
+          <span className="cp-heading-3">{title}</span>
+          <span className="cp-body">{description}</span>
+          <span className={s.flipLabel + " cp-label"}><Icon name="flip" />{returnLabel}</span>
         </span>
       </span>
     </button>
@@ -242,12 +277,16 @@ export function VideoBlock({ poster, title, unavailable, media }: {
   );
 }
 
-export function LocationCard({ title, address, action, href }: { title: string; address: string; action: string; href: string }) {
+export function LocationCard({ address, caption, action, href }: {
+  address: string; caption: string; action: string; href: string;
+}) {
   return (
     <a href={href} className={s.map}>
-      <Icon name="map-pin" size={48} />
-      <span className={s.mapLabel}><strong className="cp-heading-3">{title}</strong>
-        <span className="cp-small">{address}</span><span className={s.link + " cp-label"}>{action}<Icon name="arrow-up-right" /></span>
+      <span className={s.mapGlow}><Image unoptimized src={mapGlow} alt="" /></span>
+      <span className={s.mapPin}><Icon name="map-pin" size={28} /></span>
+      <span className={s.mapLabel}><strong className="cp-heading-3">{address}</strong>
+        <span className="cp-small">{caption}</span>
+        <span className={s.mapAction + " cp-label"}>{action}<Icon name="arrow-up-right" size={18} /></span>
       </span>
     </a>
   );
@@ -268,12 +307,13 @@ export function MenuRow({ title, price, note }: { title: string; price: string; 
   );
 }
 
-export function SignatureWord({ word, decorative = false, stage = "revealing" }: {
-  word: string; decorative?: boolean; stage?: "hidden" | "revealing" | "revealed";
+export function SignatureWord({ word, decorative = true, stage = "revealing" }: {
+  word: string; decorative?: boolean; stage?: SignatureStage;
 }) {
   return (
     <span className={s.signature + " cp-display-xl"} role={decorative ? undefined : "img"}
-      aria-label={decorative ? undefined : word} aria-hidden={decorative || undefined} data-stage={stage}>
+      aria-label={decorative ? undefined : word} aria-hidden={decorative || undefined}
+      data-decorative={decorative} data-stage={stage}>
       {Array.from(word.normalize()).map((letter, i) =>
         <span key={i} aria-hidden style={{ animationDelay: "calc(" + i + " * var(--cp-stagger-item))" }}>{letter}</span>)}
     </span>
@@ -310,6 +350,7 @@ export function ContentGallery({ locale }: { locale: Locale }) {
   };
   const [selected, setSelected] = useState("massage");
   const [chapter, setChapter] = useState(1);
+  const [signatureStage, setSignatureStage] = useState<SignatureStage>("revealed");
   const [replay, setReplay] = useState(0);
   const drawer = useRef<HTMLDialogElement>(null);
   const response = useRef<HTMLDialogElement>(null);
@@ -321,7 +362,6 @@ export function ContentGallery({ locale }: { locale: Locale }) {
   function open(key: string) {
     setSelected(key);
     drawer.current?.showModal();
-
   }
   const current = offers[selected] ?? massage;
   const chapters = [
@@ -362,14 +402,16 @@ export function ContentGallery({ locale }: { locale: Locale }) {
       <Study id="103:650" title={t("t/739")}>
         <p className="cp-small">{t("t/117")}</p>
         <div className={s.flow}>
-          <PrestationCard item={salon} onSelect={() => open("salon")} />
-          <PrestationCard item={massage} onSelect={() => open("massage")} />
+          <PrestationCard item={salon} category={t("t/066")} onSelect={() => open("salon")} />
+          <PrestationCard item={massage} category={t("t/050")} index="07" onSelect={() => open("massage")} />
         </div>
       </Study>
       <Study id="103:723" title={t("t/623")}>
         <p className="cp-small">{t("t/117")}</p>
         <PrestationRow item={salon} onSelect={() => open("salon")} />
         <PrestationRow item={massage} onSelect={() => open("massage")} />
+        <PrestationRow item={salon} size="compact" onSelect={() => open("salon")} />
+        <PrestationRow item={massage} size="compact" onSelect={() => open("massage")} />
       </Study>
       <Study id="108:977" title={t("t/050")}>
         <button type="button" className={s.link + " cp-body-strong"} aria-haspopup="dialog" onClick={() => open("massage")}>
@@ -390,19 +432,28 @@ export function ContentGallery({ locale }: { locale: Locale }) {
       <Study id="108:1000" title={t("t/220")}>
         <div className={s.flow}>
           <div>{chapters.map(([title], i) =>
-            <StoryChapter key={i} title={title ?? ""} number={"0" + (i + 1)}
+            <StoryChapter key={i} title={title ?? ""} number={(inFrench ? "Chapitre" : "Chapter") + " 0" + (i + 1)}
+              progress={inFrench ? "En cours · 40 %" : "In progress · 40%"}
               state={i < chapter ? "past" : i === chapter ? "current" : "next"} onSelect={() => setChapter(i)} />)}
           </div>
           <p aria-live="polite" className={s.chapterBody + " cp-body-l"}>{chapters[chapter]?.[1]}</p>
         </div>
       </Study>
       <Study id="103:790" title={inFrench ? "Équipe" : "Team"}>
-        <TeamCard role={t("t/117")} title={t("t/143")} description={t("t/607")} />
+        <div className={s.flow}>
+          <TeamCard status={t("t/117")} role={inFrench ? "Fondatrice · Fondateur" : "Founders"}
+            title={inFrench ? "Nom à fournir" : "Name to supply"}
+            description={inFrench ? "Présentation à valider avec la direction." : "Biography for management review."} />
+          <TeamCard status={t("t/117")} role={inFrench ? "Rôle à fournir" : "Role to supply"}
+            title={inFrench ? "Nom à fournir" : "Name to supply"}
+            description={inFrench ? "Présentation à valider avec la direction." : "Biography for management review."}
+            portraitPending={inFrench ? "Portrait à fournir" : "Portrait to supply"} />
+        </div>
       </Study>
       <Study id="103:849" title={t("t/600")}>
         <div className={s.flow}>
-          <ValueFlipCard title={t("t/604")} description={t("t/605")} icon="leaf" flip={t("t/268")} />
-          <ValueFlipCard title={t("t/608")} description={t("t/609")} icon="music" flip={t("t/268")} />
+          <ValueFlipCard index="01" title={t("t/604")} description={t("t/605")} icon="leaf" flip={t("t/268")} returnLabel={t("t/269")} />
+          <ValueFlipCard index="02" title={t("t/608")} description={t("t/609")} icon="music" flip={t("t/268")} returnLabel={t("t/269")} />
         </div>
       </Study>
       <Study id="105:1228" title={t("t/255")}>
@@ -410,10 +461,12 @@ export function ContentGallery({ locale }: { locale: Locale }) {
         <AccordionItem title={t("t/329")} defaultOpen>{t("t/174")}</AccordionItem>
       </Study>
       <Study id="108:853" title={inFrench ? "Vidéo" : "Video"}>
+        <VideoBlock title={t("t/179")} unavailable={inFrench ? "Vidéo à fournir" : "Video to supply"} />
         <VideoBlock poster={homeImage} title={t("t/179")} unavailable={inFrench ? "Aperçu fixe" : "Still preview"} />
       </Study>
       <Study id="82:531" title={t("t/014")}>
-        <LocationCard title={t("t/597")} address={t("t/480")} action={t("t/363")} href="https://maps.google.com/?q=5.355662,-3.972913" />
+        <LocationCard address={t("t/480")} caption={t("t/283")} action={t("t/363")}
+          href="https://maps.google.com/?q=5.355662,-3.972913" />
       </Study>
       <Study id="77:140" title={t("t/077")}>
         <InfoRow label={t("t/029")} icon="map-pin">{t("t/480")}</InfoRow>
@@ -423,10 +476,23 @@ export function ContentGallery({ locale }: { locale: Locale }) {
         <MenuRow title={t("t/096")} price={t("t/614")} note={t("t/306")} />
       </Study>
       <Study id="108:1025" title={inFrench ? "Mot signature" : "Signature word"}>
-        <SignatureWord key={replay} word="Paradis" />
-        <button type="button" className={s.link + " cp-label"} onClick={() => setReplay(v => v + 1)}>
-          <Icon name="play" />{inFrench ? "Rejouer" : "Replay"}
-        </button>
+        <SignatureWord key={replay} stage={signatureStage} word="Paradis" />
+        <div className={s.line}>
+          <select className={s.signatureStage + " cp-label"}
+            aria-label={inFrench ? "Stade du mot signature" : "Signature word stage"}
+            value={signatureStage}
+            onChange={event => setSignatureStage(event.currentTarget.value as SignatureStage)}>
+            <option value="hidden">{inFrench ? "Voilé" : "Veiled"}</option>
+            <option value="revealing">{inFrench ? "Révélation" : "Revealing"}</option>
+            <option value="revealed">{inFrench ? "Révélé" : "Revealed"}</option>
+          </select>
+          <button type="button" className={s.link + " cp-label"} onClick={() => {
+            setSignatureStage("revealing");
+            setReplay(value => value + 1);
+          }}>
+            <Icon name="play" />{inFrench ? "Rejouer" : "Replay"}
+          </button>
+        </div>
       </Study>
       <dialog ref={response} className={s.response} aria-label={t("t/117")}>
         <span className="cp-small">{t("t/117")}</span>

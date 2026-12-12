@@ -8,6 +8,12 @@ import { Button, Link, NavLink, IconButton } from './primitives';
 import { copy, type Label } from './labels';
 import s from './controls.module.css';
 
+function openDialog(dialog: HTMLDialogElement | null) {
+  if (!dialog || dialog.open) return;
+  dialog.showModal();
+  dialog.querySelector<HTMLElement>('[data-dialog-close]')?.focus();
+}
+
 export type Appearance = 'system' | 'light' | 'dark';
 const modes = {
   system: {icon:'monitor', label:'t/303'},
@@ -38,13 +44,13 @@ export function AppearanceTrigger(props: Theme) {
   const dialog=useRef<HTMLDialogElement>(null);
   const {locale,appearance}=props;
   return <>
-    <button type="button" className={'cp-label '+s.trigger} aria-haspopup="dialog" onClick={()=>dialog.current?.showModal()}>
+    <button type="button" className={'cp-label '+s.trigger} aria-haspopup="dialog" onClick={()=>openDialog(dialog.current)}>
       <Icon name={modes[appearance].icon} size={18}/>{copy(locale)(modes[appearance].label)}<Icon name="chevron-down" size={16}/>
     </button>
     <dialog ref={dialog} className={s.dialog} aria-label={locale==='fr'?'Thème':'Theme'}>
       <div className={s.top}>
         <span className="cp-heading-3">{locale==='fr'?'Thème':'Theme'}</span>
-        <IconButton name="close" label={copy(locale)('t/447')} onClick={()=>dialog.current?.close()}/>
+        <IconButton name="close" data-dialog-close label={copy(locale)('t/447')} onClick={()=>dialog.current?.close()}/>
       </div>
       <AppearanceSwitch {...props}/>
     </dialog>
@@ -62,7 +68,7 @@ export function MobileMenu({onClose, ...props}:NavigationProps & {onClose?:()=>v
   return <div className={s.menu}>
     <div className={s.top}>
       <a className={'cp-label '+s.wordmark} href={home} onClick={onClose} aria-label={t('t/597')}><Brand mark/>{t('t/597')}</a>
-      {onClose && <IconButton name="close" label={t('t/447')} onClick={onClose}/>}
+      {onClose && <IconButton name="close" data-dialog-close label={t('t/447')} onClick={onClose}/>}
     </div>
     <div className={s.pages}>
       {links.map(({label,href,active})=>
@@ -97,7 +103,7 @@ export function Header({surface='solid', ...props}: NavigationProps & {surface?:
           <div className={s.desktop}><AppearanceTrigger {...props}/></div>
           <Button onClick={onBook}>{t('t/279')}<span className={s.full}><Icon name="chevron-down"/></span></Button>
           <div className={s.burger}><IconButton name="menu" label="Menu" aria-haspopup="dialog"
-            onClick={()=>dialog.current?.showModal()}/></div>
+            onClick={()=>openDialog(dialog.current)}/></div>
         </div>
       </div>
     </div>

@@ -32,6 +32,7 @@ export function ControlsGallery(props:{
   const [menu,setMenu]=useState(true);
   const [feedback,setFeedback]=useState<Label|null>(null);
   const [value,setValue]=useState('');
+  const [compactFooter,setCompactFooter]=useState(true);
   const t=copy(locale);
   const fr=locale==='fr';
   const id=useId();
@@ -119,8 +120,15 @@ export function ControlsGallery(props:{
       </div>
     </div>
     <h3 className="cp-heading-2" id={id+'-footer'}>{fr?'Pied de page':'Footer'}</h3>
+    <label className={s.footerOption+' cp-label'}>
+      {fr?'Variante mobile du pied de page':'Mobile footer variant'}
+      <select value={compactFooter?'compact':'full'} onChange={event=>setCompactFooter(event.target.value==='compact')}>
+        <option value="compact">{fr?'Compacte':'Compact'}</option>
+        <option value="full">{fr?'Complète':'Full'}</option>
+      </select>
+    </label>
     <div data-master="80:572">
-      <Footer {...shared} links={links.slice(1)} legal={legal} visit={visit} booking={booking} hours={hours}
+      <Footer {...shared} compact={compactFooter} links={links.slice(1)} legal={legal} visit={visit} booking={booking} hours={hours}
         notice={'© 2026 '+t('t/597')+' · '+t('t/117')} credit={<div data-master="108:1110"><DesignerCredit locale={locale}/></div>}/>
     </div>
     {feedback && <div className={s.feedback}><span role="status" className="cp-label">{t('t/117')} · {t(feedback)}</span>

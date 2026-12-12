@@ -120,3 +120,52 @@ test('motion tiers and user override',async({page})=>{
   await tier.selectOption('full');
   await expect.poll(baseMs).toBe(0);
 });
+
+test('menu opens on its close control and restores keyboard focus', async ({page}) => {
+  for (const width of [320, 390, 768]) {
+    await page.setViewportSize({width, height: 760});
+    await page.goto('/design?section=controls&lang=en&theme=dark');
+    const trigger = page.locator('[data-master="79:309"]').getByRole('button', {name: 'Menu', exact: true}).first();
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', {name: 'Menu'});
+    await expect(dialog.getByRole('button', {name: 'Close'})).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+  }
+});
+
+test('fixed preview keeps input and synchronizes appearance and language', async ({page}) => {
+  await page.goto('/design?section=controls');
+  const fluidField = page.locator('[data-fluid] [data-master="75:87"] input');
+  await fluidField.fill('Fluid specimen');
+  const width = page.locator('header select').last();
+  await width.selectOption('320');
+  const preview = page.frameLocator('iframe');
+  const previewField = preview.locator('[data-master="75:87"] input');
+  await previewField.fill('Fixed specimen');
+  await page.locator('[data-appearance=dark]').click();
+  await expect(preview.locator('html')).toHaveCSS('color-scheme', 'dark');
+  await page.locator('[data-language]').click();
+  await expect(preview.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(previewField).toHaveValue('Fixed specimen');
+  await preview.locator('[data-master="74:141"] button').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await width.selectOption('390');
+  await expect(previewField).toHaveValue('Fixed specimen');
+  await width.selectOption('0');
+  await expect(fluidField).toHaveValue('Fluid specimen');
+});
+
+test('phone footer displays both approved layouts', async ({page}) => {
+  await page.setViewportSize({width:390, height:844});
+  await page.goto('/design?section=controls&lang=en');
+  const footer = page.locator('[data-master="80:572"]');
+  const hours = footer.getByText('Opening hours', {exact: true});
+  const variant = page.getByRole('combobox', {name: 'Mobile footer variant'});
+  await expect(footer.locator('[data-compact="true"]')).toHaveCount(1);
+  await expect(hours).toBeHidden();
+  await variant.selectOption('full');
+  await expect(hours).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+});
