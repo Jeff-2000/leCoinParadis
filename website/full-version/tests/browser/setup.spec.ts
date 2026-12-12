@@ -17,8 +17,13 @@ for (const width of [320,390,768,1440]) {
         await expect(page.locator('html')).toHaveAttribute('lang',locale);
         await expect(page.locator('html')).toHaveCSS('color-scheme',colorScheme);
         await expect(page.locator('main')).toContainText(business.location);
-        await expect(page.getByRole('heading')).toHaveText('Le Coin Paradis');
-        const link = page.getByRole('link');
+        await expect(page.getByRole('main').getByRole('heading')).toHaveText('Le Coin Paradis');
+        const link = page.getByRole('main').getByRole('link');
+        await page.keyboard.press('Tab');
+        const skip = page.locator('a[href="#main-content"]');
+        await expect(skip).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('main')).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(link).toBeFocused();
         await expect(link).toHaveCSS('outline-offset','2px');
@@ -41,7 +46,7 @@ test('native FR entry and language link without JS', async ({browser,baseURL}) =
   const page = await browser.newPage({javaScriptEnabled:false,baseURL});
   await page.goto('/');
   await expect(page).toHaveURL('/fr');
-  await page.getByRole('link').click();
+  await page.getByRole('main').getByRole('link').click();
   await expect(page).toHaveURL('/en');
   await expect(page.getByText('Sample data')).toBeVisible();
   await page.close();

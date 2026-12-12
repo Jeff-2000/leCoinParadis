@@ -1,0 +1,68 @@
+.skip {
+  position:absolute;
+  inset:var(--cp-space-8) auto auto var(--cp-space-12);
+  z-index:2;
+  display:grid;
+  align-items:center;
+  min-block-size:var(--target);
+  padding-inline:var(--cp-space-16);
+  background:var(--cp-bg-raised);
+  color:var(--cp-fg-primary);
+  clip-path:inset(50%);
+}
+.skip:focus { clip-path:none; }
+.fallback { display:none; }
+.fallback:target {
+  display:grid;
+  justify-items:start;
+  gap:var(--cp-space-4);
+  margin:var(--cp-space-12) var(--cp-layout-margin);
+}
+.visit > p { color:inherit; }
+.menuActions,.chooserActions {
+  display:grid;
+  gap:var(--cp-space-12);
+}
+.chooser {
+  inline-size:min(440px,calc(100% - var(--cp-space-40)));
+  max-block-size:calc(100dvh - var(--cp-space-32));
+  padding:var(--cp-space-24);
+  border:var(--cp-stroke-hairline) solid var(--cp-border-strong);
+  border-radius:var(--cp-radius-lg);
+  color:var(--cp-fg-primary);
+  background:var(--cp-surface-booking);
+  box-shadow:var(--cp-elevation-3);
+  overscroll-behavior:contain;
+}
+.chooser::backdrop {
+  background:color-mix(in srgb,var(--cp-palette-forest) 55%,transparent);
+}
+.chooserTop {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:start;
+  gap:var(--cp-space-12);
+  margin-block-end:var(--cp-space-16);
+}
+.chooserTop h2 { margin:0; }
+.chooser p {
+  color:var(--cp-fg-secondary);
+  margin-block-end:var(--cp-space-16);
+}
+@media (max-width:767px) {
+  .chooser { inline-size:min(350px,calc(100% - var(--cp-space-32))); }
+}
+
+.modeLabel { display:none;align-items:center;gap:var(--cp-space-4); }
+:global(html:not([data-theme])) .modeLabel[data-appearance-label=system],
+:global(html[data-theme=light]) .modeLabel[data-appearance-label=light],
+:global(html[data-theme=dark]) .modeLabel[data-appearance-label=dark] { display:inline-flex; }
+.mobileDialog { inline-size:min(100%,390px); }
+.mobileDialog nav a {
+  padding-block:var(--cp-space-8);
+  padding-inline:var(--cp-space-4);
+}
+.mobileDialog nav a[aria-current=page] {
+  background:var(--cp-bg-sunken);
+  border-radius:var(--cp-radius-sm);
+}

@@ -17,3 +17,20 @@
   border-radius: var(--cp-radius-pill);
   color: inherit;
 }
+
+.actions { display:flex;flex-wrap:wrap;gap:var(--cp-space-12); }
+.sampleInput {
+  display:grid;
+  gap:var(--cp-space-8);
+  width:fit-content;
+  max-width:100%;
+}
+.sampleInput input {
+  width:var(--cp-space-96);
+  min-height:var(--target);
+  padding-inline:var(--cp-space-12);
+  color:inherit;
+  background:var(--cp-surface-booking);
+  border:var(--cp-stroke-hairline) solid var(--cp-border-strong);
+  border-radius:var(--cp-radius-sm);
+}

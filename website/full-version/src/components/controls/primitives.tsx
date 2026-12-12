@@ -5,12 +5,12 @@ import { Icon } from '@/components/Icon';
 import s from './controls.module.css';
 
 type Action = ComponentProps<'button'>;
-type Anchor = ComponentProps<'a'> & {href: string};
 type Input = ComponentProps<'input'> & {label: string};
+type ButtonKind = 'primary' | 'secondary' | 'outline' | 'glass';
 const cx = (...values: (string | undefined)[]) => values.filter(Boolean).join(' ');
 
 export function Button({kind = 'primary', loading, children, disabled, className, ...props}: Action & {
-  kind?: 'primary' | 'secondary' | 'outline' | 'glass'; loading?: boolean;
+  kind?: ButtonKind; loading?: boolean;
 }) {
   return <button type="button" {...props} className={cx('cp-label', s.button, s[kind], className)}
     disabled={disabled || loading} aria-busy={loading}>
@@ -18,17 +18,7 @@ export function Button({kind = 'primary', loading, children, disabled, className
   </button>;
 }
 
-export function Link({children, icon = 'arrow-right', tone = 'page', className, ...props}: Anchor & {
-  icon?: string | null; tone?: 'page' | 'footer';
-}) {
-  return <a {...props} className={cx('cp-label', s.link, className)} data-tone={tone}>
-    {children}{icon && <Icon name={icon}/>}
-  </a>;
-}
-
-export function NavLink({active, className, ...props}: Anchor & {active?: boolean}) {
-  return <a {...props} aria-current={active ? 'page' : undefined} className={cx('cp-label', s.navLink, className)}/>;
-}
+export {ActionLink, Link, NavLink} from './actions';
 
 export function IconButton({name, label, surface = 'plain', className, ...props}: Action & {
   name: string; label: string; surface?: 'glass'|'plain'|'inverse';
