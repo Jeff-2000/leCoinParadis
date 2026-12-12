@@ -38,13 +38,14 @@ export function Visual({image,priority=false,className,position}: {
   </figure>;
 }
 
-export function Hero({label,title,description,signature,actions,media,home=false}: {
-  label:string; title:string; description:string; signature:string; actions:ReactNode; media:ReactNode; home?:boolean;
+export function Hero({label,title,description,signature,actions,media,context,home=false}: {
+  label:string; title:string; description:string; signature:string; actions:ReactNode; media:ReactNode; context?:ReactNode; home?:boolean;
 }) {
   return <div className={s.container}>
     <section className={[s.hero,home?s.homeHero:s.serviceHero].join(' ')}>
       <div className={s.heroCopy}>
         <Signature word={signature}/>
+        {context}
         <p className="cp-eyebrow">{label}</p>
         <h1 className={home?'cp-display-xl':'cp-display-l'}>{title}</h1>
         <p className="cp-body-l">{description}</p>

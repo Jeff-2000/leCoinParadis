@@ -43,10 +43,11 @@ export function Home({locale}: {locale:Locale}) {
   return <>
     <Hero home label={t('t/522')} title={t('t/321')} signature="Paradis"
       description={l('Restaurant, esthétique et coiffure à Cocody. Découvrez aussi le bien-être, l’hébergement et les cours de piano et de chant.','Dining, beauty and hair in Cocody. Discover wellness, stays, and piano and singing lessons.')}
+      context={<p className={s.homeHours+' cp-small'}><Icon name="clock" size={16}/>{t('t/166')} · {t('t/194')} · {t('t/002')}</p>}
       actions={<>
         <div className={s.homeDesktopActions}>
-          <RouteAction locale={locale} route="table">{t('t/282')}</RouteAction>
-          <RouteAction locale={locale} route="treatment" kind="secondary">{t('t/057')}</RouteAction>
+          <RouteAction locale={locale} route="table">{t('t/282')}<Icon name="utensils" size={18}/></RouteAction>
+          <RouteAction locale={locale} route="treatment" kind="secondary">{t('t/057')}<Icon name="sparkle" size={18}/></RouteAction>
         </div>
         <ActionLink className={s.homeCompactAction} href={book} data-shell-dialog="book-dialog">{t('t/279')}</ActionLink>
         <Link href={venueShell.directionsHref} icon="arrow-up-right">{t('t/363')}</Link>
