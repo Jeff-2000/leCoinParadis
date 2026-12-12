@@ -42,4 +42,4 @@ If `home.webp` changes, redraw `dome.svg` on the same 1040 × 580 grid.
 
 ## Open
 
-Initial JavaScript is 184,086 of 184,320 bytes. Minify `public/*.js` before adding client code. Frame pacing on the client's phones and Safari playback still need a real-device check.
+Initial JavaScript is 184,087 of 184,320 bytes. Minify `public/*.js` before adding client code. Frame pacing on the client's phones and Safari playback still need a real-device check.
