@@ -3,6 +3,7 @@ import {bookingRoutes,headerRoutes,legalRoutes,shellPath,shellRoutes,type ShellR
 import {FooterFrame,FooterHours,DesignerCredit} from '@/components/controls/chrome';
 import {ActionLink,Link} from '@/components/controls/actions';
 import {copy} from '@/components/controls/labels';
+import {venueShell} from '@/config/venue-shell';
 import {ShellHeader,ShellLanguage} from './ShellHeader';
 import styles from './shell.module.css';
 
@@ -17,11 +18,11 @@ export function Shell({locale,route,children}: {locale:Locale; route?:ShellRoute
     <ActionLink key={key} href={shellPath(locale,key)} kind={(['primary','secondary','outline'] as const)[i]}>
       {i===2?(french?'Autre demande':'Other request'):t(shellRoutes[key].label)}
     </ActionLink>);
-  const hours=<FooterHours locale={locale} rows={[[t('t/194'),t('t/002')],[t('t/348'),t('t/003')],[t('t/115'),t('t/004')]]} note={t('t/310')}/>;
+  const hours=<FooterHours locale={locale} rows={venueShell.hours.map(([days,hour])=>[t(days),t(hour)])} note={t(venueShell.dressCode)}/>;
   const visit=<div className={styles.visit}>
     <p className="cp-small">{t('t/480')}</p>
-    <Link href="https://maps.google.com/?q=5.355662,-3.972913" icon="arrow-up-right">{t('t/363')}</Link>
-    <Link href="tel:+2250718284443" aria-label={t('t/032')+' · +225 07 18 28 44 43'} icon="phone">+225 07 18 28 44 43</Link>
+    <Link href={venueShell.directionsHref} icon="arrow-up-right">{t('t/363')}</Link>
+    <Link href={venueShell.phoneHref} aria-label={t('t/032')+' · '+venueShell.phone} icon="phone">{venueShell.phone}</Link>
   </div>;
   return <>
     <a href="#main-content" className={'cp-label '+styles.skip}>{french?'Aller au contenu':'Skip to content'}</a>
