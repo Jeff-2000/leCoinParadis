@@ -71,9 +71,35 @@ const css = [
   '@media (prefers-color-scheme: dark) {\n' +
     block(':root:not([data-theme="light"])',vars(roles,'Dark') + '\n  color-scheme: dark;') + '\n}',
   block(':root[data-motion="lite"]',vars(motion,'Lite')),
+  block(':root[data-motion="reduced"]',vars(motion,'Reduced')),
   '@media (prefers-reduced-motion: reduce) {\n' +
     block(':root, :root[data-motion]',vars(motion,'Reduced')) + '\n}',
 ];
+const effects = JSON.parse(readFileSync(new URL('effects.json', import.meta.url), 'utf8'));
+const shadows = effects.map(([name, layers], i) => {
+  const key = i < 3 ? 'elevation-' + (i + 1) : 'glass-shadow';
+  const values = layers.filter(l => l.visible && l.type.endsWith('SHADOW')).map(l => {
+    const {color, offset, radius, spread} = l;
+    const rgb = [color.r, color.g, color.b].map(c => Math.round(c * 255)).join(' ');
+    return (l.type === 'INNER_SHADOW' ? 'inset ' : '') +
+      [offset.x, offset.y, radius, spread].map(v => v + 'px').join(' ') +
+      ' rgb(' + rgb + ' / ' + number(color.a) + ')';
+  });
+  if (name === 'CP/Light/Warm glow') return '  --cp-warm-glow-blur: ' + layers[0].radius + 'px;';
+  assert(values.length, name);
+  return '  --cp-' + key + ': ' + values.join(', ') + ';';
+});
+css.push(block(':root',shadows.join('\n')));
+// Interaction overrides from Motion 118:5083. Reduced always wins over manual settings.
+css.push(block(':root', [
+  '  --cp-duration-signature: 900ms;',
+  '  --cp-duration-flip: 500ms;',
+  '  --cp-scale-entry: 1.04;'
+].join('\n')));
+css.push(block(':root[data-motion="lite"]','  --cp-duration-signature: var(--cp-duration-slow);'));
+css.push(block(':root[data-motion="reduced"]','  --cp-duration-signature: 0ms;\n  --cp-duration-flip: 0ms;'));
+css.push('@media (prefers-reduced-motion: reduce) {\n' +
+  block(':root, :root[data-motion]','  --cp-duration-signature: 0ms;\n  --cp-duration-flip: 0ms;') + '\n}');
 assert.equal(styles.length,12);
 for (const style of styles) {
   function ref(prop) {

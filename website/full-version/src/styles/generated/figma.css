@@ -361,6 +361,23 @@
   --cp-scale-hover: 1.01;
 }
 
+:root[data-motion="reduced"] {
+  --cp-duration-instant: 0ms;
+  --cp-duration-fast: 0ms;
+  --cp-duration-base: 0ms;
+  --cp-duration-slow: 0ms;
+  --cp-duration-scene: 0ms;
+  --cp-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --cp-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --cp-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --cp-ease-linear-scroll: linear;
+  --cp-distance-reveal: 0px;
+  --cp-stagger-item: 0ms;
+  --cp-parallax-background: 1;
+  --cp-parallax-foreground: 1;
+  --cp-scale-hover: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
 :root, :root[data-motion] {
   --cp-duration-instant: 0ms;
@@ -377,6 +394,36 @@
   --cp-parallax-background: 1;
   --cp-parallax-foreground: 1;
   --cp-scale-hover: 1;
+}
+}
+
+:root {
+  --cp-elevation-1: 0px 1px 2px 0px rgb(33 28 18 / 0.06), 0px 4px 12px 0px rgb(33 28 18 / 0.05);
+  --cp-elevation-2: 0px 2px 4px 0px rgb(33 28 18 / 0.06), 0px 12px 32px 0px rgb(33 28 18 / 0.1);
+  --cp-elevation-3: 0px 4px 8px 0px rgb(33 28 18 / 0.08), 0px 24px 64px 0px rgb(33 28 18 / 0.16);
+  --cp-glass-shadow: 0px 8px 24px 0px rgb(33 28 18 / 0.1), inset 0px 1px 0px 0px rgb(255 255 255 / 0.35);
+  --cp-warm-glow-blur: 120px;
+}
+
+:root {
+  --cp-duration-signature: 900ms;
+  --cp-duration-flip: 500ms;
+  --cp-scale-entry: 1.04;
+}
+
+:root[data-motion="lite"] {
+  --cp-duration-signature: var(--cp-duration-slow);
+}
+
+:root[data-motion="reduced"] {
+  --cp-duration-signature: 0ms;
+  --cp-duration-flip: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+:root, :root[data-motion] {
+  --cp-duration-signature: 0ms;
+  --cp-duration-flip: 0ms;
 }
 }
 

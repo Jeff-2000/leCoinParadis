@@ -1,0 +1,22 @@
+[
+  {"id":"75:131","name":"Date cell","component":"DateCell","notes":"Default, today, selected, unavailable and focus. D1 + D3, full date and reason in the accessible name."},
+  {"id":"75:142","name":"Time slot","component":"TimeSlot","notes":"Default, selected, unavailable and focus. D3, visible strike and disabled semantics."},
+  {"id":"75:143","name":"Party size stepper","component":"PartySizeStepper","notes":"Controlled value and limits with localized guest count and disabled bounds."},
+  {"id":"75:243","name":"Booking steps","component":"BookingSteps","notes":"Four stages. Completed check, active step announcement and upcoming number."},
+  {"id":"77:148","name":"Booking summary","component":"BookingSummary","notes":"D4 + D5. Localized sample marker, supplied amounts and dynamic information rows."},
+  {"id":"77:233","name":"Payment status","component":"PaymentStatus","notes":"Pending, failed, expired, review and confirmed. Display only. D8 server verification deferred to P4."},
+  {"id":"105:1053","name":"Date picker","component":"DatePicker","notes":"Single, date and time, month, range and stacked mobile range. D1 uses a scrollable week below available space."},
+  {"id":"181:1122","name":"Logo/Visa","component":"PaymentLogo","notes":"Visa 2021 project SVG. Payment marks are illustrative only."},
+  {"id":"181:1127","name":"Logo/Mastercard","component":"PaymentLogo","notes":"Mastercard 2019 project SVG with intrinsic viewBox added for scaling."},
+  {"id":"181:1134","name":"Logo/Orange Money","component":"PaymentLogo","notes":"SVG from Figma master."},
+  {"id":"181:1136","name":"Logo/Wave","component":"PaymentLogo","notes":"Source PNG from Figma master."},
+  {"id":"181:1207","name":"Payment option","component":"PaymentOption","notes":"D2. Native radio selection for card, Wave and Orange Money. No payment integration."},
+  {"id":"434:1199","name":"CP / Choice card","component":"ChoiceCard","notes":"D6. Image or icon, optional price, hover, focus, pressed, selected and unavailable."},
+  {"id":"434:1265","name":"CP / Status hero","component":"StatusHero","notes":"Success, pending, warning, error and info. D7 rotates only the pending halo outside reduced motion."},
+  {"id":"434:1311","name":"CP / Credit meter","component":"CreditMeter","notes":"Five balances, 4 through 0. Localized meter and validity."},
+  {"id":"435:1167","name":"CP / Timeline step","component":"TimelineStep","notes":"Done, current, upcoming and issue. Accessible status labels."},
+  {"id":"435:1168","name":"CP / Timeline","component":"Timeline","notes":"Ordered chronology. Quote example with four steps."},
+  {"id":"435:1353","name":"CP / Ticket","component":"Ticket","notes":"Confirmed, pending and closed. Reference, facts and supplied deposit, total and balance."},
+  {"id":"388:23066","name":"CP / Next visit","component":"NextVisit","notes":"Configurable service, details and contextual actions."},
+  {"id":"388:23115","name":"CP / Account tile","component":"AccountTile","notes":"Icon, title, detail and keyboard-accessible destination."}
+]

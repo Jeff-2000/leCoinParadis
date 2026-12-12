@@ -1,0 +1,11 @@
+.brand { display: inline-flex; align-items: center; max-width:100%; vertical-align: middle; }
+.full { display: grid; width: 164px; max-width:100%; }
+.full img { grid-area: 1/1; width:100%; height:var(--cp-space-32); object-fit:contain; }
+.light { opacity:var(--cp-brand-light-logo); }
+.dark { opacity:var(--cp-brand-dark-logo); }
+.mark, .mobile { object-fit: contain; }
+.mobile { display:none; }
+@media (max-width:767px) {
+  .brand[data-compact=true] .full {display:none;}
+  .mobile {display:block;}
+}

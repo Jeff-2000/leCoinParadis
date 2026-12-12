@@ -1,3 +1,4 @@
+@import './fonts.css';
 :root {
   /* Pass 4 overrides the desktop 40px source token. */
   --target: max(44px, var(--cp-layout-target-min));
@@ -9,4 +10,19 @@ body { color: var(--cp-fg-primary); background: var(--cp-bg-page); }
 :focus-visible {
   outline: var(--cp-stroke-focus) solid var(--cp-border-focus);
   outline-offset: var(--focus-offset);
+}
+
+body { font-family: var(--cp-font-text), sans-serif; font-synthesis: none; }
+:root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
