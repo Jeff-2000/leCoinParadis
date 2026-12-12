@@ -1,0 +1,16 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="560" height="420" viewBox="0 0 560 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Streets (schematic)" clip-path="url(#clip0_0_19)">
+<path id="Vector" d="M-20 300C120 280 200 220 300 210C400 200 480 160 600 120" stroke-width="18" stroke-linecap="round" stroke="#FCF7EB"/>
+<path id="Vector_2" d="M60 -20L140 440" stroke-width="10" stroke-linecap="round" stroke="#FCF7EB"/>
+<path id="Vector_3" d="M360 -20C340 120 380 260 330 440" stroke-width="10" stroke-linecap="round" stroke="#FCF7EB"/>
+<path id="Vector_4" d="M-20 120L600 70" stroke-width="6" stroke-linecap="round" stroke="#FCF7EB"/>
+<path id="Vector_5" d="M-20 380L600 330" stroke-width="6" stroke-linecap="round" stroke="#FCF7EB"/>
+<path id="Vector_6" d="M200 -20L240 440" stroke-width="4" stroke-linecap="round" stroke="#FCF7EB"/>
+<path id="Vector_7" d="M460 -20L500 440" stroke-width="4" stroke-linecap="round" stroke="#FCF7EB"/>
+</g>
+<defs>
+<clipPath id="clip0_0_19">
+<rect width="560" height="420" fill="white"/>
+</clipPath>
+</defs>
+</svg>

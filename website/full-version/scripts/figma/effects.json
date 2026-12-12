@@ -1,0 +1,192 @@
+[
+  [
+    "CP/Elevation/1 Rest",
+    [
+      {
+        "type": "DROP_SHADOW",
+        "visible": true,
+        "radius": 2,
+        "boundVariables": {},
+        "color": {
+          "r": 0.12999999523162842,
+          "g": 0.10999999940395355,
+          "b": 0.07000000029802322,
+          "a": 0.05999999865889549
+        },
+        "offset": {
+          "x": 0,
+          "y": 1
+        },
+        "spread": 0,
+        "blendMode": "NORMAL",
+        "showShadowBehindNode": true
+      },
+      {
+        "type": "DROP_SHADOW",
+        "visible": true,
+        "radius": 12,
+        "boundVariables": {},
+        "color": {
+          "r": 0.12999999523162842,
+          "g": 0.10999999940395355,
+          "b": 0.07000000029802322,
+          "a": 0.05000000074505806
+        },
+        "offset": {
+          "x": 0,
+          "y": 4
+        },
+        "spread": 0,
+        "blendMode": "NORMAL",
+        "showShadowBehindNode": true
+      }
+    ]
+  ],
+  [
+    "CP/Elevation/2 Raised",
+    [
+      {
+        "type": "DROP_SHADOW",
+        "visible": true,
+        "radius": 4,
+        "boundVariables": {},
+        "color": {
+          "r": 0.12999999523162842,
+          "g": 0.10999999940395355,
+          "b": 0.07000000029802322,
+          "a": 0.05999999865889549
+        },
+        "offset": {
+          "x": 0,
+          "y": 2
+        },
+        "spread": 0,
+        "blendMode": "NORMAL",
+        "showShadowBehindNode": true
+      },
+      {
+        "type": "DROP_SHADOW",
+        "visible": true,
+        "radius": 32,
+        "boundVariables": {},
+        "color": {
+          "r": 0.12999999523162842,
+          "g": 0.10999999940395355,
+          "b": 0.07000000029802322,
+          "a": 0.10000000149011612
+        },
+        "offset": {
+          "x": 0,
+          "y": 12
+        },
+        "spread": 0,
+        "blendMode": "NORMAL",
+        "showShadowBehindNode": true
+      }
+    ]
+  ],
+  [
+    "CP/Elevation/3 Floating",
+    [
+      {
+        "type": "DROP_SHADOW",
+        "visible": true,
+        "radius": 8,
+        "boundVariables": {},
+        "color": {
+          "r": 0.12999999523162842,
+          "g": 0.10999999940395355,
+          "b": 0.07000000029802322,
+          "a": 0.07999999821186066
+        },
+        "offset": {
+          "x": 0,
+          "y": 4
+        },
+        "spread": 0,
+        "blendMode": "NORMAL",
+        "showShadowBehindNode": true
+      },
+      {
+        "type": "DROP_SHADOW",
+        "visible": true,
+        "radius": 64,
+        "boundVariables": {},
+        "color": {
+          "r": 0.12999999523162842,
+          "g": 0.10999999940395355,
+          "b": 0.07000000029802322,
+          "a": 0.1599999964237213
+        },
+        "offset": {
+          "x": 0,
+          "y": 24
+        },
+        "spread": 0,
+        "blendMode": "NORMAL",
+        "showShadowBehindNode": true
+      }
+    ]
+  ],
+  [
+    "CP/Glass/Chrome",
+    [
+      {
+        "type": "BACKGROUND_BLUR",
+        "visible": true,
+        "radius": 20,
+        "boundVariables": {},
+        "blurType": "NORMAL"
+      },
+      {
+        "type": "DROP_SHADOW",
+        "visible": true,
+        "radius": 24,
+        "boundVariables": {},
+        "color": {
+          "r": 0.12999999523162842,
+          "g": 0.10999999940395355,
+          "b": 0.07000000029802322,
+          "a": 0.10000000149011612
+        },
+        "offset": {
+          "x": 0,
+          "y": 8
+        },
+        "spread": 0,
+        "blendMode": "NORMAL",
+        "showShadowBehindNode": true
+      },
+      {
+        "type": "INNER_SHADOW",
+        "visible": true,
+        "radius": 0,
+        "boundVariables": {},
+        "color": {
+          "r": 1,
+          "g": 1,
+          "b": 1,
+          "a": 0.3499999940395355
+        },
+        "offset": {
+          "x": 0,
+          "y": 1
+        },
+        "spread": 0,
+        "blendMode": "NORMAL"
+      }
+    ]
+  ],
+  [
+    "CP/Light/Warm glow",
+    [
+      {
+        "type": "LAYER_BLUR",
+        "visible": true,
+        "radius": 120,
+        "boundVariables": {},
+        "blurType": "NORMAL"
+      }
+    ]
+  ]
+]

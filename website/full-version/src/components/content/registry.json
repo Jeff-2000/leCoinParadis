@@ -1,0 +1,98 @@
+[
+  {
+    "id": "77:133",
+    "name": "Media",
+    "component": "Media",
+    "notes": "77:115 Image=Accueil • 77:121 Image=Restaurant • 77:127 Image=Beaute"
+  },
+  {
+    "id": "81:500",
+    "name": "Service card",
+    "component": "ServiceCard",
+    "notes": "81:386 Service=Restaurant, State=Default • 81:404 Service=Restaurant, State=Hover • 81:422 Service=Restaurant, State=Focus • 81:440 Service=Beauté, State=Default • 81:460 Service=Beauté, State=Hover • 81:480 Service=Beauté, State=Focus"
+  },
+  {
+    "id": "81:548",
+    "name": "Activity card",
+    "component": "ActivityCard",
+    "notes": "81:501 Status=Open • 81:519 Status=Open music • 81:538 Status=Preparing"
+  },
+  {
+    "id": "81:577",
+    "name": "Service family row",
+    "component": "ServiceFamilyRow",
+    "notes": "81:549 State=Default • 81:557 State=Revealed • 81:567 State=Focus"
+  },
+  {
+    "id": "103:650",
+    "name": "Prestation card",
+    "component": "PrestationCard",
+    "notes": "103:533 Media=Image, State=Default • 103:552 Media=Image, State=Hover • 103:571 Media=Image, State=Focus • 103:590 Media=None, State=Default • 103:610 Media=None, State=Hover • 103:630 Media=None, State=Focus"
+  },
+  {
+    "id": "103:723",
+    "name": "Prestation row",
+    "component": "PrestationRow",
+    "notes": "103:651 Thumb=Yes, State=Default, Size=Regular • 103:661 Thumb=Yes, State=Hover, Size=Regular • 103:671 Thumb=Yes, State=Focus, Size=Regular • 103:681 Thumb=No, State=Default, Size=Regular • 103:695 Thumb=No, State=Hover, Size=Regular • 103:709 Thumb=No, State=Focus, Size=Regular • 115:3229 Thumb=Yes, State=Default, Size=Compact • 115:3238 Thumb=Yes, State=Hover, Size=Compact • 115:3247 Thumb=Yes, State=Focus, Size=Compact • 115:3256 Thumb=No, State=Default, Size=Compact • 115:3269 Thumb=No, State=Hover, Size=Compact • 115:3282 Thumb=No, State=Focus, Size=Compact"
+  },
+  {
+    "id": "108:977",
+    "name": "Prestation drawer",
+    "component": "PrestationDrawer",
+    "notes": "108:854 Size=Desktop • 108:915 Size=Mobile"
+  },
+  {
+    "id": "108:1000",
+    "name": "Story chapter",
+    "component": "StoryChapter",
+    "notes": "108:978 State=Past • 108:985 State=Current • 108:993 State=Next"
+  },
+  {
+    "id": "103:790",
+    "name": "Team card",
+    "component": "TeamCard",
+    "notes": "103:761 Photo=No • 103:774 Photo=Yes"
+  },
+  {
+    "id": "103:849",
+    "name": "Value flip card",
+    "component": "ValueFlipCard",
+    "notes": "103:791 Side=Front, State=Default • 103:805 Side=Front, State=Focus • 103:819 Side=Back, State=Default • 103:834 Side=Back, State=Focus"
+  },
+  {
+    "id": "105:1228",
+    "name": "Accordion item",
+    "component": "AccordionItem",
+    "notes": "105:1212 State=Collapsed • 105:1217 State=Expanded • 105:1223 State=Focus"
+  },
+  {
+    "id": "108:853",
+    "name": "Video block",
+    "component": "VideoBlock",
+    "notes": "108:795 State=Placeholder • 108:810 State=Poster • 108:825 State=Playing"
+  },
+  {
+    "id": "82:531",
+    "name": "Location card",
+    "component": "LocationCard",
+    "notes": "82:532 Streets (schematic) • 82:540 Warm light • 82:541 Pin • 82:545 Label"
+  },
+  {
+    "id": "77:140",
+    "name": "Info row",
+    "component": "InfoRow",
+    "notes": "77:141 Icon well • 77:145 Text"
+  },
+  {
+    "id": "77:134",
+    "name": "Menu row",
+    "component": "MenuRow",
+    "notes": "77:135 Line • 77:139 Note"
+  },
+  {
+    "id": "108:1025",
+    "name": "Signature word",
+    "component": "SignatureWord",
+    "notes": "108:1001 Stage=Hidden • 108:1009 Stage=Revealing • 108:1017 Stage=Revealed"
+  }
+]

@@ -1,6 +1,6 @@
 # Le Coin Paradis · Application
 
-Run in this directory with Node 24 and pnpm 10.34.10. The application is in setup review. The two noindex routes are pipeline fixtures. They are temporary and are not approved Home pages.
+Run in this directory with Node 24 and pnpm 10.34.10. Phase 0 is approved. The design system is in review. The two noindex routes are pipeline fixtures. They are temporary and are not approved Home pages.
 
 ## Local checks
 
@@ -12,6 +12,7 @@ pnpm dev
 
 For a production check, stop the development server and run `pnpm verify`. This runs drift detection, ESLint, Next route typing and strict TypeScript, Vitest, production build, gzip checks, Playwright with axe and Lighthouse CI. Local servers bind to loopback on ports 3100 and 3101. On machines with a system Chrome, use `PW_CHANNEL=chrome` and set `CHROME_PATH` to the Chrome executable. CI uses Chromium for Playwright and Chrome for Lighthouse. No private Figma credential, customer data, provider account, external reporting service or database is required.
 
+- Open the [Phase 1 component registry](docs/flows/01-design-system.md). After a build, use `CP_DESIGN=1 pnpm start -p 3102` and visit [the local catalogue](http://127.0.0.1:3102/design). Keep the flag out of deployment environments.
 - See [Phase 0 checks](docs/flows/00-setup.md) for evidence and scope.
 - Review CI and the PR before beginning the next phase. The repository root is shared with private business documents. Stage individual application and workflow files only.
 - The generated sheet uses the approved family names. The fixture permits host fallbacks until the design system phase supplies the font files. Avoid measuring final typography against this fixture.

@@ -13,6 +13,7 @@ export default defineConfig({
   },
   webServer: {
     command: 'pnpm start -p 3100',
+    env: { CP_DESIGN: "1" },
     url: baseURL + '/fr',
     reuseExistingServer: false,
   },

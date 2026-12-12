@@ -1,0 +1,128 @@
+[
+  {
+    "id": "79:309",
+    "name": "Header",
+    "component": "Header",
+    "notes": "Width=Desktop, Surface=Glass (79:138); Width=Desktop, Surface=Solid (79:180); Width=Tablet, Surface=Glass (79:223); Width=Tablet, Surface=Solid (79:245); Width=Mobile, Surface=Glass (79:268); Width=Mobile, Surface=Solid (79:288)"
+  },
+  {
+    "id": "80:572",
+    "name": "Footer",
+    "component": "Footer",
+    "notes": "Width=Desktop (80:236); Width=Tablet (80:348); Width=Mobile (80:460); Width=Mobile compact (444:1331)"
+  },
+  {
+    "id": "81:578",
+    "name": "Mobile menu",
+    "component": "MobileMenu",
+    "notes": "Mobile menu (81:578)"
+  },
+  {
+    "id": "182:21051",
+    "name": "Footer hours",
+    "component": "FooterHours",
+    "notes": "Footer hours (182:21051)"
+  },
+  {
+    "id": "72:98",
+    "name": "Button",
+    "component": "Button",
+    "notes": "Kind=Primary, State=Default (72:2); Kind=Primary, State=Hover (72:6); Kind=Primary, State=Focus (72:10); Kind=Primary, State=Pressed (72:14); Kind=Primary, State=Disabled (72:18); Kind=Primary, State=Loading (72:22); Kind=Secondary, State=Default (72:26); Kind=Secondary, State=Hover (72:30); Kind=Secondary, State=Focus (72:34); Kind=Secondary, State=Pressed (72:38); Kind=Secondary, State=Disabled (72:42); Kind=Secondary, State=Loading (72:46); Kind=Outline, State=Default (72:50); Kind=Outline, State=Hover (72:54); Kind=Outline, State=Focus (72:58); Kind=Outline, State=Pressed (72:62); Kind=Outline, State=Disabled (72:66); Kind=Outline, State=Loading (72:70); Kind=Glass, State=Default (72:74); Kind=Glass, State=Hover (72:78); Kind=Glass, State=Focus (72:82); Kind=Glass, State=Pressed (72:86); Kind=Glass, State=Disabled (72:90); Kind=Glass, State=Loading (72:94)"
+  },
+  {
+    "id": "74:50",
+    "name": "Link",
+    "component": "Link",
+    "notes": "Tone=Page, State=Default (74:26); Tone=Page, State=Hover (74:30); Tone=Page, State=Focus (74:34); Tone=Footer, State=Default (74:38); Tone=Footer, State=Hover (74:42); Tone=Footer, State=Focus (74:46)"
+  },
+  {
+    "id": "74:63",
+    "name": "Nav link",
+    "component": "NavLink",
+    "notes": "State=Default (74:51); State=Hover (74:54); State=Active (74:57); State=Focus (74:60)"
+  },
+  {
+    "id": "74:112",
+    "name": "Icon button",
+    "component": "IconButton",
+    "notes": "Surface=Glass, State=Default (74:94); Surface=Glass, State=Focus (74:97); Surface=Plain, State=Default (74:100); Surface=Plain, State=Focus (74:103); Surface=Inverse, State=Default (74:106); Surface=Inverse, State=Focus (74:109)"
+  },
+  {
+    "id": "74:141",
+    "name": "Language switch",
+    "component": "LanguageSwitch",
+    "notes": "Active=FR, State=Default (74:113); Active=FR, State=Focus (74:120); Active=EN, State=Default (74:127); Active=EN, State=Focus (74:134)"
+  },
+  {
+    "id": "74:232",
+    "name": "Appearance switch",
+    "component": "AppearanceSwitch",
+    "notes": "Value=Auto, State=Default (74:142); Value=Auto, State=Focus (74:157); Value=Clair, State=Default (74:172); Value=Clair, State=Focus (74:187); Value=Sombre, State=Default (74:202); Value=Sombre, State=Focus (74:217)"
+  },
+  {
+    "id": "79:131",
+    "name": "Appearance trigger",
+    "component": "AppearanceTrigger",
+    "notes": "Appearance trigger (79:131)"
+  },
+  {
+    "id": "77:114",
+    "name": "Brand",
+    "component": "Brand",
+    "notes": "Size=Full (77:103); Size=Mark (77:108)"
+  },
+  {
+    "id": "74:93",
+    "name": "Chip",
+    "component": "Chip",
+    "notes": "Tone=Open (74:64); Tone=Info (74:69); Tone=Sample (74:74); Tone=Generated (74:79); Tone=Soon (74:84); Tone=Selected (74:88)"
+  },
+  {
+    "id": "105:1201",
+    "name": "Filter chip",
+    "component": "FilterChip",
+    "notes": "State=Default (105:1127); State=Selected (105:1165); State=Focus (105:1198)"
+  },
+  {
+    "id": "105:1211",
+    "name": "Tab",
+    "component": "Tab",
+    "notes": "State=Default (105:1202); State=Selected (105:1205); State=Focus (105:1208)"
+  },
+  {
+    "id": "105:1126",
+    "name": "Search field",
+    "component": "SearchField",
+    "notes": "State=Default (105:1054); State=Focus (105:1077); State=Filled (105:1100)"
+  },
+  {
+    "id": "75:120",
+    "name": "Field / Filled, Error, Disabled",
+    "component": "Field",
+    "notes": "State=Filled (75:99); State=Error (75:105); State=Disabled (75:114)"
+  },
+  {
+    "id": "75:87",
+    "name": "Field / Default",
+    "component": "Field",
+    "notes": "Field/Default (75:87)"
+  },
+  {
+    "id": "75:93",
+    "name": "Field / Focus",
+    "component": "Field",
+    "notes": "Field/Focus (75:93)"
+  },
+  {
+    "id": "108:1110",
+    "name": "Designer credit",
+    "component": "DesignerCredit",
+    "notes": "Width=Desktop (108:1026); Width=Mobile (108:1068)"
+  },
+  {
+    "id": "103:760",
+    "name": "Social link",
+    "component": "SocialLink",
+    "notes": "Style=Icon, Status=Linked (103:724); Style=Icon, Status=Missing (103:729); Style=Labeled, Status=Linked (103:734); Style=Labeled, Status=Missing (103:740); Style=On footer, Status=Linked (103:747); Style=On footer, Status=Missing (103:753); Style=Footer icon, Status=Linked (108:9323); Style=Footer icon, Status=Missing (108:9328)"
+  }
+]
