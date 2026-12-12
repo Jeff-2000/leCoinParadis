@@ -3,6 +3,8 @@ import {bookingRoutes,headerRoutes,legalRoutes,shellPath,shellRoutes,type ShellR
 import {FooterFrame,FooterHours,DesignerCredit} from '@/components/controls/chrome';
 import {ActionLink,Link} from '@/components/controls/actions';
 import {copy} from '@/components/controls/labels';
+import {Icon} from '@/components/Icon';
+import {Signature} from '@/components/brand-pages/Signature';
 import {venueShell} from '@/config/venue-shell';
 import {ShellHeader,ShellLanguage} from './ShellHeader';
 import styles from './shell.module.css';
@@ -14,10 +16,16 @@ export function Shell({locale,route,children}: {locale:Locale; route?:ShellRoute
   const links=headerRoutes.map(key=>({label:shellRoutes[key].label,href:shellPath(locale,key),active:key===route}));
   const legal=legalRoutes.map(key=>({label:shellRoutes[key].label,href:shellPath(locale,key)}));
   const shared={locale,languageHref:shellPath(other,route??'home')};
-  const actions=(third:boolean)=>bookingRoutes.slice(0,third?3:2).map((key,i)=>
-    <ActionLink key={key} href={shellPath(locale,key)} kind={(['primary','secondary','outline'] as const)[i]}>
-      {i===2?(french?'Autre demande':'Other request'):t(shellRoutes[key].label)}
+  const actions=bookingRoutes.slice(0,2).map((key,i)=>
+    <ActionLink key={key} href={shellPath(locale,key)} kind={(['primary','secondary'] as const)[i]}>
+      {t(shellRoutes[key].label)}
     </ActionLink>);
+  // Choice rows after master 434:1199. Each one is an ordinary link.
+  const choices=[
+    {icon:'utensils',key:'table',title:t('t/282'),note:french?'Date, heure et nombre de convives':'Date, time and party size'},
+    {icon:'scissors',key:'treatment',title:t('t/057'),note:french?'Coiffure, esthétique et onglerie':'Hair, beauty and nails'},
+    {icon:'message',key:'contact',title:french?'Autre demande':'Other request',note:french?'Bien-être, séjour, cours ou événement':'Wellness, stays, lessons or an event'},
+  ] as const;
   const hours=<FooterHours locale={locale} rows={venueShell.hours.map(([days,hour])=>[t(days),t(hour)])} note={t(venueShell.dressCode)}/>;
   const visit=<div className={styles.visit}>
     <p className="cp-small">{t('t/480')}</p>
@@ -26,10 +34,15 @@ export function Shell({locale,route,children}: {locale:Locale; route?:ShellRoute
   </div>;
   return <>
     <a href="#main-content" className={'cp-label '+styles.skip}>{french?'Aller au contenu':'Skip to content'}</a>
-    <header data-shell-header>
+    <header data-shell-header className={styles.shellHeader}>
       <ShellHeader {...shared} home={shellPath(locale,'home')} links={links} bookingHref={shellPath(locale,'book')}
-        glass={route==='home'} booking={<div className={styles.menuActions}>{actions(false)}</div>} visit={visit}
-        choices={<div className={styles.chooserActions}>{actions(true)}</div>}/>
+        glass={route==='home'} booking={<div className={styles.menuActions}>{actions}</div>} visit={visit}
+        choices={<div className={styles.choices}>{choices.map(choice=>
+          <a key={choice.key} href={shellPath(locale,choice.key)}>
+            <span className={styles.choiceIcon}><Icon name={choice.icon} size={20}/></span>
+            <span><span className="cp-body-strong">{choice.title}</span><span className="cp-small">{choice.note}</span></span>
+            <Icon name="arrow-right" size={20}/>
+          </a>)}</div>}/>
       <nav id="navigation" aria-label={french?'Navigation principale':'Main navigation'} className={styles.fallback}>
         {links.map(item=><Link key={item.label} href={item.href} aria-current={item.active?'page':undefined}>{t(item.label)}</Link>)}
         <Link href={shared.languageHref} hrefLang={other}>{french?'English':'Français'}</Link>
@@ -45,6 +58,7 @@ export function Shell({locale,route,children}: {locale:Locale; route?:ShellRoute
           <ActionLink kind="outline" href={shellPath(locale,'treatment')}>{t('t/057')}</ActionLink></>}
         hours={hours} credit={<DesignerCredit locale={locale}/>}
         notice="© 2026 Le Coin Paradis" compact={usesCompactFooter(route)}/>
+      {!usesCompactFooter(route) && <div className={styles.closing}><Signature word="Paradis" kind="closing"/></div>}
     </footer>
   </>;
 }

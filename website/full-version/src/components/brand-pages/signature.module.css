@@ -1,0 +1,91 @@
+/* Motion sheet 118:5083. One word per page, solid, lit from bronze to gold. */
+.word {
+  --from: var(--cp-fg-accent);
+  --to: var(--cp-light-glow-deep);
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  font-family: var(--cp-font-display), serif;
+  font-style: italic;
+  font-weight: 500;
+  line-height: .8;
+  letter-spacing: -.02em;
+  white-space: nowrap;
+}
+.track, .letter { display: inline-block; }
+.letter { color: color-mix(in oklab, var(--from), var(--to) calc(var(--i) * 100% / (var(--letters) - 1))); }
+
+/* Home. The word crosses the photograph and passes behind the glass. */
+.word[data-kind=home] {
+  position: relative;
+  z-index: 1;
+  font-size: 33vw;
+  margin-block-end: -.36em;
+  margin-inline-start: -.02em;
+}
+/* Service pages. Sized to its column by the number of letters. */
+.word[data-kind=hero] { font-size: min(100cqi / (var(--letters) * .44), 12rem); padding-block: .08em .2em; }
+/* Nos univers, Le lieu, À venir. The word fills the page width. */
+.word[data-kind=intro] {
+  font-size: min(100cqi / (var(--letters) * .42), 26rem, 36svh);
+  margin-block: var(--cp-space-24) -.04em;
+  padding-block: .1em;
+}
+.word[data-kind=band] {
+  --from: currentColor;
+  --to: currentColor;
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 -.06em auto;
+  font-size: min(100cqi / (var(--letters) * .66), 20rem);
+  opacity: .1;
+}
+.word[data-kind=closing] {
+  --from: var(--cp-light-glow-deep);
+  --to: var(--cp-light-glow);
+  font-size: min(100cqi / (var(--letters) * .4), 34rem);
+  padding-block-start: .1em;
+  margin-block-end: -.1em;
+  text-align: center;
+}
+/* The inverse ground flips with the theme, so the light end follows its text colour. */
+:global([data-inverse]) .word[data-kind=intro] {
+  --from: var(--cp-light-glow-deep);
+  --to: color-mix(in oklab, var(--cp-light-glow-deep) 55%, currentColor);
+}
+
+@media (width >= 1024px) {
+  .word[data-kind=home] {
+    position: absolute;
+    inset-block-start: 0;
+    /* Starts on the copy margin: the copy column is 15/16 of the visual, plus the gap. */
+    inset-inline-start: calc(-93.75% - var(--cp-layout-block-gap));
+    margin: 0;
+    font-size: min(23.5vw, 21.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .letter {
+    animation: rise var(--cp-duration-signature) var(--cp-ease-out) both;
+    animation-delay: calc(var(--i) * 70ms + 80ms);
+  }
+  @supports (animation-timeline: view()) {
+    /* Out of the first viewport the letters follow the scroll instead of the clock. */
+    .word:is([data-kind=band],[data-kind=closing]) { view-timeline: --word block; }
+    .word:is([data-kind=band],[data-kind=closing]) .letter {
+      animation: rise linear both;
+      animation-timeline: --word;
+      animation-range: entry calc(var(--i) * 6%) entry calc(50% + var(--i) * 6%);
+    }
+    .word[data-kind=band] .track { animation: drift-in linear both; animation-timeline: --word; }
+    .word:is([data-kind=home],[data-kind=hero],[data-kind=intro]) .track {
+      animation: drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+  }
+}
+@keyframes rise { from { translate: 0 .42em; rotate: 6deg; opacity: 0; } }
+@keyframes drift { to { translate: 14% 0; } }
+@keyframes drift-in { from { translate: 12% 0; } to { translate: -8% 0; } }

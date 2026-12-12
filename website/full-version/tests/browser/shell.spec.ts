@@ -51,10 +51,15 @@ for(const width of widths)for(const locale of languages)for(const theme of theme
     await page.keyboard.press('Enter');
     const chooser=page.locator('dialog[data-book-chooser]');
     await expect(chooser).toBeVisible();
+    // From 600px the chooser is a dropdown: no Close button, the first choice takes focus.
+    const dropdown=width>=600;
     const close=chooser.getByRole('button',{name:fr?'Fermer':'Close'});
-    await expect(close).toBeFocused();
-    await expect(close).toHaveCSS('outline-width','2px');
-    await expect(close).toHaveCSS('outline-offset','2px');
+    const first=dropdown?chooser.getByRole('link',{name:fr?'Réserver une table':'Book a table'}):close;
+    await expect(close).toBeVisible({visible:!dropdown});
+    expect(await chooser.evaluate(el=>el.matches(':modal'))).toBe(!dropdown);
+    await expect(first).toBeFocused();
+    await expect(first).toHaveCSS('outline-width','2px');
+    await expect(first).toHaveCSS('outline-offset','2px');
     await axe(page);
     await chooser.screenshot({path:info.outputPath('chooser.png')});
     await page.keyboard.press('Escape');
@@ -64,7 +69,8 @@ for(const width of widths)for(const locale of languages)for(const theme of theme
       await trigger.focus();
       await page.keyboard.press('Enter');
       const menu=header.getByRole('dialog',{name:'Menu'});
-      await expect(menu.getByRole('button',{name:fr?'Fermer':'Close'})).toBeFocused();
+      if(dropdown) await expect(menu.getByRole('link',{name:fr?'Accueil':'Home',exact:true})).toBeFocused();
+      else await expect(menu.getByRole('link').first()).toBeFocused();
       await menu.screenshot({path:info.outputPath('menu.png')});
       await checkGeometry(page,width);
       await page.keyboard.press('Escape');
@@ -98,8 +104,8 @@ test('appearance changes preserve task, focus, route and reload preference',asyn
   await expect(task).toHaveValue('5');
   await page.keyboard.press('Escape');
   await expect(header.getByRole('button',{name:'Dark'})).toBeFocused();
-  const language=header.getByRole('link',{name:/FR \/ EN/});
-  await language.click();
+  await header.getByRole('link',{name:'EN · Language'}).click();
+  await header.getByRole('dialog',{name:'Language'}).getByRole('link',{name:'Français'}).click();
   await expect(page).toHaveURL(/\/fr\/restaurant\/reserver\?review=1#main-content$/);
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   await page.reload();
@@ -110,6 +116,47 @@ test('appearance changes preserve task, focus, route and reload preference',asyn
   await header.getByRole('dialog',{name:'Thème'}).getByRole('button',{name:'Système'}).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme',/./);
   await expect(page.locator('html')).toHaveCSS('--cp-duration-base',/^(0ms|0s)$/);
+});
+
+for(const width of [768,1440]) test('header stays in view and its panels are dropdowns at '+width,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await page.goto('/fr/restaurant');
+  const header=page.locator('[data-shell-header]');
+  await page.mouse.wheel(0,1200);
+  await expect(header).toHaveAttribute('data-scrolled','');
+  await expect(header).toBeInViewport();
+  const names={'language-dialog':'FR · Langue','book-dialog':'Réserver',...(width<1240&&{'mobile-dialog':'Menu'})};
+  const triggers=[...Object.entries(names).map(([id,name])=>[id,header.getByRole('link',{name,exact:true})] as const),
+    ['appearance-dialog',header.locator('[data-shell-dialog=appearance-dialog]')] as const];
+  for(const [id,trigger] of triggers) {
+    const panel=page.locator('#'+id);
+    await trigger.click();
+    await expect(panel).toBeVisible();
+    await expect(trigger).toHaveAttribute('aria-expanded','true');
+    await expect(page.locator('[data-panel]:visible')).toHaveCount(1);
+    expect(await panel.evaluate(el=>el.matches(':modal'))).toBe(false);
+    const [button,box]=[await trigger.boundingBox(),await panel.boundingBox()];
+    expect(box!.y).toBeGreaterThanOrEqual(button!.y+button!.height);
+    expect(box!.y-button!.y-button!.height).toBeLessThan(32);
+    expect(Math.abs(box!.x+box!.width-button!.x-button!.width)).toBeLessThan(2);
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+  }
+  // Same trigger closes, outside press closes, Escape closes and returns focus, Tab leaves.
+  const theme=triggers.at(-1)![1], panel=page.locator('#appearance-dialog');
+  await theme.click();
+  await expect(panel).toBeHidden();
+  await expect(theme).toHaveAttribute('aria-expanded','false');
+  await theme.click();
+  await page.mouse.click(40,700);
+  await expect(panel).toBeHidden();
+  await theme.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(theme).toBeFocused();
+  await page.keyboard.press('Enter');
+  for(let i=0;i<3;i++) await page.keyboard.press('Tab');
+  await expect(panel).toBeHidden();
 });
 
 test('reduced transparency keeps header chrome opaque',async({page,context})=>{

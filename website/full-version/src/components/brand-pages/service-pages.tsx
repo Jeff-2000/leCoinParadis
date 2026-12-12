@@ -11,7 +11,7 @@ import s from './brand.module.css';
 function ServiceFacts({locale,service}: {locale:Locale; service:Service}) {
   const t=translator(locale);
   const l=bilingual(locale);
-  return <dl className={[s.container,s.serviceFacts].join(' ')}>
+  return <dl data-reveal className={[s.container,s.serviceFacts].join(' ')}>
     <div><dt className="cp-eyebrow"><Icon name="clock" size={18}/>{t('t/166')}</dt>
       <dd className={s.hours+' cp-small'}>{venueShell.hours.map(([days,time])=><span key={days}>{t(days)} · {t(time)}</span>)}</dd></div>
     <div><dt className="cp-eyebrow"><Icon name="shirt" size={18}/>{l('Tenue','Dress')}</dt>
@@ -45,12 +45,7 @@ export function ServicePage({locale,service}: {locale:Locale; service:Service}) 
   return <>
     <Hero label={t(current.eyebrow)+' · Le Coin Paradis'} title={title} signature={signature} description={details}
       actions={<>{primary}{restaurant?<Link href="#carte">{l('Voir la carte','Explore the menu')}</Link>:question}</>}
-      media={restaurant||beauty?
-        <Visual image={current.image} priority position={beauty?'56% center':undefined}/>:
-        <div>
-          <div className={s.serviceEmblem} aria-hidden="true"><Icon name={current.icon} size={48}/><span>{signature}</span></div>
-          <Visual image={current.image} className={s.compactServiceVisual}/>
-        </div>}/>
+      media={<Visual image={current.image} priority position={beauty?'56% center':undefined}/>}/>
     <ServiceFacts locale={locale} service={service}/>
     {restaurant && <Desserts locale={locale}/>}
     {beauty && <BeautySelection locale={locale}/>}
@@ -91,7 +86,7 @@ function Desserts({locale}: {locale:Locale}) {
     <SectionTitle label={l('La carte','The menu')} title={l('Extrait de la carte','A selection from the menu')}>
       {l('Desserts','Desserts')}
     </SectionTitle>
-    <ul className={s.menuList}>{items.map((item,i)=><li key={item}>
+    <ul className={s.menuList}>{items.map((item,i)=><li data-reveal key={item}>
       <div className={s.menuIndex} aria-hidden="true"><Icon name="utensils" size={20}/><span className="cp-heading-2">{String(i+1).padStart(2,'0')}</span></div>
       <p className="cp-eyebrow">{l('Desserts','Desserts')}</p>
       <h3 className="cp-heading-3">{item}</h3>
@@ -101,7 +96,7 @@ function Desserts({locale}: {locale:Locale}) {
 }
 
 function CatalogueCard({icon,title,body,href,action}: {icon:IconName; title:string; body:string; href:string; action:string}) {
-  return <article className={s.catalogueCard}>
+  return <article data-reveal className={s.catalogueCard}>
     <Icon name={icon} size={24}/>
     <h3 className="cp-heading-2">{title}</h3>
     <p className="cp-body">{body}</p>

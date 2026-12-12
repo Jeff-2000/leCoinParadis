@@ -27,14 +27,14 @@ export function Venue({locale}: {locale:Locale}) {
       <Link href="#histoire" tone="footer" icon="chevron-down">{l('Découvrir l’histoire','Discover the story')}</Link>
     </Intro>
     <section id="histoire" className={[s.container,s.section].join(' ')}>
-      <SectionTitle label={l('Notre histoire','Our story')} title={l('Un lieu né d’une envie simple : tout réunir, sans se presser.','A place born from a simple idea: bring it all together, with time to spare.')}/>
-      <div className={s.story}>{history.map(([title,body],i)=><article key={title}>
+      <SectionTitle label={l('Notre histoire','Our story')} title={l('Un lieu né d’une envie simple : tout réunir, sans se presser.','A place born from a simple idea: bring it all together, with time to spare.')}/>
+      <div className={s.story}>{history.map(([title,body],i)=><article data-reveal key={title}>
         <p className="cp-eyebrow" aria-hidden="true">{String(i+1).padStart(2,'0')}</p>
         <h3 className="cp-heading-2">{title}</h3><p className="cp-body">{body}</p>
       </article>)}</div>
     </section>
     <section className={[s.container,s.section].join(' ')}>
-      <div className={s.vision}>
+      <div data-reveal className={s.vision}>
         <Icon name="quote" size={34}/>
         <SectionTitle label={l('Notre vision','Our vision')} title={l('Faire d’un rendez-vous une parenthèse.','Turn an appointment into time for yourself.')}>
           {l('Un lieu où l’on vient prendre soin de soi, se ressourcer et s’inspirer.','A place to take care of yourself, recharge and find inspiration.')}
@@ -43,7 +43,7 @@ export function Venue({locale}: {locale:Locale}) {
     </section>
     <section className={[s.container,s.section].join(' ')}>
       <SectionTitle label={l('Nos valeurs','Our values')} title={l('Quatre façons de vous accueillir','Four ways we welcome you')}/>
-      <div className={s.cardsTwo}>{values.map(([icon,title,body])=><details key={title} className={s.valueCard}>
+      <div className={s.cardsTwo}>{values.map(([icon,title,body])=><details data-reveal key={title} className={s.valueCard}>
         <summary className="cp-heading-2"><Icon name={icon}/><span>{title}</span><Icon name="plus" size={18}/></summary>
         <p className="cp-body">{body}</p>
       </details>)}</div>
@@ -51,8 +51,8 @@ export function Venue({locale}: {locale:Locale}) {
     <section className={[s.container,s.section].join(' ')}>
       <SectionTitle label={l('Ce qui nous distingue','What sets us apart')} title={l('Pourquoi Le Coin Paradis','Why Le Coin Paradis')}/>
       <div className={s.story}>
-        <article><h3 className="cp-heading-2">{l('Plusieurs expériences à une même adresse','Several experiences at one address')}</h3><p className="cp-body">{l('Repas, rendez-vous beauté et moments de détente se préparent au même endroit.','Plan dining, beauty appointments and time to unwind in one place.')}</p></article>
-        <article><h3 className="cp-heading-2">{l('Un accueil à votre rythme','A welcome at your pace')}</h3><p className="cp-body">{l('Poussez la porte pour une prestation ou prolongez la visite selon vos envies.','Come for one service or make more of the visit as you wish.')}</p></article>
+        <article data-reveal><h3 className="cp-heading-2">{l('Plusieurs expériences à une même adresse','Several experiences at one address')}</h3><p className="cp-body">{l('Repas, rendez-vous beauté et moments de détente se préparent au même endroit.','Plan dining, beauty appointments and time to unwind in one place.')}</p></article>
+        <article data-reveal><h3 className="cp-heading-2">{l('Un accueil à votre rythme','A welcome at your pace')}</h3><p className="cp-body">{l('Poussez la porte pour une prestation ou prolongez la visite selon vos envies.','Come for one service or make more of the visit as you wish.')}</p></article>
       </div>
     </section>
     <ActionBand title={l('Venez vivre le lieu','Experience the venue')} description={business.location} signature="Paradis">

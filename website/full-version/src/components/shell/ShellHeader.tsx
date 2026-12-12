@@ -13,6 +13,7 @@ const modes=[
   {key:'light',icon:'sun',label:'t/062'},
   {key:'dark',icon:'moon',label:'t/295'},
 ] as const;
+const languages=[['fr','Français'],['en','English']] as const;
 
 export function ShellLanguage({locale,href}:{locale:Locale;href:string}) {
   return <a className={'cp-label '+chrome.lang} href={href} data-shell-language
@@ -28,18 +29,22 @@ type Props = {
   glass:boolean;visit:ReactNode;booking:ReactNode;choices:ReactNode;
 };
 
+/**
+ * One native dialog per control. From 600px the shell script opens it in place, as a
+ * dropdown under its trigger. Below that width the same element is a modal sheet.
+ * Without scripting every trigger is an ordinary link.
+ */
 export function ShellHeader({locale,home,links,languageHref,bookingHref,glass,booking,visit,choices}:Props) {
   const t=copy(locale);
   const fr=locale==='fr';
   const theme=fr?'Thème':'Theme';
-  const language=<ShellLanguage locale={locale} href={languageHref}/>;
-  const appearance=<div role="group" className={chrome.appearance} aria-label={theme}>
-    {modes.map(mode=><button key={mode.key} type="button" className="cp-label"
-      data-shell-mode={mode.key} aria-pressed={mode.key==='system'} suppressHydrationWarning>
-      <Icon name={mode.icon} size={18}/>{t(mode.label)}
-    </button>)}
-  </div>;
+  const language=fr?'Langue':'Language';
+  const here=links.find(link=>link.active)?.href??languageHref;
   const close=<button className={chrome.iconButton} type="button" data-dialog-close aria-label={t('t/447')}><Icon name="close"/></button>;
+  const modeButtons=(check:boolean)=>modes.map(mode=><button key={mode.key} type="button" className="cp-label"
+    data-shell-mode={mode.key} aria-pressed={mode.key==='system'} suppressHydrationWarning>
+    <Icon name={mode.icon} size={18}/>{t(mode.label)}{check && <Icon name="check" size={18}/>}
+  </button>);
   return <div className={chrome.container}>
     <div className={chrome.header} data-surface={glass?'glass':'solid'}>
       <div className={chrome.bar}>
@@ -48,50 +53,65 @@ export function ShellHeader({locale,home,links,languageHref,bookingHref,glass,bo
           {links.filter(({label})=>label!=='t/013').map(link=><NavLink key={link.href} {...link}>{t(link.label)}</NavLink>)}
         </nav>
         <div className={chrome.actions}>
-          <div className={chrome.full}>{language}</div>
-          <div className={chrome.desktop}>
+          <div className={[chrome.full,styles.anchor].join(' ')}>
+            <a className={'cp-label '+chrome.lang} href={languageHref} hrefLang={fr?'en':'fr'} data-shell-language
+              data-shell-dialog="language-dialog" aria-haspopup="dialog" aria-label={locale.toUpperCase()+' · '+language}>
+              <Icon name="globe" size={18}/>{locale.toUpperCase()}<Icon name="chevron-down" size={16}/>
+            </a>
+            <dialog id="language-dialog" data-panel className={[styles.panel,styles.options].join(' ')} aria-label={language}>
+              {languages.map(([key,name])=><a key={key} className="cp-label" lang={key} hrefLang={key}
+                href={key===locale?here:languageHref} data-shell-language={key===locale?undefined:''}
+                aria-current={key===locale?'true':undefined}>
+                <span className="cp-eyebrow">{key}</span>{name}<Icon name="check" size={18}/>
+              </a>)}
+            </dialog>
+          </div>
+          <div className={[styles.themeTool,styles.anchor].join(' ')}>
             <button type="button" className={'cp-label '+chrome.trigger} data-shell-dialog="appearance-dialog" aria-haspopup="dialog">
               {modes.map(mode=><span key={mode.key} className={styles.modeLabel} data-appearance-label={mode.key}>
-                <Icon name={mode.icon} size={18}/>{t(mode.label)}
+                <Icon name={mode.icon} size={18}/><span>{t(mode.label)}</span>
               </span>)}<Icon name="chevron-down" size={16}/>
             </button>
+            <dialog id="appearance-dialog" data-panel className={[styles.panel,styles.options].join(' ')} aria-label={theme}>
+              {modeButtons(true)}
+            </dialog>
           </div>
-          <ActionLink href={bookingHref} data-shell-dialog="book-dialog" aria-haspopup="dialog">
-            {t('t/279')}<span className={chrome.full}><Icon name="chevron-down"/></span>
-          </ActionLink>
-          <div className={chrome.burger}>
+          <div className={styles.anchor}>
+            <ActionLink href={bookingHref} data-shell-dialog="book-dialog" aria-haspopup="dialog">
+              {t('t/279')}<span className={chrome.full}><Icon name="chevron-down" size={20}/></span>
+            </ActionLink>
+            <dialog id="book-dialog" data-panel className={[styles.panel,styles.chooser].join(' ')} aria-labelledby="book-dialog-title" data-book-chooser>
+              <div className={styles.chooserTop}>
+                <h2 id="book-dialog-title" className="cp-heading-3">{fr?'Que souhaitez-vous réserver ?':'What would you like to book?'}</h2>
+                {close}
+              </div>
+              {choices}
+            </dialog>
+          </div>
+          <div className={[chrome.burger,styles.anchor].join(' ')}>
             <a href="#navigation" aria-label="Menu" className={chrome.iconButton}
               data-shell-dialog="mobile-dialog" aria-haspopup="dialog"><Icon name="menu"/></a>
+            <dialog id="mobile-dialog" data-panel className={[styles.panel,styles.menuPanel].join(' ')} aria-label="Menu">
+              <div className={chrome.top+' '+styles.sheetTop}>
+                <a className={'cp-label '+chrome.wordmark} href={home}><Brand mark/>{t('t/597')}</a>
+                {close}
+              </div>
+              <nav className={chrome.pages} aria-label={fr?'Navigation mobile':'Mobile navigation'}>
+                {links.map(link=><a key={link.href} className="cp-heading-3" href={link.href} aria-current={link.active?'page':undefined}>
+                  {t(link.label)}<Icon name={link.active?'minus':'chevron-right'} size={20}/>
+                </a>)}
+              </nav>
+              <div className={styles.menuAside}>
+                {booking}{visit}
+                <div className={styles.sheetTools}>
+                  <ShellLanguage locale={locale} href={languageHref}/>
+                  <div role="group" className={chrome.appearance} aria-label={theme}>{modeButtons(false)}</div>
+                </div>
+              </div>
+            </dialog>
           </div>
         </div>
       </div>
     </div>
-    <dialog id="mobile-dialog" className={chrome.dialog+' '+styles.mobileDialog} aria-label="Menu">
-      <div className={chrome.menu}>
-        <div className={chrome.top}>
-          <a className={'cp-label '+chrome.wordmark} href={home}><Brand mark/>{t('t/597')}</a>
-          {close}
-        </div>
-        <nav className={chrome.pages} aria-label={fr?'Navigation mobile':'Mobile navigation'}>
-          {links.map(link=><a key={link.href} className="cp-heading-2" href={link.href} aria-current={link.active?'page':undefined}>
-            {t(link.label)}<Icon name={link.active?'minus':'chevron-right'}/>
-          </a>)}
-        </nav>
-        {booking}{visit}
-        <div className={chrome.stack}>{language}{appearance}</div>
-      </div>
-    </dialog>
-    <dialog id="appearance-dialog" className={chrome.dialog} aria-label={theme}>
-      <div className={chrome.top}><span className="cp-heading-3">{theme}</span>{close}</div>
-      {appearance}
-    </dialog>
-    <dialog id="book-dialog" className={styles.chooser} aria-labelledby="book-dialog-title" data-book-chooser>
-      <div className={styles.chooserTop}>
-        <h2 id="book-dialog-title" className="cp-heading-2">{fr?'Que souhaitez-vous réserver ?':'What would you like to book?'}</h2>
-        {close}
-      </div>
-      <p className="cp-small">{fr?'Choisissez le service qui vous intéresse.':'Choose the service you’re interested in.'}</p>
-      {choices}
-    </dialog>
   </div>;
 }

@@ -25,7 +25,7 @@ function ExperienceCard({locale,route}: {locale:Locale; route:Service|'upcoming'
   const t=translator(locale);
   const l=bilingual(locale);
   const current=route==='upcoming'?null:services[route];
-  return <article className={s.experienceCard}>
+  return <article data-reveal className={s.experienceCard}>
     {current && <Visual image={current.image} position={route==='beauty'?'50% 58%':undefined}/>}
     <div className={s.cardBody}>
       <p className="cp-eyebrow"><Icon name={current?.icon??'hourglass'} size={17}/>{route==='upcoming'?l('En préparation','In preparation'):l('Le Coin Paradis','Le Coin Paradis')}</p>
@@ -52,7 +52,7 @@ export function Home({locale}: {locale:Locale}) {
         <ActionLink className={s.homeCompactAction} href={book} data-shell-dialog="book-dialog">{t('t/279')}</ActionLink>
         <Link href={venueShell.directionsHref} icon="arrow-up-right">{t('t/363')}</Link>
       </>}
-      media={<Visual image={images.hero} priority className={s.homeVisual}/>}/>
+      media={<Visual image={images.hero} signature="Paradis" priority className={s.homeVisual}/>}/>
     <div className={[s.container,s.homeFollow].join(' ')}>
       <Link href={shellPath(locale,'experiences')}>{l('Explorer nos univers','Explore our experiences')}</Link>
     </div>
@@ -133,7 +133,7 @@ function UpcomingCard({locale,route,media=true}: {locale:Locale; route:Extract<S
   const t=translator(locale);
   const l=bilingual(locale);
   const studio=route==='studio';
-  return <article className={s.upcomingCard}>
+  return <article data-reveal className={s.upcomingCard}>
     {media && <Visual image={art[route]}/>}
     <div className={s.cardBody}>
       <p className="cp-eyebrow"><Icon name={studio?'music':'car'} size={20}/>{l('En préparation','In preparation')}</p>

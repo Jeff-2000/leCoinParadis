@@ -2,6 +2,7 @@
 .page {
   --editorial-inset: min(var(--cp-layout-margin), 6.5vw);
   min-inline-size: 0;
+  overflow-x: clip;
   padding-block-end: var(--cp-layout-section-gap);
 }
 .page:has(> .actionBand:last-child) { padding-block-end: 0; }
@@ -27,14 +28,13 @@
   position: absolute;
   z-index: -1;
   pointer-events: none;
-  inset: 0;
-  background: radial-gradient(ellipse at 68% 24%, color-mix(in srgb, var(--cp-light-glow) 17%, transparent) 0%, transparent 65%);
+  inset: calc(-1 * var(--cp-space-128)) calc(50% - 50vw - var(--cp-space-48)) 0;
+  background: radial-gradient(ellipse at 68% 34%, color-mix(in srgb, var(--cp-light-glow) 26%, transparent) 0%, transparent 62%);
 }
 .heroCopy, .introCopy, .bandCopy {
   position: relative;
   isolation: isolate;
-  overflow: clip;
-  overflow-clip-margin: var(--cp-space-8);
+  container-type: inline-size;
   padding-block: var(--cp-space-8);
   display: grid;
   align-content: center;
@@ -65,21 +65,6 @@
 .homeDesktopActions { flex-basis: 100%; }
 .homeCompactAction { display: none !important; }
 .homeFollow { margin-block-start: var(--cp-space-8); }
-.signature {
-  position: absolute;
-  z-index: -1;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  font-size: clamp(82px, 15vw, 216px);
-  font-style: italic;
-  line-height: 0.84;
-  white-space: nowrap;
-  color: var(--cp-fg-accent);
-  opacity: .14;
-  pointer-events: none;
-  user-select: none;
-}
-.signature span { display: inline-block; }
 .visual { min-inline-size: 0; }
 .media {
   overflow: clip;
@@ -100,8 +85,29 @@
   border-end-end-radius: var(--cp-radius-xl);
 }
 .homeVisual { position: relative; }
+/* 182:3. The glass is cut from the same photograph and laid over the word. */
+.glassDome {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  aspect-ratio: 4 / 3;
+  overflow: clip;
+  pointer-events: none;
+  border-radius: var(--cp-radius-lg);
+  border-start-start-radius: var(--cp-radius-xl);
+  border-end-end-radius: var(--cp-radius-xl);
+}
+.glassDome img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  opacity: .6;
+  mask: url('./dome.svg') center / 100% 100% no-repeat;
+}
 .homeVisual figcaption {
   position: absolute;
+  z-index: 3;
   inset: auto auto var(--cp-space-12) var(--cp-space-12);
   padding: var(--cp-space-4) var(--cp-space-12);
   border-radius: var(--cp-radius-pill);
@@ -113,20 +119,6 @@
   color: var(--cp-fg-secondary);
 }
 .serviceHero .visual .media { aspect-ratio: 5 / 4; }
-.serviceEmblem {
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: var(--cp-space-12);
-  background: var(--cp-bg-sunken);
-  color: var(--cp-fg-primary);
-  border: 1px dashed var(--cp-border-strong);
-  border-radius: var(--cp-radius-lg);
-  min-block-size: var(--cp-space-128);
-  aspect-ratio: 2 / 1;
-}
-.serviceEmblem > span:last-child { font-family: var(--cp-font-display), serif; font-size: 1.5rem; font-style: italic; }
-.compactServiceVisual { display: none; }
 .sectionTitle { display: grid; gap: var(--cp-space-8); margin-block-end: var(--cp-space-24); }
 .sectionTitle > :last-child:not(h2) { max-inline-size: 64ch; }
 .cardsTwo, .cardsThree, .facts, .serviceFacts, .story { display: grid; gap: var(--cp-layout-gutter); }
@@ -176,16 +168,11 @@
 .editorialCenter { text-align: center; }
 .editorialCenter .sectionTitle { justify-items: center; }
 .visitGrid .sectionTitle { margin-block-end: var(--cp-space-12); }
-.intro { padding-block: var(--cp-space-64); }
+.intro { padding-block: var(--cp-space-64) 0; overflow: clip; }
 .intro + .container .listSection:first-child { margin-block-start: 0; }
 .introCopy, .bandCopy { min-block-size: var(--cp-space-128); }
-.introCopy .signature, .bandCopy .signature {
-  inset-inline: auto 0;
-  inset-block-start: 50%;
-  translate: 6% -50%;
-}
 .inverse { background: var(--cp-bg-inverse); color: var(--cp-fg-on-inverse); }
-.inverse .signature, .intro.inverse p:global(.cp-eyebrow) { color: var(--cp-fg-on-inverse); }
+.intro.inverse p:global(.cp-eyebrow) { color: var(--cp-fg-on-inverse); }
 .inverse :is(a,button):focus-visible { outline-color: var(--cp-fg-on-inverse); }
 .inverse a:not([class*="button"]) { color: var(--cp-fg-on-inverse); }
 .inverse a[class*="outline"] {
@@ -357,8 +344,6 @@
   .homeCompactAction { display: inline-flex !important; }
   .heroCopy .homeHours { display: none; }
   .homeHero h1 { font-size: var(--cp-size-display-l); line-height: var(--cp-line-display-l); }
-  .serviceEmblem { display: none; }
-  .compactServiceVisual { display: block; }
 }
 @media (width >= 640px) {
   .cardsTwo { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -371,7 +356,7 @@
   .faq { grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); }
   .hero { padding-block-start: var(--cp-space-48); }
   .heroCopy, .introCopy, .bandCopy { gap: var(--cp-space-20); }
-  .homeVisual .media { aspect-ratio: 2 / 1; }
+  :is(.homeVisual .media, .glassDome) { aspect-ratio: 2 / 1; }
 }
 @media (width < 375px) {
   .homeHero h1 { font-size: var(--cp-size-h2); line-height: var(--cp-line-h2); font-weight: 500; letter-spacing: -0.3px; }
@@ -383,35 +368,90 @@
 }
 @media (width >= 1024px) {
   .homeHero { grid-template-columns: minmax(0, 15fr) minmax(0, 16fr); }
-  .homeHero h1 { text-wrap: wrap; }
-  .homeVisual .media { aspect-ratio: 16 / 17; border-radius: var(--cp-radius-xl); box-shadow: var(--cp-elevation-2); }
+  .homeHero { align-items: start; padding-block-start: var(--cp-space-16); }
+  .homeHero .heroCopy { padding-block-start: calc(min(23.5vw, 21.5rem) * .78); }
+  .homeHero h1 { text-wrap: wrap; font-size: clamp(60px, 5.6vw, 80px); line-height: 1; }
+  .homeDesktopActions { flex-basis: auto; }
+  :is(.homeVisual .media, .glassDome) { aspect-ratio: 16 / 17; border-radius: var(--cp-radius-xl); }
+  .homeVisual .media { box-shadow: var(--cp-elevation-2); }
   .serviceHero { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .serviceHero .visual .media { aspect-ratio: 5 / 4; }
-  .intro { padding-block: var(--cp-space-96); }
+  .intro { padding-block: var(--cp-space-80) 0; }
+}
+@media (hover: hover) {
+  :is(.experienceCard,.upcomingCard,.catalogueCard,.menuList li):hover { box-shadow: var(--cp-elevation-2); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .homeVisual .media img { animation: settle var(--cp-duration-scene) var(--cp-ease-out) both; }
-  .experienceCard .media img { transition: scale var(--cp-duration-base) var(--cp-ease-out); }
-  .experienceCard:focus-within .media img { scale: var(--cp-scale-hover); }
+  .homeVisual img { animation: settle var(--cp-duration-scene) var(--cp-ease-out) both; }
   .lightbox[open] { animation: appear var(--cp-duration-base) var(--cp-ease-out); }
-  .signature > span { animation: signature var(--cp-duration-signature) var(--cp-ease-out) both; }
-  .signature > span:nth-child(3n + 2) { animation-delay: var(--cp-duration-instant); }
-  .signature > span:nth-child(3n) { animation-delay: var(--cp-duration-fast); }
+  .experienceCard, .upcomingCard, .catalogueCard, .menuList li {
+    transition: translate var(--cp-duration-base) var(--cp-ease-out), box-shadow var(--cp-duration-base) var(--cp-ease-out);
+  }
+  .media img { transition: scale var(--cp-duration-slow) var(--cp-ease-out); }
+  :is(.experienceCard,.upcomingCard):focus-within .media img { scale: 1.1; }
   :is(.question,.valueCard) summary > [data-icon] { transition: transform var(--cp-duration-fast) var(--cp-ease-out); }
   .valueCard[open] > p { animation: value-reveal var(--cp-duration-flip) var(--cp-ease-out) both; }
-  @media (hover: hover) { .experienceCard:hover .media img { scale: var(--cp-scale-hover); } }
+  .homeHero::before { animation: glow 12s ease-in-out infinite alternate; }
+  .heroCopy > :not([data-kind]), .introCopy > :not([data-kind]) { animation: arrive var(--cp-duration-signature) var(--cp-ease-out) backwards; }
+  .heroCopy > :nth-child(3) { animation-delay: 60ms; }
+  .heroCopy > :nth-child(4) { animation-delay: 120ms; }
+  .heroCopy > :nth-child(n + 5) { animation-delay: 180ms; }
+  @media (hover: hover) {
+    :is(.experienceCard,.upcomingCard,.catalogueCard,.menuList li):hover { translate: 0 calc(-1 * var(--cp-space-4)); }
+    :is(.experienceCard,.upcomingCard):hover .media img { scale: 1.1; }
+  }
   @supports (animation-timeline: view()) {
-    .story article > p:first-child, .vision > [data-icon] {
-      animation: story-drift var(--cp-duration-base) var(--cp-ease-out) both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 30%;
+    /* Photographs open like a curtain, then travel inside their frame. */
+    .experienceCard .media, .upcomingCard .media {
+      view-timeline: --photo block;
+      animation: curtain linear both;
+      animation-timeline: --photo;
+      animation-range: entry 10% cover 38%;
     }
+    :is(.experienceCard,.upcomingCard) .media img {
+      scale: 1.06;
+      animation: travel linear both;
+      animation-timeline: --photo;
+    }
+    .serviceHero .media img { animation: leave linear both; animation-timeline: scroll(root); animation-range: 0 100vh; }
+    /* Wide screens: the copy gives way while the word and the glass stay on stage. */
+    @media (width >= 1024px) {
+      .homeHero .heroCopy { animation: recede linear both; animation-timeline: scroll(root); animation-range: 30vh 100vh; }
+      .homeVisual { animation: lift linear both; animation-timeline: scroll(root); animation-range: 0 100vh; }
+    }
+    .story article { position: relative; border-block-start-color: transparent; }
+    .story article::before {
+      content: '';
+      position: absolute;
+      inset: -1px 0 auto;
+      block-size: var(--cp-stroke-focus);
+      background: var(--cp-fg-accent);
+      transform-origin: left;
+      animation: draw linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 45%;
+    }
+    .vision, .collection {
+      animation: settle-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 34%;
+    }
+    .actionBand { animation: unfold linear both; animation-timeline: view(); animation-range: entry 0% cover 34%; }
+    .map::before { animation: travel linear both; animation-timeline: view(); }
   }
   @view-transition { navigation: auto; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--cp-duration-fast); }
 }
-@keyframes settle { from { scale: 1.04; } }
+@keyframes settle { from { scale: 1.06; } }
 @keyframes appear { from { opacity: 0; } }
-@keyframes signature { from { translate: 0 var(--cp-space-16); } }
-@keyframes story-drift { from { translate: 0 var(--cp-space-8); } }
+@keyframes arrive { from { opacity: 0; translate: 0 var(--cp-space-32); } }
+@keyframes glow { from { translate: calc(-1 * var(--cp-space-24)) 0; } to { translate: var(--cp-space-24) var(--cp-space-16); } }
+@keyframes curtain { from { clip-path: inset(18% 10% round var(--cp-radius-lg)); } to { clip-path: inset(0 round var(--cp-radius-md)); } }
+@keyframes travel { from { transform: translateY(-3%); } to { transform: translateY(3%); } }
+@keyframes leave { to { transform: scale(1.12) translateY(3%); } }
+@keyframes recede { to { opacity: .15; transform: translateY(calc(-1 * var(--cp-space-48))); } }
+@keyframes lift { to { transform: translateY(var(--cp-space-64)); } }
+@keyframes draw { from { scale: 0 1; } }
+@keyframes settle-in { from { transform: scale(.94); } }
+@keyframes unfold { from { clip-path: inset(0 6% round var(--cp-radius-xl)); } to { clip-path: inset(0 0 round 0px); } }
 @keyframes value-reveal { from { transform: perspective(600px) rotateX(-18deg); opacity: 0; } }

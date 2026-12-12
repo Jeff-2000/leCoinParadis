@@ -51,10 +51,19 @@
 .link:hover [data-icon] {transform:translateX(var(--cp-space-4));}
 .link:hover,.pages a:hover {text-decoration:underline;text-underline-offset:var(--cp-space-4);}
 .navLink,.lang,.trigger {padding:var(--cp-space-8) var(--cp-space-12);gap:var(--cp-space-4);}
-.navLink {color:var(--cp-fg-secondary);}
-.navLink[aria-current],.navLink:hover,.iconButton.plain:hover,.trigger:hover,.lang:hover {
+.navLink {position:relative;color:var(--cp-fg-secondary);white-space:nowrap;}
+.navLink:hover,.navLink[aria-current] {color:var(--cp-fg-primary);}
+.navLink[aria-current],.iconButton.plain:hover,.trigger:is(:hover,[aria-expanded=true]),.lang:is(:hover,[aria-expanded=true]) {
   background:var(--cp-bg-sunken);color:var(--cp-fg-primary);
 }
+/* 74:63. The brass rule marks the current page and follows hover and focus. */
+.navLink::after {
+  content:'';position:absolute;inset:auto var(--cp-space-12) var(--cp-space-8);
+  block-size:var(--cp-stroke-focus);border-radius:var(--cp-radius-pill);background:var(--cp-fg-accent);
+  scale:0 1;transform-origin:left;transition:scale var(--cp-duration-base) var(--cp-ease-out);
+}
+.navLink:is(:hover,:focus-visible)::after {scale:1 1;}
+.navLink[aria-current]::after {scale:1 1;inset-inline:calc(50% - var(--cp-space-8));}
 .inverse,.filter[aria-pressed=true] {background:var(--cp-bg-inverse);color:var(--cp-fg-on-inverse);}
 .lang [data-current=true] {text-decoration:underline;text-underline-offset:var(--cp-space-4);}
 .appearance {
@@ -148,13 +157,26 @@
   .mark,.brandText {display:none;}
   .full {display:flex;}
 }
+/* 79:309. 1376px bar, 26px between labels, tools grouped at the end. */
 @container (min-width:1240px) {
-  .header {padding-inline:var(--cp-space-8);}
-  .bar {padding-inline:var(--cp-space-12);}
-  .desktop .navLink,.bar .lang,.bar .trigger {padding-inline:var(--cp-space-4);}
-  .actions .button {padding-inline:var(--cp-space-16);}
-  .desktop {display:flex;align-items:center;flex-wrap:wrap;}
+  .header {padding-inline:var(--cp-space-24);}
+  .bar {
+    max-inline-size:1376px;margin-inline:auto;padding-inline:var(--cp-space-16);
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--cp-space-16);
+  }
+  .desktop {display:flex;align-items:center;justify-content:center;gap:var(--cp-space-2);}
+  .bar .navLink {padding-inline:var(--cp-space-8);}
+  .bar .navLink:not([aria-current])::after {inset-inline:var(--cp-space-8);}
+  .bar .actions {flex-wrap:nowrap;gap:var(--cp-space-4);}
+  .bar>.actions>:last-child,.bar .actions .button {margin-inline-start:var(--cp-space-4);}
+  .actions .button {padding-inline:var(--cp-space-20) var(--cp-space-16);}
   .burger {display:none;}
+}
+@container (min-width:1400px) {
+  .header {padding-inline:var(--cp-space-32);}
+  .bar {padding-inline:var(--cp-space-20);}
+  .bar .navLink {padding-inline:var(--cp-space-12);}
+  .bar .navLink:not([aria-current])::after {inset-inline:var(--cp-space-12);}
 }
 
 /* 80:572 and 444:1331. Brand on the footer always uses the approved dark lockup. */

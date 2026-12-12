@@ -38,9 +38,7 @@ for (const width of widths) for (const locale of locales) for (const colorScheme
           await expect(caption).toHaveText('Visuel généré / Generated visual');
         }
         if (route==='wellness'||route==='stays'||route==='music') {
-          const concept=main.locator('figure[data-generated]');
-          if (width===320 || width===768) await expect(concept).toBeVisible();
-          else await expect(concept).toBeHidden();
+          await expect(main.locator('figure[data-generated]')).toBeVisible();
         }
         const axe=await new AxeBuilder({page}).analyze();
         expect(axe.violations.filter(v=>['serious','critical'].includes(v.impact??'')).map(v=>({
@@ -75,6 +73,20 @@ test('no JavaScript or WebGL needed for public booking entry',async ({browser,ba
     await expect(page.getByRole('main')).toContainText(locale==='fr'?'Données fictives':'Sample data');
   }
   await page.close();
+});
+
+test('sections reveal once on scroll and stay visible without motion',async ({page})=>{
+  const states=()=>page.locator('[data-reveal]').evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).opacity));
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/fr');
+  expect((await states()).every(opacity=>opacity==='1')).toBe(true);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.reload();
+  expect(await states()).toContain('0');
+  const height=await page.evaluate(()=>document.documentElement.scrollHeight);
+  for(let y=0;y<height;y+=400) { await page.mouse.wheel(0,400); await page.waitForTimeout(80); }
+  await expect.poll(async()=>(await states()).every(opacity=>opacity==='1')).toBe(true);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
 });
 
 test('gallery focus returns, reduced motion is static, locale keeps the theme and destination',async ({page})=>{
@@ -132,6 +144,8 @@ for (const locale of locales) {
         expect(actionMs).toBeLessThanOrEqual(limits.bookingActionMs);
       }
       await page.waitForLoadState('networkidle');
+      // The paint observer reports asynchronously and can trail network idle.
+      await page.waitForFunction(()=>(window as unknown as {editorialVitals:LabVitals}).editorialVitals.lcp>0);
       const stats=await page.evaluate(()=>{
         const entries=['navigation','resource'].flatMap(type=>performance.getEntriesByType(type) as PerformanceResourceTiming[]);
         const hero=(document.querySelector('[data-editorial-hero]') as HTMLImageElement|null)?.currentSrc;

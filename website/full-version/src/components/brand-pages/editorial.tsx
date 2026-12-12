@@ -7,30 +7,34 @@ import {translator} from '@/i18n/locales';
 import {business} from '@/config/business';
 import {venueShell} from '@/config/venue-shell';
 import {bilingual,type EditorialImage} from './content';
+import {Signature} from './Signature';
 import s from './brand.module.css';
 
 export function SectionTitle({label,title,children}: {label?:string; title:string; children?:ReactNode}) {
-  return <div className={s.sectionTitle}>
+  return <div className={s.sectionTitle} data-reveal>
     {label && <p className="cp-eyebrow">{label}</p>}
     <h2 className="cp-display-l">{title}</h2>
     {children && <p className="cp-body">{children}</p>}
   </div>;
 }
 
-export function Signature({word}: {word:string}) {
-  return <span className={s.signature+' cp-display-xl'} aria-hidden="true">{[...word].map((letter,i)=><span key={i}>{letter}</span>)}</span>;
-}
-
-export function Visual({image,priority=false,className,position}: {
-  image:EditorialImage; priority?:boolean; className?:string; position?:string;
+export function Visual({image,priority=false,className,position,signature}: {
+  image:EditorialImage; priority?:boolean; className?:string; position?:string; signature?:string;
 }) {
   const source='/editorial/'+image.name;
+  const files=source+'-480.webp 480w, '+source+'.webp '+image.width+'w';
+  const sizes='(min-width: 1024px) 44vw, (min-width: 768px) 84vw, 90vw';
   return <figure data-generated className={[s.visual,className].filter(Boolean).join(' ')}>
+    {signature && <>
+      <Signature word={signature} kind="home"/>
+      {/* The same file, cut to the glass, so the word reads behind it. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <div className={s.glassDome} aria-hidden="true"><img src={source+'.webp'} srcSet={files} sizes={sizes} alt=""/></div>
+    </>}
     <div className={s.media}>
       {/* Native image keeps editorial assets outside the client JS budget. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={source+'.webp'} srcSet={source+'-480.webp 480w, '+source+'.webp '+image.width+'w'}
-        sizes="(min-width: 1024px) 44vw, (min-width: 768px) 84vw, 90vw" alt="" style={{objectPosition:position}}
+      <img src={source+'.webp'} srcSet={files} sizes={sizes} alt="" style={{objectPosition:position}}
         data-editorial-hero={priority || undefined} fetchPriority={priority?'high':undefined}
         loading={priority?'eager':'lazy'} decoding={priority?'auto':'async'}/>
     </div>
@@ -44,7 +48,7 @@ export function Hero({label,title,description,signature,actions,media,context,ho
   return <div className={s.container}>
     <section className={[s.hero,home?s.homeHero:s.serviceHero].join(' ')}>
       <div className={s.heroCopy}>
-        <Signature word={signature}/>
+        {!home && <Signature word={signature}/>}
         {context}
         <p className="cp-eyebrow">{label}</p>
         <h1 className={home?'cp-display-xl':'cp-display-l'}>{title}</h1>
@@ -59,13 +63,13 @@ export function Hero({label,title,description,signature,actions,media,context,ho
 export function Intro({label,title,description,signature,children,inverse=false}: {
   label:string; title:string; description:string; signature:string; children?:ReactNode; inverse?:boolean;
 }) {
-  return <section className={[s.intro,inverse?s.inverse:''].join(' ')}>
+  return <section data-inverse={inverse||undefined} className={[s.intro,inverse?s.inverse:''].join(' ')}>
     <div className={[s.container,s.introCopy].join(' ')}>
-      <Signature word={signature}/>
       <p className="cp-eyebrow">{label}</p>
       <h1 className="cp-display-xl">{title}</h1>
       <p className="cp-body-l">{description}</p>
       {children && <div className={s.actions}>{children}</div>}
+      <Signature word={signature} kind="intro"/>
     </div>
   </section>;
 }
@@ -75,7 +79,7 @@ export function ActionBand({title,description,signature,children}: {
 }) {
   return <section className={[s.section,s.inverse,s.actionBand].join(' ')}>
       <div className={[s.container,s.bandCopy].join(' ')}>
-        <Signature word={signature}/>
+        <Signature word={signature} kind="band"/>
         <h2 className="cp-display-l">{title}</h2>
         <p className="cp-body">{description}</p>
         <div className={s.actions}>{children}</div>
@@ -91,7 +95,7 @@ export function RouteAction({locale,route,children,kind}: {
 
 export function MapCard({locale}: {locale:Locale}) {
   const t=translator(locale);
-  return <a className={s.map} href={venueShell.directionsHref}>
+  return <a data-reveal className={s.map} href={venueShell.directionsHref}>
     <span className={s.pin}><Icon name="map-pin" size={28}/></span>
     <span className={s.mapCaption}>
       <strong className="cp-label">Le Coin Paradis</strong>
@@ -104,7 +108,7 @@ export function MapCard({locale}: {locale:Locale}) {
 export function VenueFacts({locale,showDress=false}: {locale:Locale; showDress?:boolean}) {
   const t=translator(locale);
   const l=bilingual(locale);
-  return <dl className={s.facts}>
+  return <dl className={s.facts} data-reveal>
     <div><dt className="cp-eyebrow"><Icon name="map-pin" size={18}/>{l('Adresse','Address')}</dt>
       <dd className="cp-body">{business.location}</dd></div>
     <div><dt className="cp-eyebrow"><Icon name="phone" size={18}/>{l('Téléphone','Phone')}</dt>
@@ -121,7 +125,7 @@ export function Notes({title,items}: {
 }) {
   return <section className={[s.container,s.section,s.faq].join(' ')}>
     <SectionTitle title={title}/>
-    <div>{items.map(([question,answer])=><details key={question} className={s.question}>
+    <div>{items.map(([question,answer])=><details data-reveal key={question} className={s.question}>
       <summary className="cp-body-strong">{question}<Icon name="plus" size={18}/></summary>
       <p className="cp-body">{answer}</p>
     </details>)}</div>

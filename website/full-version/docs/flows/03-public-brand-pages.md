@@ -1,5 +1,7 @@
 # Phase 3 · Public brand pages
 
+> Updated by the [Phase 3 review](03b-shell-and-motion.md): sticky header, dropdowns, signature word, scroll motion, and photographic heroes at every width for wellness, stays and music. Where the two differ, the review wins.
+
 Phase 2 approval `bd9559b`. Phase 3 is stacked on `flow/02-shared-shell` for review. The public implementation is indexed by explicit FR/EN route pairs. Read-only source ordering is defined in the development map. [FigJam development map](https://www.figma.com/board/1UR3RXNv1bS40jGgzihi9y?node-id=23-175)
 
 ## Routes and reference frames

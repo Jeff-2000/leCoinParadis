@@ -1,62 +1,82 @@
-// The shell starts as ordinary links and server-rendered markup.
-// Enhance only attributes and native dialogs. The page and its form values stay mounted.
+// Progressive enhancement only: every control below is already a working link.
+// See docs/flows/03b-shell-and-motion.md.
 (() => {
-  const appearanceKey = 'cp-shell-appearance';
-  const isAppearance = value => ['system', 'light', 'dark'].includes(value);
+  const doc = document, root = doc.documentElement, key = 'cp-shell-appearance';
+  const sheet = matchMedia('(max-width:599px)');
+  const header = doc.querySelector('[data-shell-header]');
+  let panel, opener;
 
-  function updateSelection() {
-    const selected = document.documentElement.dataset.theme || 'system';
-    for (const control of document.querySelectorAll('[data-shell-mode]')) {
-      control.setAttribute('aria-pressed', String(control.dataset.shellMode === selected));
-    }
-  }
+  const paint = () => doc.querySelectorAll('[data-shell-mode]').forEach(el =>
+    el.setAttribute('aria-pressed', el.dataset.shellMode === (root.dataset.theme || 'system')));
 
   function setAppearance(mode) {
-    if (!isAppearance(mode)) return;
-    if (mode === 'system') delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = mode;
+    if (mode === 'system') delete root.dataset.theme;
+    else root.dataset.theme = mode;
     try {
-      if (mode === 'system') sessionStorage.removeItem(appearanceKey);
-      else sessionStorage.setItem(appearanceKey, mode);
-    } catch {
-      // The preference still applies in the current document.
-    }
-    updateSelection();
+      if (mode === 'system') sessionStorage.removeItem(key);
+      else sessionStorage.setItem(key, mode);
+    } catch {}
+    paint();
   }
 
-  document.addEventListener('click', event => {
-    if (!(event.target instanceof Element) || event.defaultPrevented) return;
+  function dismiss() {
+    if (!panel) return;
+    opener.setAttribute('aria-expanded', false);
+    panel.close();
+    panel = null;
+  }
 
-    const mode = event.target.closest('[data-shell-mode]');
-    if (mode) {
-      setAppearance(mode.dataset.shellMode);
-      return;
-    }
-
-    const close = event.target.closest('[data-dialog-close]');
-    if (close) {
-      close.closest('dialog')?.close();
-      return;
-    }
-
-    const language = event.target.closest('a[data-shell-language]');
+  doc.addEventListener('click', event => {
+    const {target} = event, find = selector => target.closest(selector);
+    const trigger = find('[data-shell-dialog]'), mode = find('[data-shell-mode]');
+    if (mode) return setAppearance(mode.dataset.shellMode);
+    if (find('[data-dialog-close]')) return find('dialog').close();
+    const language = find('[data-shell-language]');
     if (language) {
-      const equivalent = new URL(language.href);
-      equivalent.search = location.search;
-      equivalent.hash = location.hash;
-      language.href = equivalent.href;
-      return;
+      const url = new URL(language.href);
+      url.search = location.search;
+      url.hash = location.hash;
+      language.href = url;
     }
-
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    const trigger = event.target.closest('[data-shell-dialog]');
-    if (!trigger) return;
-    const dialog = document.getElementById(trigger.dataset.shellDialog);
-    if (!(dialog instanceof HTMLDialogElement) || typeof dialog.showModal !== 'function' || dialog.open) return;
+    if (!trigger) return panel?.contains(target) || dismiss();
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    dialog.showModal();
-    dialog.querySelector('[data-dialog-close]')?.focus();
+    const dialog = doc.getElementById(trigger.dataset.shellDialog), open = panel === dialog;
+    dismiss();
+    if (open) return;
+    if (sheet.matches || !('panel' in dialog.dataset)) return dialog.showModal();
+    panel = dialog;
+    opener = trigger;
+    opener.setAttribute('aria-expanded', true);
+    dialog.show();
   });
+  doc.addEventListener('keydown', event => event.key === 'Escape' && dismiss());
+  doc.addEventListener('focusin', ({target}) => panel?.contains(target) || target === opener || dismiss());
+  sheet.onchange = dismiss;
 
-  updateSelection();
+  const settle = () => header.toggleAttribute('data-scrolled', scrollY > 64);
+  addEventListener('scroll', settle, {passive: true});
+
+  // Sections below the fold rise once, in order. Nothing is hidden before this runs.
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    const waiting = new Map(), seen = new IntersectionObserver(entries => {
+      let order = 0;
+      for (const {isIntersecting, target} of entries) if (isIntersecting) {
+        const reveal = waiting.get(target);
+        reveal.effect.updateTiming({delay: order++ * 80});
+        reveal.play();
+        seen.unobserve(target);
+      }
+    }, {rootMargin: '0px 0px -12%'});
+    for (const el of doc.querySelectorAll('[data-reveal]')) if (el.getBoundingClientRect().top > innerHeight) {
+      const reveal = el.animate({opacity: [0, 1], transform: ['translateY(56px)', 'none']},
+        {duration: 900, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards'});
+      reveal.pause();
+      waiting.set(el, reveal);
+      seen.observe(el);
+    }
+    addEventListener('beforeprint', () => waiting.forEach(reveal => reveal.finish()));
+  }
+  settle();
+  paint();
 })();
