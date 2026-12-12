@@ -1,4 +1,4 @@
-import Image from 'next/image';
+/* eslint-disable @next/next/no-img-element -- The approved lockups are local, unoptimized assets with fixed dimensions. */
 import light from './logo-light.png';
 import dark from './logo-dark.png';
 import symbol from './logo-mark.svg';
@@ -9,10 +9,10 @@ export function Brand({mark = false, compact = false}: {mark?: boolean; compact?
   return (
     <span className={styles.brand} data-compact={compact} role="img" aria-label="Le Coin Paradis">
       {!mark && <span className={styles.full}>
-        <Image src={light} alt="" unoptimized className={styles.light} />
-        <Image src={dark} alt="" unoptimized className={styles.dark} />
+        <img src={light.src} alt="" width={light.width} height={light.height} className={styles.light} />
+        <img src={dark.src} alt="" width={dark.width} height={dark.height} className={styles.dark} />
       </span>}
-      {(mark || compact) && <Image src={symbol} width={32} height={32} alt="" unoptimized className={mark ? styles.mark : styles.mobile} />}
+      {(mark || compact) && <img src={symbol.src} width={32} height={32} alt="" className={mark ? styles.mark : styles.mobile} />}
     </span>
   );
 }

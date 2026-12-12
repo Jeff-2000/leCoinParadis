@@ -8,7 +8,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
-    "lint": "eslint src tests scripts playwright.config.ts",
+    "lint": "eslint src tests scripts public/shell-controls.js playwright.config.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "figma:generate": "node scripts/figma/generate.mjs",
     "figma:check": "node scripts/figma/generate.mjs --check",

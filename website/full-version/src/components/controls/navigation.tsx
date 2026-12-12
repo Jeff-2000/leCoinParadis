@@ -3,6 +3,7 @@
 import { useRef, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import type { Locale } from '@/i18n/locales';
+import {HeaderBrand,FooterFrame} from './chrome';
 import { Brand } from './Brand';
 import { Button, Link, NavLink, IconButton } from './primitives';
 import { copy, type Label } from './labels';
@@ -90,10 +91,7 @@ export function Header({surface='solid', ...props}: NavigationProps & {surface?:
   return <div className={s.container}>
     <div className={s.header} data-surface={surface}>
       <div className={s.bar}>
-        <a href={home} className={'cp-label '+s.wordmark} aria-label={t('t/597')}>
-          <span className={s.full}><Brand/></span><span className={s.mark}><Brand mark/></span>
-          <span className={s.brandText}>{t('t/597')}</span>
-        </a>
+        <HeaderBrand home={home} label={t('t/597')}/>
         <div className={s.desktop}>
           {links.filter(({label})=>label!=='t/013').map(({label,href,active})=>
             <NavLink key={label} href={href} active={active}>{t(label)}</NavLink>)}
@@ -113,31 +111,7 @@ export function Header({surface='solid', ...props}: NavigationProps & {surface?:
   </div>;
 }
 
-export function SocialLink({icon,label,href,footer=false,labeled=false}:{
-  icon:string; label:string; href?:string; footer?:boolean; labeled?:boolean;
-}) {
-  const inner=<><Icon name={icon}/>{labeled && label}</>;
-  const common={className:'cp-label '+s.social,'data-footer':footer,'data-labeled':labeled,'aria-label':label};
-  return href ? <a href={href} {...common}>{inner}</a> :
-    <span role="link" aria-disabled="true" {...common}>{inner}</span>;
-}
-
-export function DesignerCredit({locale, profiles={}}:{locale:Locale; profiles?:Partial<Record<string,string>>}) {
-  return <div className={s.credit}>
-    <p className="cp-small">{copy(locale)('t/072')} <strong>Jeff Pierre</strong> · Full-Stack Systems Architect</p>
-    <div className={s.networks}>{['Globe','GitHub','Facebook','LinkedIn','X'].map(network=>
-      <SocialLink key={network} icon={network.toLowerCase()} label={network} href={profiles[network]} footer/>)}</div>
-  </div>;
-}
-
-export function FooterHours({locale, rows, note}:{locale:Locale; rows:[string,string][]; note?:string}) {
-  return <div className={s.hours}>
-    <p className="cp-eyebrow">{copy(locale)('t/166')}</p>
-    <dl className="cp-body">{rows.map(([period,hours])=>
-      <div key={period}><dt>{period}</dt><dd>{hours}</dd></div>)}</dl>
-    {note && <p className="cp-small"><Icon name="shirt" size={16}/>{note}</p>}
-  </div>;
-}
+export {SocialLink, DesignerCredit, FooterHours} from './chrome';
 
 export function Footer({locale,onLocale,links,legal,visit,booking,hours,credit,notice,compact=true}:Language & {
   links:Destination[]; legal:Destination[]; booking:ReactNode; visit:ReactNode; hours:ReactNode;
@@ -145,22 +119,8 @@ export function Footer({locale,onLocale,links,legal,visit,booking,hours,credit,n
 }) {
   const t=copy(locale);
   const renderLink = ({label,href}:Destination)=><Link key={label} icon={null} tone="footer" href={href}>{t(label)}</Link>;
-  return <div className={s.container}>
-    <div className={s.footer} data-compact={compact}>
-      <div className={s.statement}>
-        <div><Brand/><p className="cp-display-l">{t('t/522')}</p></div>
-        <div className={s.row}>{booking}</div>
-      </div>
-      <div className={s.columns}>
-        <div><p className="cp-eyebrow">{t('t/149')}</p>{links.map(renderLink)}</div>
-        <div><p className="cp-eyebrow">{t('t/223')}</p>{visit}</div>
-        {hours}
-      </div>
-      <div className={s.legal}>
-        <span className="cp-small">{notice}</span><div className={s.row}>{legal.map(renderLink)}</div>
-        <LanguageSwitch locale={locale} onLocale={onLocale}/>
-      </div>
-      {credit}
-    </div>
-  </div>;
+  return <FooterFrame slogan={t('t/522')} exploreTitle={t('t/149')} visitTitle={t('t/223')}
+    links={links.map(renderLink)} legal={legal.map(renderLink)} visit={visit} hours={hours}
+    booking={booking} credit={credit} notice={notice} compact={compact}
+    language={<LanguageSwitch locale={locale} onLocale={onLocale}/>}/>;
 }
