@@ -126,6 +126,7 @@
   aspect-ratio: 2 / 1;
 }
 .serviceEmblem > span:last-child { font-family: var(--cp-font-display), serif; font-size: 1.5rem; font-style: italic; }
+.compactServiceVisual { display: none; }
 .sectionTitle { display: grid; gap: var(--cp-space-8); margin-block-end: var(--cp-space-24); }
 .sectionTitle > :last-child:not(h2) { max-inline-size: 64ch; }
 .cardsTwo, .cardsThree, .facts, .serviceFacts, .story { display: grid; gap: var(--cp-layout-gutter); }
@@ -356,6 +357,8 @@
   .homeCompactAction { display: inline-flex !important; }
   .heroCopy .homeHours { display: none; }
   .homeHero h1 { font-size: var(--cp-size-display-l); line-height: var(--cp-line-display-l); }
+  .serviceEmblem { display: none; }
+  .compactServiceVisual { display: block; }
 }
 @media (width >= 640px) {
   .cardsTwo { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -363,7 +366,8 @@
 }
 @media (width >= 768px) {
   .cardsThree { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  .visitGrid, .serviceHero { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .visitGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .serviceHero .visual .media { aspect-ratio: 2 / 1; }
   .faq { grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); }
   .hero { padding-block-start: var(--cp-space-48); }
   .heroCopy, .introCopy, .bandCopy { gap: var(--cp-space-20); }
@@ -381,6 +385,8 @@
   .homeHero { grid-template-columns: minmax(0, 15fr) minmax(0, 16fr); }
   .homeHero h1 { text-wrap: wrap; }
   .homeVisual .media { aspect-ratio: 16 / 17; border-radius: var(--cp-radius-xl); box-shadow: var(--cp-elevation-2); }
+  .serviceHero { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .serviceHero .visual .media { aspect-ratio: 5 / 4; }
   .intro { padding-block: var(--cp-space-96); }
 }
 @media (prefers-reduced-motion: no-preference) {

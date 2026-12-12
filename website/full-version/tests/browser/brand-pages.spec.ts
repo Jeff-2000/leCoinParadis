@@ -37,6 +37,11 @@ for (const width of widths) for (const locale of locales) for (const colorScheme
         for(const caption of await main.locator('figure[data-generated] figcaption').all()) {
           await expect(caption).toHaveText('Visuel généré / Generated visual');
         }
+        if (route==='wellness'||route==='stays'||route==='music') {
+          const concept=main.locator('figure[data-generated]');
+          if (width===320 || width===768) await expect(concept).toBeVisible();
+          else await expect(concept).toBeHidden();
+        }
         const axe=await new AxeBuilder({page}).analyze();
         expect(axe.violations.filter(v=>['serious','critical'].includes(v.impact??'')).map(v=>({
           id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary})),

@@ -47,7 +47,10 @@ export function ServicePage({locale,service}: {locale:Locale; service:Service}) 
       actions={<>{primary}{restaurant?<Link href="#carte">{l('Voir la carte','Explore the menu')}</Link>:question}</>}
       media={restaurant||beauty?
         <Visual image={current.image} priority position={beauty?'56% center':undefined}/>:
-        <div className={s.serviceEmblem} aria-hidden="true"><Icon name={current.icon} size={48}/><span>{signature}</span></div>}/>
+        <div>
+          <div className={s.serviceEmblem} aria-hidden="true"><Icon name={current.icon} size={48}/><span>{signature}</span></div>
+          <Visual image={current.image} className={s.compactServiceVisual}/>
+        </div>}/>
     <ServiceFacts locale={locale} service={service}/>
     {restaurant && <Desserts locale={locale}/>}
     {beauty && <BeautySelection locale={locale}/>}
