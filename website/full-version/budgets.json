@@ -1,0 +1,7 @@
+{
+  "jsKiB": 180, "viewKiB": 650, "bookingKiB": 650, "heroKiB": 240, "journeyMiB": 2.4,
+  "lcpMs": 2500, "inpMs": 200, "cls": 0.1, "bookingActionMs": 4000,
+  "downKbps": 4000, "upKbps": 1000, "rttMs": 120,
+  "full": {"incrementMiB": 1.5, "texture": 2048, "triangles": 80000, "drawCalls": 45},
+  "lite": {"incrementKiB": 550, "texture": 1024, "triangles": 25000}
+}

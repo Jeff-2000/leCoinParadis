@@ -1,0 +1,14 @@
+{
+  "fr": {
+    "ui/op_fr": 100,
+    "ui/op_en": 0,
+    "t/984": true,
+    "t/985": false
+  },
+  "en": {
+    "ui/op_fr": 0,
+    "ui/op_en": 100,
+    "t/984": false,
+    "t/985": true
+  }
+}

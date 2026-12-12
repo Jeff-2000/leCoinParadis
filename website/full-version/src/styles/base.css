@@ -1,0 +1,12 @@
+:root {
+  /* Pass 4 overrides the desktop 40px source token. */
+  --target: max(44px, var(--cp-layout-target-min));
+  --focus-offset: var(--cp-space-2);
+}
+* { box-sizing: border-box; }
+body, h1, p { margin: 0; }
+body { color: var(--cp-fg-primary); background: var(--cp-bg-page); }
+:focus-visible {
+  outline: var(--cp-stroke-focus) solid var(--cp-border-focus);
+  outline-offset: var(--focus-offset);
+}

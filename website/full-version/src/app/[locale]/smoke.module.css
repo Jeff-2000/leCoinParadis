@@ -1,0 +1,19 @@
+.fixture {
+  min-block-size: 100svh;
+  display: grid;
+  align-content: space-between;
+  gap: var(--cp-layout-block-gap);
+  padding: var(--cp-space-32) var(--cp-layout-margin);
+}
+.fixture h1 { margin-top: var(--cp-space-16); }
+.fixture p { color: var(--cp-fg-accent); }
+.meta { display: flex; align-items: center; justify-content: space-between; }
+.meta a {
+  display: grid;
+  place-items: center;
+  min-inline-size: var(--target);
+  min-block-size: var(--target);
+  border: var(--cp-stroke-hairline) solid var(--cp-border-strong);
+  border-radius: var(--cp-radius-pill);
+  color: inherit;
+}
