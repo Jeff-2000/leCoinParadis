@@ -17,6 +17,8 @@ export function Contact({locale,entry='contact',search={}}: {locale:Locale;entry
   const treatment=slug&&[...catalogue('treatment'),...catalogue('spa')].find(item=>item.slug===slug);
   const arrival=firstValue(search,'arrival'),departure=firstValue(search,'departure');
   const dateInfo=validDay(arrival)&&validDay(departure)&&departure>arrival?arrival+' → '+departure:null;
+  const party=firstValue(search,'party'),day=firstValue(search,'date'),time=firstValue(search,'time');
+  const group=entry==='quote'&&/^\d{1,3}$/.test(party)&&validDay(day)?'Restaurant · '+party+l(' convives',' guests')+' · '+day+(/^([01]\d|2[0-3]):[0-5]\d$/.test(time)?' · '+time:''):null;
   const lesson=firstValue(search,'lesson'),format=firstValue(search,'format');
   const lessonTitle=lesson==='piano'?'Piano':lesson==='singing'?l('Chant','Singing'):null;
   const lessonInfo=lessonTitle&&(format==='single'||format==='package')?lessonTitle+' · '+(format==='single'?
@@ -44,8 +46,8 @@ export function Contact({locale,entry='contact',search={}}: {locale:Locale;entry
       </div>
       <div>
         <p className="cp-small">{l('Formulaire de démonstration. Utilisez des coordonnées fictives.','Preview form. Use fictional contact details.')}</p>
-        {(treatment||dateInfo||lessonInfo)&&<p className="cp-label">
-          {treatment?treatment[locale]:dateInfo??lessonInfo}
+        {(treatment||dateInfo||lessonInfo||group)&&<p className="cp-label">
+          {treatment?treatment[locale]:dateInfo??lessonInfo??group}
         </p>}
         <ReviewSection kind="contact" locale={locale} permalink={shellPath(locale,entry)}/>
       </div>

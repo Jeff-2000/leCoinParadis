@@ -11,7 +11,8 @@ import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {isLocale, translator} from '@/i18n/locales';
 import {shellAlternates,shellKeys,shellPath,shellRouteAt,shellRoutes} from '@/i18n/shell-routes';
-import {ActionLink} from '@/components/controls/actions';
+import {RestaurantFlow} from '@/components/restaurant';
+import {stageAt,stagePath} from '@/i18n/restaurant-routes';
 import styles from '../smoke.module.css';
 
 const catalogueRoutes:readonly CatalogueKind[]=['treatment','spa'];
@@ -31,6 +32,11 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
   const {locale,destination}=await params;
   if(!isLocale(locale)) notFound();
   const path='/'+locale+'/'+destination.join('/');
+  const stage=stageAt(locale,path);
+  if(stage && stage!=='table' && stage!=='book'){
+    const fr=stagePath('fr',stage),en=stagePath('en',stage);
+    return {title:(locale==='fr'?'Réservation':'Booking')+' · Le Coin Paradis',alternates:{languages:{fr,en,'x-default':fr}}};
+  }
   const match=catalogueAt(locale,path);
   if(match?.item) {
     const fr=treatmentPath('fr',match.kind,match.item.slug);
@@ -48,13 +54,15 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
 export function generateStaticParams({params}: {params:{locale:string}}) {
   const {locale}=params;
   if(!isLocale(locale)) return [];
-  return shellKeys.filter(key=>key!=='home'&&key!=='contact'&&key!=='enquiry'&&key!=='upcoming'&&key!=='studio'&&key!=='vehicles'&&key!=='quote').map(key=>({destination:shellRoutes[key][locale].split('/')}));
+  return shellKeys.filter(key=>key!=='book'&&key!=='table'&&key!=='home'&&key!=='contact'&&key!=='enquiry'&&key!=='upcoming'&&key!=='studio'&&key!=='vehicles'&&key!=='quote').map(key=>({destination:shellRoutes[key][locale].split('/')}));
 }
 
 export default async function Destination({params,searchParams}: Props) {
   const {locale,destination}=await params;
   if(!isLocale(locale)) notFound();
   const path='/'+locale+'/'+destination.join('/');
+  const stage=stageAt(locale,path);
+  if(stage)return <RestaurantFlow locale={locale} stage={stage} search={await searchParams}/>;
   const match=catalogueAt(locale,path);
   if(match) {
     const {kind,item}=match;
@@ -94,15 +102,6 @@ export default async function Destination({params,searchParams}: Props) {
       <p className="cp-small">{t('t/117')} · {fr?'Aperçu de navigation':'Navigation preview'}</p>
       <h1 className="cp-display-l">{t(shellRoutes[route].label)}</h1>
     </div>
-    {route==='book' && <div className={styles.actions}>
-      <ActionLink href={shellPath(locale,'table')}>{t('t/282')}</ActionLink>
-      <ActionLink href={shellPath(locale,'treatment')} kind="secondary">{t('t/057')}</ActionLink>
-      <ActionLink href={shellPath(locale,'contact')} kind="outline">{t('t/446')}</ActionLink>
-    </div>}
-    {route==='table' && <label className={styles.sampleInput+' cp-label'}>
-      {fr?'Nombre de convives · exemple':'Guest count · sample'}
-      <input type="number" min="1" max="10" defaultValue="2" className="cp-body"/>
-    </label>}
     <p className="cp-body">{t('t/480')}</p>
   </main></Shell>;
 }

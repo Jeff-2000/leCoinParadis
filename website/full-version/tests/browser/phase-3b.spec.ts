@@ -113,7 +113,7 @@ type Vitals={lcp:number;cls:number};
 for(const locale of locales){
   test('Phase 3B cold transfer '+locale,async({browser,baseURL})=>{
     test.setTimeout(180_000);
-    for(const route of all)await test.step(route,async()=>{
+    for(const route of [...all,'book','table'] as const)await test.step(route,async()=>{
       const page=await browser.newPage({baseURL,viewport:{width:390,height:844},deviceScaleFactor:2,reducedMotion:'reduce'});
       await page.addInitScript(()=>{
         const vitals={lcp:0,cls:0};
@@ -131,10 +131,10 @@ for(const locale of locales){
       await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:limits.rttMs,
         downloadThroughput:limits.downKbps*1000/8,uploadThroughput:limits.upKbps*1000/8});
       const start=performance.now();
-      await page.goto(pathFor(locale,route),{waitUntil:'commit'});
+      await page.goto(route==='book'||route==='table'?shellPath(locale,route):pathFor(locale,route),{waitUntil:'commit'});
       // Capture a paint candidate before Playwright can scroll to test the primary action.
       await page.waitForFunction(()=>(window as unknown as {vitals:Vitals}).vitals.lcp>0,undefined,{timeout:limits.bookingActionMs});
-      const primary=page.getByRole('main').locator('a[href],button[type="submit"],form button').first();
+      const primary=page.getByRole('main').locator(route==='table'?'a[data-time]':route==='book'?'a[href="'+shellPath(locale,'table')+'"]':'a[href],button[type="submit"],form button').first();
       await primary.click({trial:true,timeout:limits.bookingActionMs});
       const action=Math.round(performance.now()-start);
       await page.waitForLoadState('networkidle');

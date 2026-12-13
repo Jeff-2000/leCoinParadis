@@ -42,8 +42,8 @@ function Amounts({ locale, amounts, label }: Local & { amounts: Money; label:str
   </dl>;
 }
 
-export function BookingSummary({ locale, sample, rows, amounts, note }: Local & {
-  sample?:boolean; rows:Fact[]; amounts:Money; note?:string;
+export function BookingSummary({ locale, sample, rows, amounts, note, depositLabel }: Local & {
+  sample?:boolean; rows:Fact[]; amounts:Money; note?:string; depositLabel?:string;
 }) {
   const t = messages[locale];
   return <div className={`${s.panel} ${s.summary}`}>
@@ -51,7 +51,7 @@ export function BookingSummary({ locale, sample, rows, amounts, note }: Local & 
       {sample && <span className={`cp-small ${s.pill}`}>{t["t/117"]}</span>}
     </div>
     <Facts rows={rows} />
-    <Amounts locale={locale} amounts={amounts} label={t["t/023"]} />
+    <Amounts locale={locale} amounts={amounts} label={depositLabel ?? t["t/023"]} />
     {note && <p className={`cp-small ${s.note}`}><Icon name="lock"/>{note}</p>}
   </div>;
 }
@@ -70,18 +70,21 @@ export function PaymentLogo({ brand, decorative }: { brand:keyof typeof logos; d
 
 export type Method = "card"|"wave"|"orange";
 
-export function PaymentOption({ name, method, locale, checked, onChange }: Local & {
-  name:string; method:Method; checked:boolean; onChange:(method:Method)=>void;
-}) {
+export function PaymentOption({ name, method, locale, checked, onChange, defaultChecked, value, hintText }: Local & {
+  name:string; method:Method; value?:string; hintText?:string;
+} & (
+  | {checked:boolean; onChange:(method:Method)=>void; defaultChecked?:never}
+  | {checked?:never; onChange?:never; defaultChecked:boolean}
+)) {
   const copy = messages[locale];
   const hint = {card:copy["t/351"],wave:copy["t/344"],orange:copy["t/343"]};
   return <label className={`cp-body-strong ${s.payment}`}>
-    <input type="radio" name={name} value={method} checked={checked}
+    <input type="radio" name={name} value={value ?? method} checked={checked} defaultChecked={defaultChecked}
       aria-labelledby={`${name}-${method}-name`} aria-describedby={`${name}-${method}-hint`}
-      onChange={()=>onChange(method)} />
+      onChange={onChange ? ()=>onChange(method) : undefined} />
     <span className={s.optionCopy}>
       <span id={`${name}-${method}-name`}>{method === "card" ? copy["t/053"] : logos[method].alt}</span>
-      <span id={`${name}-${method}-hint`} className="cp-small">{hint[method]}</span>
+      <span id={`${name}-${method}-hint`} className="cp-small">{hintText ?? hint[method]}</span>
     </span>
     <span className={s.logos}>{method === "card" ?
       <><PaymentLogo brand="visa" decorative /><PaymentLogo brand="mastercard" decorative /></> :
@@ -115,10 +118,11 @@ function Reference({ locale, reference }:Local & {reference:string}) {
     <strong className="cp-body-strong">{reference}</strong></div>;
 }
 
-export function StatusHero({ locale, tone, title, detail, reference }:Status) {
+export function StatusHero({ locale, tone, title, detail, reference, heading = "strong" }:Status & {heading?:"strong"|"h1"}) {
+  const Heading = heading;
   return <div className={`${s.panel} ${s.hero}`} role="status" aria-atomic="true" data-tone={tone}>
     <span className={s.halo}><span className={s.disk}><Icon name={toneIcons[tone]}/></span></span>
-    <strong className="cp-heading-2">{title}</strong>
+    <Heading className="cp-heading-2">{title}</Heading>
     <p className="cp-body">{detail}</p>
     <Reference locale={locale} reference={reference}/>
   </div>;
@@ -160,15 +164,15 @@ export function Timeline({ locale, steps }:Local & { steps:Milestone[] }) {
   </div>;
 }
 
-export function Ticket({ locale, status, venue, service, rows, amounts, reference }: Local & {
-  status:"confirmed"|"pending"|"closed"; venue:string; service:string; rows:Fact[]; amounts:Money; reference:string;
+export function Ticket({ locale, status, venue, service, rows, amounts, reference, depositLabel, statusLabel }: Local & {
+  status:"confirmed"|"pending"|"closed"; venue:string; service:string; rows:Fact[]; amounts:Money; reference:string; depositLabel?:string; statusLabel?:string;
 }) {
   const t = messages[locale];
   const labels = {confirmed:t["t/277"],pending:t["t/550"],closed:locale === "fr"?"Dossier clos":"Closed"};
   return <div className={`${s.panel} ${s.ticket}`} data-tone={status === "confirmed" ? "success" : status === "pending" ? "warning" : "info"}>
-    <div className={s.row}><span className="cp-eyebrow">{venue}</span><span className={`cp-small ${s.pill}`}><Icon name={status==="confirmed"?"check-circle":status==="pending"?"hourglass":"info"} size={16}/> {labels[status]}</span></div>
+    <div className={s.row}><span className="cp-eyebrow">{venue}</span><span className={`cp-small ${s.pill}`}><Icon name={status==="confirmed"?"check-circle":status==="pending"?"hourglass":"info"} size={16}/> {statusLabel ?? labels[status]}</span></div>
     <strong className="cp-heading-2">{service}</strong><Facts rows={rows}/>
-    <Amounts locale={locale} label={status === "closed" ? t["t/017"] : status === "pending" ? t["t/1004"] : t["t/1003"]} amounts={amounts}/>
+    <Amounts locale={locale} label={depositLabel ?? (status === "closed" ? t["t/017"] : status === "pending" ? t["t/1004"] : t["t/1003"])} amounts={amounts}/>
     <Reference locale={locale} reference={reference}/>
   </div>;
 }

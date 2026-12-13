@@ -73,7 +73,7 @@ export class BookingEngine {
     return token;
   }
 
-  async hold(token: string, input: unknown) {
+  async hold(token: string, input: unknown, edit?: { currentHoldId?: string }) {
     const request = parseInput(holdInput, input);
     return this.db.$transaction(async tx => {
       const guestId = await guestFor(tx, token);
@@ -91,12 +91,36 @@ export class BookingEngine {
             previous.startsAt.getTime() !== request.startsAt.getTime() || previous.units !== request.quantity) {
           throw new BookingError('conflicting_request');
         }
+        if (edit && previous.state !== 'held' && previous.state !== 'retryable') throw new BookingError('hold_inactive');
         return previous;
       }
 
       const variant = await tx.bookingVariant.findUnique({ where: { id: request.variantId } });
       if (!variant) throw new BookingError('not_found');
       const slot = selectSlot(resource, window, variant, request.startsAt, request.quantity, now);
+      // An edited checkout is compare-and-swap under the same guest + resource
+      // locks as allocation. Any failure rolls back the release as well.
+      if (edit) {
+        if (edit.currentHoldId !== undefined) parseInput(idInput, edit.currentHoldId);
+        const current = await tx.bookingHold.findFirst({
+          where: {
+            id: edit.currentHoldId, guestId, variantId: variant.id, window: { resourceId: resource.id },
+            state: { in: ['held', 'retryable'] },
+          },
+        });
+        if (edit.currentHoldId && !current) throw new BookingError('hold_inactive');
+        if (current) {
+          if (current.windowId === window.id && current.units === slot.units) return current;
+          if (!edit.currentHoldId) throw new BookingError('conflicting_request');
+          if (await tx.paymentAttempt.findFirst({ where: {
+            holdId: current.id, OR: [
+              { state: { in: ['pending', 'settled'] } },
+              { events: { some: { kind: 'evidence_mismatch' } } },
+            ],
+          } })) throw new BookingError('payment_unresolved');
+          await tx.bookingHold.update({ where: { id: current.id }, data: { state: 'released' } });
+        }
+      }
       if (!await hasCapacity(tx, resource, slot, now)) throw new BookingError('unavailable');
 
       const totalXof = variant.priceXof * slot.units;
@@ -116,7 +140,7 @@ export class BookingEngine {
   async read(token: string, holdId: string) {
     return this.withHold(token, holdId, async ({ tx, hold }) => {
       const booking = await tx.booking.findUnique({ where: { holdId: hold.id } });
-      const attempts = await tx.paymentAttempt.findMany({ where: { holdId: hold.id }, orderBy: { createdAt: 'asc' } });
+      const attempts = await tx.paymentAttempt.findMany({ where: { holdId: hold.id }, include: { events: { select: { kind: true } } }, orderBy: { createdAt: 'asc' } });
       return { hold, booking, attempts };
     });
   }
