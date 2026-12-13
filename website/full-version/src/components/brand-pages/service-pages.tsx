@@ -1,3 +1,5 @@
+import {catalogue,familyName} from '@/content/catalogue';
+import {Signature} from './Signature';
 import {ActionLink,Link} from '@/components/controls/actions';
 import {Icon,type IconName} from '@/components/Icon';
 import {venueShell} from '@/config/venue-shell';
@@ -43,9 +45,18 @@ export function ServicePage({locale,service}: {locale:Locale; service:Service}) 
   const beauty=service==='beauty';
   const wellness=service==='wellness';
   return <>
-    <Hero label={t(current.eyebrow)+' · Le Coin Paradis'} title={title} signature={signature} description={details}
+    {beauty?<section className={s.beautyHero} aria-labelledby="beauty-heading">
+      <Visual image={current.image} priority position="56% center"/>
+      <div className={s.beautyCopy}>
+        <p className="cp-eyebrow">{title}</p>
+        <h1 id="beauty-heading" className="cp-display-l">{l('Un moment pour soi.','A moment for yourself.')}</h1>
+        <p className="cp-body">{details}</p>
+        <div className={s.actions}>{primary}<Link href="#familles">{l('Explorer les familles','Explore treatment families')}</Link></div>
+      </div>
+      <div className={s.beautySignature}><Signature word={signature}/></div>
+    </section>:<Hero label={t(current.eyebrow)+' · Le Coin Paradis'} title={title} signature={signature} description={details}
       actions={<>{primary}{restaurant?<Link href="#carte">{l('Voir la carte','Explore the menu')}</Link>:question}</>}
-      media={<Visual image={current.image} priority position={beauty?'56% center':undefined}/>}/>
+      media={<Visual image={current.image} priority/>}/>}
     <ServiceFacts locale={locale} service={service}/>
     {restaurant && <Desserts locale={locale}/>}
     {beauty && <BeautySelection locale={locale}/>}
@@ -60,7 +71,7 @@ export function ServicePage({locale,service}: {locale:Locale; service:Service}) 
         [l('Où se trouve Le Coin Paradis ?','Where is Le Coin Paradis?'),business.location],
       ]}/>
     </>}
-    <ActionBand signature={signature} title={restaurant||beauty?t(current.action):({
+    <ActionBand title={restaurant||beauty?t(current.action):({
         wellness:l('Demander une disponibilité','Ask about availability'),
         stays:l('Une question sur l’hébergement ?','A question about stays?'),
         music:l('Une question sur les cours ?','A question about lessons?'),
@@ -86,11 +97,10 @@ function Desserts({locale}: {locale:Locale}) {
     <SectionTitle label={l('La carte','The menu')} title={l('Extrait de la carte','A selection from the menu')}>
       {l('Desserts','Desserts')}
     </SectionTitle>
-    <ul className={s.menuList}>{items.map((item,i)=><li data-reveal key={item}>
-      <div className={s.menuIndex} aria-hidden="true"><Icon name="utensils" size={20}/><span className="cp-heading-2">{String(i+1).padStart(2,'0')}</span></div>
-      <p className="cp-eyebrow">{l('Desserts','Desserts')}</p>
+    <ul className={s.dessertList}>{items.map(item=><li key={item}>
       <h3 className="cp-heading-3">{item}</h3>
-      <span className={s.price+' cp-body-strong'}>{l('9 000 FCFA','XOF 9,000')}<span className="cp-small">{t('t/306')}</span></span>
+      <span aria-hidden="true" className={s.leader}/>
+      <span className="cp-body-strong">{l('9 000 FCFA','XOF 9,000')}<span className="cp-small">{t('t/306')}</span></span>
     </li>)}</ul>
   </section>;
 }
@@ -107,13 +117,14 @@ function CatalogueCard({icon,title,body,href,action}: {icon:IconName; title:stri
 function BeautySelection({locale}: {locale:Locale}) {
   const l=bilingual(locale);
   const href=shellPath(locale,'treatment');
-  return <section className={[s.container,s.section].join(' ')}>
-    <SectionTitle label={l('Au catalogue','In the catalogue')} title={l('Quelques prestations','Selected treatments')}/>
-    <div className={s.cardsThree}>
-      <CatalogueCard icon="comb" title={l('Coiffure et coloration','Hair and colour')} body={l('Coiffage, soins capillaires et balayage.','Styling, hair treatments and balayage.')} href={href} action={l('Voir les prestations','See treatments')}/>
-      <CatalogueCard icon="polish" title={l('Mains et pieds','Hands and feet')} body={l('Manucure, pédicure et pose de vernis.','Manicures, pedicures and nail polish.')} href={href} action={l('Voir les prestations','See treatments')}/>
-      <CatalogueCard icon="sparkle" title={l('Maquillage','Make-up')} body={l('Maquillage et demandes sur mesure pour les mariages.','Make-up and bespoke requests for weddings.')} href={shellPath(locale,'quote')} action={l('Voir la demande de devis','View quote request')}/>
-    </div>
+  const groups=[...new Set(catalogue('treatment').map(item=>item.family))];
+  return <section id="familles" className={[s.container,s.section].join(' ')} aria-labelledby="beauty-families">
+    <h2 id="beauty-families" className="cp-display-l">{l('Les familles de prestations','Treatment families')}</h2>
+    <ol className={s.beautyFamilies}>{groups.map((family,i)=><li key={family} data-reveal>
+      <Link href={href+'?family='+family+'#'+family}>
+        <span aria-hidden="true">{String(i+1).padStart(2,'0')}</span>{familyName(family,locale)}
+      </Link>
+    </li>)}</ol>
     <Link href={href}>{l('Voir toutes les prestations','View all treatments')}</Link>
   </section>;
 }

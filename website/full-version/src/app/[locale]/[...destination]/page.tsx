@@ -1,3 +1,4 @@
+import {experienceCategory} from '@/components/brand-pages/discovery';
 import {Shell} from '@/components/shell/Shell';
 import {BrandPage} from '@/components/brand-pages/BrandPage';
 import {isPublicPage} from '@/components/brand-pages/content';
@@ -65,6 +66,12 @@ export default async function Destination({params,searchParams}: Props) {
   }
   const route=shellRouteAt(locale,path);
   if(!route) notFound();
+  if(route==='experiences') {
+    const category=experienceCategory((await searchParams).category);
+    const other=locale==='fr'?'en':'fr';
+    const languageHref=shellPath(other,route)+(category?'?category='+category:'');
+    return <Shell locale={locale} route={route} languageHref={languageHref}><BrandPage locale={locale} route={route} category={category}/></Shell>;
+  }
   if(isPublicPage(route)) return <Shell locale={locale} route={route}><BrandPage locale={locale} route={route}/></Shell>;
   const t=translator(locale);
   const fr=locale==='fr';

@@ -21,14 +21,15 @@ function summaries(locale:Locale) {
   };
 }
 
-function ExperienceCard({locale,route}: {locale:Locale; route:Service|'upcoming'}) {
+function ExperienceCard({locale,route,number,status}: {locale:Locale; route:Service|'upcoming'; number?:number; status?:string}) {
   const t=translator(locale);
   const l=bilingual(locale);
   const current=route==='upcoming'?null:services[route];
   return <article data-reveal className={s.experienceCard}>
     {current && <Visual image={current.image} position={route==='beauty'?'50% 58%':undefined}/>}
     <div className={s.cardBody}>
-      <p className="cp-eyebrow"><Icon name={current?.icon??'hourglass'} size={17}/>{route==='upcoming'?l('En préparation','In preparation'):l('Le Coin Paradis','Le Coin Paradis')}</p>
+      <p className="cp-eyebrow">{number&&<span className={s.cardNumber}>{String(number).padStart(2,'0')}</span>}
+        <Icon name={current?.icon??'hourglass'} size={17}/>{status??'Le Coin Paradis'}</p>
       <h3 className="cp-heading-2">{t(shellRoutes[route].label)}</h3>
       <p className="cp-body">{summaries(locale)[route]}</p>
       <Link href={shellPath(locale,route)} aria-label={l('Découvrir · ','Explore · ')+t(shellRoutes[route].label)}>{l('Découvrir','Explore')}</Link>
@@ -82,39 +83,57 @@ export function Home({locale}: {locale:Locale}) {
   </>;
 }
 
-export function Experiences({locale}: {locale:Locale}) {
+export function Experiences({locale,category=''}: {locale:Locale;category?:string}) {
   const t=translator(locale);
   const l=bilingual(locale);
+  const groups=[
+    {key:'booking',title:l('La table et le salon','Dining and beauty'),badge:l('Réservation','Booking'),routes:serviceRoutes.slice(0,2)},
+    {key:'request',title:l('D’autres façons de profiter du lieu','More ways to enjoy your visit'),badge:l('Sur demande','On request'),routes:serviceRoutes.slice(2)},
+  ];
+  const filters=[
+    ['',l('Tout','All'),7],['booking',l('Réservation','Booking'),2],
+    ['request',l('Sur demande','On request'),3],['soon',t('t/381'),2],
+  ] as const;
+  const steps=[
+    [l('Choisissez un univers','Choose an experience'),l('Découvrez les prestations et les informations pratiques.','Explore the services and practical details.')],
+    [l('Préparez votre visite','Plan your visit'),l('Consultez le parcours de réservation ou contactez l’équipe.','Explore the booking preview or contact the team.')],
+    [l('Venez au Coin Paradis','Visit Le Coin Paradis'),business.location],
+  ];
   return <>
     <Intro label={t('t/488')} title={t('t/321')} signature={l('Univers','Experiences')}
       description={l('De la table au salon, d’une pause bien-être à une leçon de musique, choisissez votre prochaine visite.','From dining and beauty to a wellness break or a music lesson, choose your next visit.')}/>
-    <div className={s.container}>
+    <div id="univers" className={s.container}>
       <nav className={s.index} aria-label={l('Explorer par envie','Explore by interest')}>
-        <Link href="#tous" icon={null}>{l('Tout','All')}</Link>
-        <Link href="#reserver" icon={null}>{l('Réservation','Booking')}</Link>
-        <Link href="#sur-demande" icon={null}>{l('Sur demande','On request')}</Link>
-        <Link href="#preparation" icon={null}>{t('t/381')}</Link>
+        {filters.map(([key,label,count])=><Link key={key} icon={null} aria-current={category===key?'page':undefined}
+          href={shellPath(locale,'experiences')+(key?'?category='+key:'')+'#univers'}>{label} · {count}</Link>)}
       </nav>
-      <div id="tous">
-        <section id="reserver" className={s.listSection}>
-          <SectionTitle title={l('La table et le salon','Dining and beauty')}/>
-          <div className={s.cardsTwo}>{serviceRoutes.slice(0,2).map(route=><ExperienceCard key={route} locale={locale} route={route}/>)}</div>
-        </section>
-        <section id="sur-demande" className={s.listSection}>
-          <SectionTitle title={l('D’autres façons de profiter du lieu','More ways to enjoy your visit')}/>
-          <div className={s.cardsThree}>{serviceRoutes.slice(2).map(route=><ExperienceCard key={route} locale={locale} route={route}/>)}</div>
-        </section>
-        <section id="preparation" className={s.listSection}>
-          <SectionTitle title={t('t/381')}/>
-          <div className={s.cardsTwo}><UpcomingCard locale={locale} route="studio"/><UpcomingCard locale={locale} route="vehicles"/></div>
-        </section>
-      </div>
+      {groups.filter(group=>!category||category===group.key).map(group=>
+        <section id={group.key} key={group.key} className={s.listSection}>
+          <SectionTitle title={group.title}/>
+          <div className={group.routes.length===2?s.cardsTwo:s.cardsThree}>{group.routes.map(route=>
+            <ExperienceCard key={route} locale={locale} route={route} number={serviceRoutes.indexOf(route)+1} status={group.badge}/>)}</div>
+        </section>)}
+      {(!category||category==='soon')&&<section id="preparation" className={s.listSection}>
+        <SectionTitle title={t('t/381')}/>
+        <div className={s.cardsTwo}><UpcomingCard locale={locale} route="studio"/><UpcomingCard locale={locale} route="vehicles"/></div>
+      </section>}
     </div>
-    <ActionBand title={l('Une adresse, plusieurs envies.','One address, so much to explore.')} description={business.location} signature={l('Univers','Explore')}>
+    <section className={s.container+' '+s.section}>
+      <SectionTitle title={l('Comment ça se passe ?', 'How does it work?')}/>
+      <ol className={s.visitSteps}>{steps.map(([title,body],i)=><li key={title} data-reveal>
+        <p className="cp-eyebrow">0{i+1}</p><h3 className="cp-heading-2">{title}</h3><p className="cp-body">{body}</p>
+      </li>)}</ol>
+    </section>
+    <ActionBand title={l('Une adresse, plusieurs envies.','One address, so much to explore.')} description={business.location}>
       <RouteAction locale={locale} route="venue" kind="secondary">{l('Découvrir le lieu','Explore the venue')}</RouteAction>
       <ActionLink href={venueShell.directionsHref} kind="outline">{t('t/363')}</ActionLink>
     </ActionBand>
   </>;
+}
+
+export function experienceCategory(value:unknown) {
+  if(value==='booking'||value==='request'||value==='soon')return value;
+  return '';
 }
 
 function VisitSection({locale}: {locale:Locale}) {
@@ -129,14 +148,14 @@ function VisitSection({locale}: {locale:Locale}) {
   </section>;
 }
 
-function UpcomingCard({locale,route,media=true}: {locale:Locale; route:Extract<ShellRoute,'studio'|'vehicles'>; media?:boolean}) {
+function UpcomingCard({locale,route}: {locale:Locale; route:Extract<ShellRoute,'studio'|'vehicles'>}) {
   const t=translator(locale);
   const l=bilingual(locale);
   const studio=route==='studio';
   return <article data-reveal className={s.upcomingCard}>
-    {media && <Visual image={art[route]}/>}
+    <Visual image={art[route]}/>
     <div className={s.cardBody}>
-      <p className="cp-eyebrow"><Icon name={studio?'music':'car'} size={20}/>{l('En préparation','In preparation')}</p>
+      <p className="cp-eyebrow"><span className={s.cardNumber}>{studio?'06':'07'}</span><Icon name={studio?'music':'car'} size={20}/>{l('En préparation','In preparation')}</p>
       <h3 className="cp-heading-2">{t(shellRoutes[route].label)}</h3>
       <p className="cp-body">{studio?l('Un espace consacré à la musique, en préparation.','A space dedicated to music, currently in preparation.'):
         l('Une offre de mobilité en préparation.','A vehicle hire service, currently in preparation.')}</p>
