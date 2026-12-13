@@ -26,3 +26,19 @@ test('enquiry posts and reports errors without JavaScript',async({browser,baseUR
   await expect(page.getByText('Check the fields below.')).toBeVisible();
   await page.close();
 });
+
+test('each upcoming alert validates consent and simulates duplicates',async({page})=>{
+  await page.goto('/en/coming-soon');
+  const studio=page.getByRole('article').filter({has:page.getByRole('heading',{name:'Music studio'})});
+  const vehicles=page.getByRole('article').filter({has:page.getByRole('heading',{name:'Vehicle hire'})});
+  await studio.getByLabel('Email address').fill('duplicate@example.invalid');
+  await studio.getByRole('button',{name:'Keep me informed'}).click();
+  await expect(studio.getByText('Confirm your consent to continue.')).toBeVisible();
+  await studio.getByRole('checkbox').check();
+  await studio.getByRole('button',{name:'Keep me informed'}).click();
+  await expect(studio.getByText('Preview · This address is already subscribed to this alert.')).toBeVisible();
+  await vehicles.getByLabel('Email address').fill('guest@example.invalid');
+  await vehicles.getByRole('checkbox').check();
+  await vehicles.getByRole('button',{name:'Keep me informed'}).click();
+  await expect(vehicles.getByText('Preview · Your alert request was validated.')).toBeVisible();
+});

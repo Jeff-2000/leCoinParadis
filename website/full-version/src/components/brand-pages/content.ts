@@ -1,7 +1,7 @@
 import type {IconName} from '@/components/Icon';
 import type {Locale} from '@/i18n/locales';
 
-export const publicPages = ['home','experiences','venue','restaurant','beauty','wellness','stays','music','upcoming'] as const;
+export const publicPages = ['home','experiences','venue','restaurant','beauty','wellness','stays','music'] as const;
 export type PublicPage = typeof publicPages[number];
 export function isPublicPage(route: string): route is PublicPage {
   return publicPages.some(page => page === route);

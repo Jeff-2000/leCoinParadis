@@ -144,18 +144,3 @@ function UpcomingCard({locale,route,media=true}: {locale:Locale; route:Extract<S
     </div>
   </article>;
 }
-
-export function Upcoming({locale}: {locale:Locale}) {
-  const t=translator(locale);
-  const l=bilingual(locale);
-  return <>
-    <Intro label={t('t/381')} title={l('Deux univers en préparation','Two experiences in preparation')} signature={l('Bientôt','Soon')}
-      description={l('Le studio de musique et la location de véhicules sont en préparation.','The music studio and vehicle hire service are in preparation.')}/>
-    <section className={[s.container,s.listSection].join(' ')}>
-      <div className={s.cardsTwo}>
-        <UpcomingCard locale={locale} route="studio" media={false}/>
-        <UpcomingCard locale={locale} route="vehicles" media={false}/>
-      </div>
-    </section>
-  </>;
-}

@@ -21,3 +21,11 @@ test('honeypot and rate limit bypass the adapter',async()=>{
   expect((await processReview('contact',form({...example,company_site:'robot'}),adapter)).status).toBe('done');
   expect((await processReview('contact',form(example),adapter,{async allow(){return false;}})).status).toBe('failed');
 });
+
+test('alert consent and duplicate scenarios are channel-specific',async()=>{
+  const invalid=await processReview('vehicles',form({email:'guest@example.invalid'}));
+  expect(invalid.errors).toEqual(['consent']);
+  for(const channel of ['studio','vehicles'] as const){
+    expect((await processReview(channel,form({email:'duplicate@example.invalid',consent:'yes'}))).status).toBe('duplicate');
+  }
+});
