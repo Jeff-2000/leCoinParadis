@@ -95,6 +95,7 @@ for (const [index,method] of (['card','wave','orange_money'] as const).entries()
     await page.reload();
     await expect(summary).toContainText(receipt.reference);
     expect(await db.paymentAttempt.count({where:{holdId}})).toBe(1);
+    const confirmationUrl = page.url();
     const receiptLink = summary.getByRole('link',{name:locale==='fr'?'Voir le récapitulatif':'View booking summary'});
     await receiptLink.click();
     await expect(page).toHaveURL(/#booking-summary$/);
@@ -110,7 +111,7 @@ for (const [index,method] of (['card','wave','orange_money'] as const).entries()
           headers:{origin},form:{intent:'refresh',holdId},
         });
         expect(mutation.status()).toBe(404);
-        await outsider.goto(page.url()+'?reference='+receipt.reference);
+        await outsider.goto(confirmationUrl+'?reference='+receipt.reference);
         await expect(outsider.locator('[data-checkout-state=confirmed]')).toHaveCount(0);
         await expect(outsider.locator('body')).not.toContainText(receipt.reference);
       } finally { await other.close(); }
