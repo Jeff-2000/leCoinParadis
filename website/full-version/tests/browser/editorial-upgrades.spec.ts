@@ -17,7 +17,7 @@ test('beauty index and restaurant dessert menu use the approved selection',async
   await expect(page.locator('#familles li')).toHaveCount(11);
   await page.goto('/fr/restaurant#carte');
   await expect(page.locator('#carte li')).toHaveCount(4);
-  await expect(page.locator('#carte').getByText('Tarif à valider')).toHaveCount(4);
+  await expect(page.locator('#carte').getByText('Tarifs à valider par la direction.')).toHaveCount(1);
 });
 
 test('legal pages provide contents and a readable print layout',async({page})=>{

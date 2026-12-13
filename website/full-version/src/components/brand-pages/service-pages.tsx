@@ -1,4 +1,4 @@
-import {catalogue} from '@/content/catalogue';
+import {catalogue,familyName,priceLabel,rateFrom,treatmentPath,unapproved,type CatalogueKind} from '@/content/catalogue';
 import {Signature} from './Signature';
 import {ActionLink,Link} from '@/components/controls/actions';
 import {Icon,type IconName} from '@/components/Icon';
@@ -44,23 +44,28 @@ export function ServicePage({locale,service}: {locale:Locale; service:Service}) 
   const restaurant=service==='restaurant';
   const beauty=service==='beauty';
   const wellness=service==='wellness';
+  const count=(kind:CatalogueKind)=>catalogue(kind).length;
+  const chip=(icon:IconName,text:string,tone?:'ok')=><li key={text} className="cp-small" data-tone={tone}><Icon name={icon} size={16}/>{text}</li>;
+  const chips={
+    restaurant:[chip('calendar',l('Réservation en ligne','Book online'),'ok'),chip('utensils',l('4 desserts à la carte','4 desserts on the menu'))],
+    beauty:[chip('calendar',l('Réservation en ligne','Book online'),'ok'),chip('scissors',count('treatment')+l(' prestations au catalogue',' treatments in the catalogue'))],
+    wellness:[chip('clock',t('t/298')),chip('lotus',count('spa')+l(' prestations',' treatments'))],
+    stays:[chip('clock',t('t/298')),chip('bed',l('Dates sur demande','Dates on request'))],
+    music:[chip('clock',t('t/298')),chip('music',l('Piano · Chant','Piano · Singing'))],
+  }[service];
   return <>
-    {beauty?<section className={s.beautyHero} aria-labelledby="beauty-heading">
-      <Visual image={current.image} priority position="56% center"/>
-      <div className={s.beautyCopy}>
-        <p className="cp-eyebrow">{title}</p>
-        <h1 id="beauty-heading" className="cp-display-l">{l('Un moment pour soi.','A moment for yourself.')}</h1>
-        <p className="cp-body">{details}</p>
-        <div className={s.actions}>{primary}<Link href="#familles">{l('Explorer les familles','Explore treatment families')}</Link></div>
-      </div>
-      <div className={s.beautySignature}><Signature word={signature}/></div>
-    </section>:<Hero label={t(current.eyebrow)+' · Le Coin Paradis'} title={title} signature={signature} description={details}
-      actions={<>{primary}{restaurant?<Link href="#carte">{l('Voir la carte','Explore the menu')}</Link>:question}</>}
-      media={<Visual image={current.image} priority/>}/>}
+    <Hero label={t(current.eyebrow)+' · Le Coin Paradis'} title={beauty?l('Un moment pour soi.','A moment for yourself.'):title} signature={signature} description={details}
+      chips={chips}
+      actions={<>{primary}{restaurant?<Link href="#carte">{l('Voir la carte','Explore the menu')}</Link>:
+        beauty?<Link href="#familles">{l('Explorer les familles','Explore treatment families')}</Link>:question}</>}
+      media={<Visual image={current.image} priority position={beauty?'56% center':undefined}/>}/>
     <ServiceFacts locale={locale} service={service}/>
     {restaurant && <Desserts locale={locale}/>}
+    {beauty && <Picks locale={locale} kind="treatment" slugs={['balayage-soin-coiffage','barbe-degradee-serviette-chaude','forfait-manucure-pedicure-gel']}/>}
     {beauty && <BeautySelection locale={locale}/>}
+    {wellness && <Picks locale={locale} kind="spa" slugs={['massage-relaxant','massage-4-mains','jacuzzi-instant-romantique-duo']}/>}
     {wellness && <WellnessSelection locale={locale}/>}
+    {service==='stays' && <StayPlanning locale={locale}/>}
     {service==='music' && <MusicChoices locale={locale}/>}
     {(restaurant||beauty) && <>
       <Gallery locale={locale} service={service}/>
@@ -71,7 +76,7 @@ export function ServicePage({locale,service}: {locale:Locale; service:Service}) 
         [l('Où se trouve Le Coin Paradis ?','Where is Le Coin Paradis?'),business.location],
       ]}/>
     </>}
-    <ActionBand title={restaurant||beauty?t(current.action):({
+    <ActionBand signature={l(current.band[0],current.band[1])} title={restaurant||beauty?t(current.action):({
         wellness:l('Demander une disponibilité','Ask about availability'),
         stays:l('Une question sur l’hébergement ?','A question about stays?'),
         music:l('Une question sur les cours ?','A question about lessons?'),
@@ -86,22 +91,82 @@ export function ServicePage({locale,service}: {locale:Locale; service:Service}) 
 
 function Desserts({locale}: {locale:Locale}) {
   const l=bilingual(locale);
-  const t=translator(locale);
   const items=[
     l('Crème brûlée vanille','Vanilla crème brûlée'),
     l('Fondant au chocolat','Chocolate fondant'),
     l('Mousse aux 3 chocolats','Three-chocolate mousse'),
     l('Tarte au citron','Lemon tart'),
   ];
-  return <section id="carte" className={[s.container,s.section].join(' ')}>
-    <SectionTitle label={l('La carte','The menu')} title={l('Extrait de la carte','A selection from the menu')}>
-      {l('Desserts','Desserts')}
-    </SectionTitle>
-    <ul className={s.dessertList}>{items.map(item=><li key={item}>
-      <h3 className="cp-heading-3">{item}</h3>
-      <span aria-hidden="true" className={s.leader}/>
-      <span className="cp-body-strong">{l('9 000 FCFA','XOF 9,000')}<span className="cp-small">{t('t/306')}</span></span>
-    </li>)}</ul>
+  // 86:2149, set as a printed carte: a framed card beside its photograph.
+  return <section id="carte" className={[s.container,s.section,s.menu].join(' ')} aria-labelledby="carte-title">
+    <Signature word={l('Carte','Menu')} kind="section"/>
+    <div className={s.menuAside} data-reveal>
+      <p className="cp-eyebrow">{l('La carte','The menu')}</p>
+      <h2 id="carte-title" className="cp-display-l">{l('Extrait de la carte','A selection from the menu')}</h2>
+      <p className="cp-body">{l('Une sélection de desserts de la maison. La carte complète se découvre sur place.','A selection of house desserts. The full menu awaits you at the venue.')}</p>
+      <Visual image={services.restaurant.detail}/>
+    </div>
+    <div className={s.carte} data-reveal>
+      <div className={s.carteHead}>
+        <span aria-hidden="true" className={s.ornament}><Icon name="sparkle" size={16}/></span>
+        <h3 className="cp-heading-2">{l('Desserts','Desserts')}</h3>
+        <p className="cp-small">Le Coin Paradis · Cocody</p>
+      </div>
+      <ol className={s.dishes}>{items.map((item,i)=><li key={item} data-reveal>
+        <span className={s.dishNumber} aria-hidden="true">{['I','II','III','IV'][i]}</span>
+        <h4 className={s.dishName}>{item}</h4>
+        <span aria-hidden="true" className={s.leader}/>
+        <span className={s.dishPrice}>{l('9 000 FCFA','XOF 9,000')}</span>
+      </li>)}</ol>
+      <p className={s.carteNote+' cp-small'}><Icon name="info" size={16}/>{l('Tarifs à valider par la direction.','Prices to be confirmed by the management.')}</p>
+    </div>
+  </section>;
+}
+
+function Picks({locale,kind,slugs}: {locale:Locale; kind:CatalogueKind; slugs:string[]}) {
+  const l=bilingual(locale);
+  const all=catalogue(kind);
+  const picks=slugs.map(slug=>all.find(item=>item.slug===slug)).filter(item=>item!==undefined);
+  const home=shellPath(locale,kind);
+  // 113:161. Three catalogue entries, numbered, each with its price note.
+  return <section className={[s.container,s.section].join(' ')}>
+    <SectionTitle label={l('Au catalogue','In the catalogue')} title={l('Quelques prestations','A few treatments')}/>
+    <div className={s.picks}>{picks.map((item,i)=>{
+      const from=rateFrom(item);
+      const name=locale==='fr'?item.fr:item.en;
+      return <a key={item.slug} data-reveal data-cursor={l('Voir la prestation','View treatment')} className={s.pick} href={treatmentPath(locale,kind,item.slug)}>
+        <span className={s.pickTop}><span className={s.pickIcon}><Icon name={kind==='spa'?'lotus':'scissors'} size={18}/></span>
+          <span className={s.pickNumber} aria-hidden="true" data-n={String(i+1).padStart(2,"0")}/></span>
+        <span className="cp-eyebrow">{familyName(item.family,locale)}</span>
+        <span className="cp-heading-3">{name}</span>
+        <span className="cp-small">{item.duration?item.duration+' min':l('Durée à préciser','Duration to be confirmed')}</span>
+        <span className={s.pickPrice}><span className="cp-body-strong">{from===null?l('Sur demande','On request'):(item.variants.length?l('À partir de ','From '):'')+priceLabel(from,locale)}</span>
+          <span className="cp-small">{unapproved(locale)}</span><Icon name="arrow-right" size={18}/></span>
+      </a>;
+    })}</div>
+    <Link href={home}>{l('Voir tout le catalogue','View the full catalogue')}</Link>
+  </section>;
+}
+
+function StayPlanning({locale}: {locale:Locale}) {
+  const l=bilingual(locale);
+  const t=translator(locale);
+  // 114:983. What the team confirms with you, and the way to ask for dates.
+  const blocks=[
+    ['bed',l('Chambres et capacités','Rooms and capacity'),l('L’équipe vous présente la chambre adaptée à votre séjour.','The team suggests the room that suits your stay.')],
+    ['sparkle',l('Équipements','Amenities'),l('Les équipements et services inclus vous sont précisés avec la réponse.','Included amenities and services come with the reply.')],
+    ['calendar',l('Tarifs et règles','Rates and terms'),l('Prix par nuit, arrivée, départ et annulation confirmés par l’équipe.','Nightly rate, arrival, departure and cancellation are confirmed by the team.')],
+  ] as const;
+  return <section className={[s.container,s.section].join(' ')}>
+    <SectionTitle label={l('Votre séjour','Your stay')} title={l('Préparer votre séjour','Plan your stay')}/>
+    <div className={s.cardsThree}>{blocks.map(([icon,title,body])=><article key={title} data-reveal className={s.catalogueCard}>
+      <Icon name={icon} size={24}/><h3 className="cp-heading-2">{title}</h3><p className="cp-body">{body}</p>
+    </article>)}</div>
+    <div className={s.datesPanel} data-reveal>
+      <div><h3 className="cp-heading-2">{l('Choisir vos dates','Choose your dates')}</h3>
+        <p className="cp-body">{l('Indiquez votre arrivée et votre départ. L’équipe confirme la disponibilité et le tarif.','Tell us your arrival and departure. The team confirms availability and the rate.')}</p></div>
+      <RouteAction locale={locale} route="nights">{t('t/107')}<Icon name="calendar" size={18}/></RouteAction>
+    </div>
   </section>;
 }
 

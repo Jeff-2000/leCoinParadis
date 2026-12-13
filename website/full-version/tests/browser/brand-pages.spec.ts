@@ -2,6 +2,7 @@ import {test,expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {shellPath,shellRouteAt} from '../../src/i18n/shell-routes';
 import {locales} from '../../src/i18n/locales';
+import {treatmentAt} from '../../src/content/catalogue';
 import limits from '../../budgets.json';
 
 const publicPages=['home','experiences','venue','restaurant','beauty','wellness','stays','music','upcoming','contact'] as const;
@@ -29,7 +30,8 @@ for (const width of widths) for (const locale of locales) for (const colorScheme
         const links=await main.locator('a[href]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('href')!));
         expect(links.length).toBeGreaterThan(0);
         for(const href of links.filter(href=>href.startsWith('/'+locale+'/')||href==='/'+locale)) {
-          expect(shellRouteAt(locale,new URL(href,'http://127.0.0.1').pathname),href).toBeTruthy();
+          const path=new URL(href,'http://127.0.0.1').pathname;
+          expect(shellRouteAt(locale,path)??treatmentAt(locale,path,'treatment')??treatmentAt(locale,path,'spa'),href).toBeTruthy();
         }
         const smallTargets=await main.locator('a, button, summary').evaluateAll(nodes=>nodes.flatMap(node=>{
           const rect=node.getBoundingClientRect();
