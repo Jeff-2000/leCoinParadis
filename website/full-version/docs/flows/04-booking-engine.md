@@ -15,6 +15,8 @@ pnpm verify
 
 `test:booking` applies `20261213_booking_foundation`, seeds fictional restaurant and beauty inventory, and starts the integration suite. GitHub Actions uses its own disposable service. To supply an existing **disposable** cluster, set `CP_BOOKING_TEST_DATABASE_URL` to a local PostgreSQL URL with role `cp_phase4` and database `coinparadis_phase4`. The command applies migrations to that database, so reserve it for this test. The application has no production database wiring in this phase.
 
+The cold 4G browser checks collect an initial LCP candidate before exercising the primary action. This avoids losing the paint observation when the action probe scrolls. The measured time from navigation to the actionable control still includes that wait and uses the existing 4-second limit. Transfer, LCP and CLS limits are unchanged.
+
 ## Data and inventory
 
 | Model | Responsibility |
