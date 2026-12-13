@@ -6,9 +6,9 @@
   "engines": { "node": ">=22.13" },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "pnpm scripts:build && next build",
     "start": "next start --hostname 127.0.0.1",
-    "lint": "eslint src tests scripts public/shell-controls.js playwright.config.ts",
+    "lint": "eslint src tests scripts playwright.config.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "figma:generate": "node scripts/figma/generate.mjs",
     "figma:check": "node scripts/figma/generate.mjs --check",
@@ -16,7 +16,9 @@
     "test:e2e": "playwright test",
     "budget": "node scripts/check-size.mjs",
     "lighthouse": "lhci autorun --config=lighthouserc.cjs",
-    "verify": "pnpm figma:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm budget && pnpm test:e2e && pnpm lighthouse"
+    "scripts:build": "node scripts/client/build.mjs",
+    "scripts:check": "node scripts/client/build.mjs --check",
+    "verify": "pnpm scripts:check && pnpm figma:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm budget && pnpm test:e2e && pnpm lighthouse"
   },
   "dependencies": {
     "next":"16.5.1","next-intl":"^4","react":"^19.2","react-dom":"^19.2","zod":"^4"

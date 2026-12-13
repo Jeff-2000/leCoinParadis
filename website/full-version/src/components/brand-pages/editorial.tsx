@@ -75,11 +75,11 @@ export function Intro({label,title,description,signature,children,inverse=false}
 }
 
 export function ActionBand({title,description,signature,children}: {
-  title:string; description:string; signature:string; children:ReactNode;
+  title:string; description:string; signature?:string; children:ReactNode;
 }) {
   return <section className={[s.section,s.inverse,s.actionBand].join(' ')}>
       <div className={[s.container,s.bandCopy].join(' ')}>
-        <Signature word={signature} kind="band"/>
+        {signature && <Signature word={signature} kind="band"/>}
         <h2 className="cp-display-l">{title}</h2>
         <p className="cp-body">{description}</p>
         <div className={s.actions}>{children}</div>

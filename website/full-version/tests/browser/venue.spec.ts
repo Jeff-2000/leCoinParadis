@@ -1,0 +1,25 @@
+import {test,expect} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+test('venue chapters, values and gallery work by keyboard',async({page})=>{
+  await page.goto('/fr/le-lieu');
+  const rail=page.getByRole('navigation',{name:'Chapitres du lieu'});
+  await rail.getByRole('link',{name:'Les valeurs'}).click();
+  await expect(rail.getByRole('link',{name:'Les valeurs'})).toHaveAttribute('aria-current','location');
+  const value=page.locator('#valeurs summary').first();
+  await value.focus();
+  await value.press('Enter');
+  await expect(value.locator('..')).toHaveAttribute('open','');
+  await value.press('Space');
+  await expect(value.locator('..')).not.toHaveAttribute('open','');
+  const image=page.getByRole('link',{name:'Visuel d’ambiance 1'});
+  await image.focus();
+  await image.press('Enter');
+  await expect(page.getByRole('dialog',{name:'Visuel d’ambiance 1'})).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('dialog',{name:'Visuel d’ambiance 2'})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(image).toBeFocused();
+  const a11y=await new AxeBuilder({page}).analyze();
+  expect(a11y.violations.filter(item=>item.impact==='serious'||item.impact==='critical')).toEqual([]);
+});
