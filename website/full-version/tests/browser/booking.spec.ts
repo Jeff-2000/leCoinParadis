@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
 
+test('the public site has no simulation or settlement endpoint', async ({ request }) => {
+  for (const path of ['/api/booking/simulate', '/api/payments/webhook', '/api/payments/settle']) {
+    const response = await request.post(path, { data: { reference: 'CP-DEMO-0812', status: 'settled' } });
+    expect([404, 405]).toContain(response.status());
+  }
+});
+
 test('calendar month chooser keeps keyboard focus and restores it on Escape', async ({page}) => {
   await page.setViewportSize({width:320,height:720});
   await page.goto('/design?section=booking&lang=fr&theme=dark');

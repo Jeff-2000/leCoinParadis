@@ -1,45 +1,55 @@
 import { z } from 'zod';
 import { business } from '../../config/business';
-import type { PaymentEvidence, PaymentProvider, PaymentRequest, ProviderStatus } from './provider';
+import { paymentMethods, type PaymentEvidence, type PaymentProvider, type PaymentRequest } from './provider';
 
 const requestSchema = z.strictObject({
   attemptId: z.string().regex(/^demo-[a-z0-9-]{1,64}$/),
   amountXof: z.number().int().positive(),
   currency: z.literal(business.currency),
+  method: z.enum(paymentMethods),
 });
 
 // The half-up policy is for controlled tests pending B3. Integer arithmetic avoids drift.
-export function fixtureDeposit(totalXof: number): number {
+export function fixtureDeposit(totalXof: number, percent: number = business.depositPercent): number {
   if (!Number.isSafeInteger(totalXof) || totalXof <= 0) throw new RangeError('Invalid XOF total');
-  return Number((BigInt(totalXof) * BigInt(business.depositPercent) + 50n) / 100n);
+  if (!Number.isInteger(percent) || percent < 1 || percent > 100) throw new RangeError('Invalid deposit percentage');
+  return Number((BigInt(totalXof) * BigInt(percent) + 50n) / 100n);
 }
 
-/** One in-memory fixture per test. Never mount simulate() on a public route. */
+export interface FakePaymentStore {
+  initialize(record: PaymentEvidence): Promise<PaymentEvidence>;
+  find(reference: string): Promise<PaymentEvidence | null>;
+}
+
+function memoryStore(): FakePaymentStore {
+  const records = new Map<string, PaymentEvidence>();
+  return {
+    async initialize(record) {
+      if (!records.has(record.transactionId)) records.set(record.transactionId, record);
+      return records.get(record.transactionId)!;
+    },
+    async find(reference) {
+      return records.get(reference) ?? null;
+    },
+  };
+}
+
 export class FakeProvider implements PaymentProvider {
-  readonly #transactions = new Map<string, PaymentEvidence>();
+  constructor(private readonly store: FakePaymentStore = memoryStore()) {}
 
   async create(request: PaymentRequest): Promise<PaymentEvidence> {
     const input = requestSchema.parse(request);
-    const transactionId = 'fake-' + input.attemptId;
-    const existing = this.#transactions.get(transactionId);
-    if (existing && existing.amountXof !== input.amountXof) {
+    const record = await this.store.initialize({ ...input, transactionId: 'fake-' + input.attemptId, status: 'pending' });
+    if (record.amountXof !== input.amountXof || record.method !== input.method || record.currency !== input.currency) {
       throw new Error('Conflicting attempt');
     }
-    const record: PaymentEvidence = existing ?? { ...input, transactionId, status: 'pending' };
-    this.#transactions.set(transactionId, record);
     return { ...record };
   }
 
   async verify(transactionId: string): Promise<PaymentEvidence> {
-    const record = this.#transactions.get(transactionId);
+    const record = await this.store.find(transactionId);
     if (!record) throw new Error('Unknown payment');
     return { ...record };
   }
 
-  simulate(transactionId: string, status: ProviderStatus): void {
-    const previous = this.#transactions.get(transactionId);
-    if (!previous) throw new Error('Unknown payment');
-    if (previous.status === 'settled' && status !== 'settled') return;
-    this.#transactions.set(transactionId, { ...previous, status });
-  }
 }

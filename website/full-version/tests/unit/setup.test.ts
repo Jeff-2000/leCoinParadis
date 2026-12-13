@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest';
 import { business, businessSchema, sample } from '../../src/config/business';
 import { FakeProvider, fixtureDeposit } from '../../src/server/payments/fake';
+import { paymentMethods, type PaymentEvidence } from '../../src/server/payments/provider';
 import { isLocale, locales, translator } from '../../src/i18n/locales';
 import fr from '../../src/i18n/generated/fr.json';
 import en from '../../src/i18n/generated/en.json';
 
-const request = { attemptId: 'demo-1', amountXof: fixtureDeposit(sample.totalXof), currency: 'XOF' } as const;
+const request = { attemptId: 'demo-1', amountXof: fixtureDeposit(sample.totalXof), currency: 'XOF', method: 'card' } as const;
 
 it.each([[35000,10500],[12500,3750],[15,5],[14,4],[16,5]])('rounds %i XOF to %i', (total,due) => {
   expect(fixtureDeposit(total!)).toBe(due);
@@ -26,18 +27,25 @@ it('keeps retries idempotent and rejects conflicting or private inputs', async (
   expect(initial.status).toBe('pending');
   expect(await fake.create(request)).toEqual(initial);
   await expect(fake.create({...request,amountXof:1})).rejects.toThrow();
+  await expect(fake.create({...request,method:'wave'})).rejects.toThrow();
   await expect(fake.create(Object.assign({}, request, {customer:'x'}))).rejects.toThrow();
   await expect(fake.verify('missing')).rejects.toThrow();
   expect(await fake.create({...request,attemptId:'demo-2'})).not.toEqual(initial);
 });
-it.each(['declined','expired','settled'] as const)('simulates %s without confirming a booking', async status => {
+it.each(paymentMethods)('creates pending simulated %s evidence', async method => {
   const fake = new FakeProvider();
+  const pending = await fake.create({...request, method});
+  expect(pending).toEqual({...request,method,transactionId:'fake-demo-1',status:'pending'});
+});
+it.each(['declined','expired','settled'] as const)('reads stored %s evidence without confirming a booking', async status => {
+  let recorded: PaymentEvidence | null = null;
+  const fake = new FakeProvider({
+    async initialize(record) { recorded = record; return record; },
+    async find() { return recorded; },
+  });
   const { transactionId } = await fake.create(request);
-  fake.simulate(transactionId,status);
-  expect((await fake.verify(transactionId)).status).toBe(status);
-  fake.simulate(transactionId,'settled');
-  fake.simulate(transactionId,'pending');
-  expect(await fake.verify(transactionId)).toEqual({...request,transactionId,status:'settled'});
+  recorded = {...request,transactionId,status};
+  expect(await fake.verify(transactionId)).toEqual(recorded);
 });
 it('matches keys, corrected address and required disclosures', () => {
   expect(Object.keys(fr)).toEqual(Object.keys(en));

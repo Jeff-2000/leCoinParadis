@@ -1,6 +1,6 @@
 # Le Coin Paradis · Application
 
-Run in this directory with Node 24 and pnpm 10.34.10. Phase 0 is approved. The design system is in review. The two noindex routes are pipeline fixtures. They are temporary and are not approved Home pages.
+Run in this directory with Node 24 and pnpm 10.34.10. Phase 3B public pages are approved at `530708b`. The server-side booking foundation is a Phase 4 review unit.
 
 ## Local checks
 
@@ -10,12 +10,13 @@ pnpm exec playwright install chromium
 pnpm dev
 ```
 
-For a production check, stop the development server and run `pnpm verify`. This runs drift detection, ESLint, Next route typing and strict TypeScript, Vitest, production build, gzip checks, Playwright with axe and Lighthouse CI. Local servers bind to loopback on ports 3100 and 3101. On machines with a system Chrome, use `PW_CHANNEL=chrome` and set `CHROME_PATH` to the Chrome executable. CI uses Chromium for Playwright and Chrome for Lighthouse. No private Figma credential, customer data, provider account, external reporting service or database is required.
+For a production-build check, stop the development server and run `pnpm verify`. This runs drift detection, Prisma client generation, ESLint, strict TypeScript, Vitest, PostgreSQL integration tests, the production build, gzip checks, Playwright with axe and Lighthouse CI. Local browser servers bind to loopback on ports 3100 and 3101. On machines with a system Chrome, use `PW_CHANNEL=chrome` and set `CHROME_PATH` to the Chrome executable. CI uses Chromium for Playwright and Chrome for Lighthouse.
+
+Run `pnpm db:generate && pnpm test:booking` for the booking tests alone. The test runner starts a disposable local PostgreSQL cluster and needs the local `initdb`, `pg_ctl` and `createdb` binaries. GitHub Actions uses an ephemeral PostgreSQL 18 service. See [the Phase 4 booking-engine handoff](docs/flows/04-booking-engine.md) for setup, the method matrix, and staff reconciliation.
 
 - Open the [Phase 1 component registry](docs/flows/01-design-system.md). After a build, use `CP_DESIGN=1 pnpm start -p 3102` and visit [the local catalogue](http://127.0.0.1:3102/design). Keep the flag out of deployment environments.
 - See [Phase 0 checks](docs/flows/00-setup.md) for evidence and scope.
 - Review CI and the PR before beginning the next phase. The repository root is shared with private business documents. Stage individual application and workflow files only.
-- The generated sheet uses the approved family names. The fixture permits host fallbacks until the design system phase supplies the font files. Avoid measuring final typography against this fixture.
 - The location is Cocody, Riviera Bonoumin, Abidjan. Treat all extracted rates, hours, methods, receipts and availability as display examples. Use only approved settings for future operational paths. Never show an unverified rate without its localized validation label.
 
 ## Read-only Figma refresh
@@ -30,6 +31,6 @@ The source is a reviewed, sanitized subset of the seven approved Figma collectio
 
 ## Boundaries
 
-The Fake provider accepts demo attempts in memory only. It returns provider evidence, never a booking confirmation. Keep it and the fixture calculation on the server. The state machine, atomic inventory, authorization, authenticated callbacks, PostgreSQL, merchant integration and refunds belong to later review units. No real customer record or monetary transaction belongs in these tests.
+The Fake provider supports simulated credit/debit card, Wave and Orange Money. The booking test engine stores synthetic transactions in PostgreSQL and uses them as server-side evidence. Phase 4 exercises ownership, inventory, and the booking state machine in tests. Public booking and payment destinations remain review fixtures. Merchant integration, callback authentication against a future provider, real notifications, and refund execution require later approval.
 
 Treat compressed build estimates and browser transfers separately. The budget check reads emitted script and stylesheet references for both setup routes. Browser tests measure cold entry over 4 Mbps down, 1 Mbps up and 120 ms latency. Lighthouse runs three passes per locale and uses the worst result for each configured limit. Reports are local or CI artifacts. Extend route coverage and media, booking and journey measurements as those resources become available. No release is authorized.
