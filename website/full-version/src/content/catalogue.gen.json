@@ -324,7 +324,7 @@
     "slug": "coupe-curly",
     "fr": "Coupe + curly",
     "en": "Haircut and curl treatment",
-    "family": "men-colour",
+    "family": "curly-wave",
     "duration": null,
     "price": null,
     "variants": [
@@ -382,7 +382,7 @@
     "slug": "coupe-wave",
     "fr": "Coupe + wave",
     "en": "Haircut and wave treatment",
-    "family": "men-colour",
+    "family": "curly-wave",
     "duration": null,
     "price": null,
     "variants": [

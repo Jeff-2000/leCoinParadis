@@ -17,9 +17,9 @@ export async function generateMetadata({params}:Props) {
   const {locale,route}=await context(params);
   return {title:translator(locale)(route==='contact'?'t/015':'t/382')+' · Le Coin Paradis',alternates:shellAlternates(route)};
 }
-export default async function ContactRoute({params}:Props) {
+export default async function ContactRoute({params,searchParams}:Props) {
   const {locale,route}=await context(params);
   return <Shell locale={locale} route={route}>
-    <main className={s.page} id="main-content" data-public-page="contact" tabIndex={-1}><Contact locale={locale} entry={route}/></main>
+    <main className={s.page} id="main-content" data-public-page="contact" tabIndex={-1}><Contact locale={locale} entry={route} search={await searchParams}/></main>
   </Shell>;
 }

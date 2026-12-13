@@ -83,13 +83,16 @@ function CatalogueFilter({id,locale,groups,search,home}:{
   id:string; locale:Locale; groups:string[]; search:Search; home:string;
 }) {
   const l=bilingual(locale);
+  const family=firstValue(search,'family');
   return <form action={home} className={s.form}>
     <label htmlFor={id+'-q'}>{l('Rechercher','Search')}
       <input id={id+'-q'} name="q" type="search" defaultValue={firstValue(search,'q')} maxLength={80}/>
     </label>
     <label>{l('Famille','Family')}
-      <select name="family" defaultValue={firstValue(search,'family')}>
+      <select name="family" defaultValue={family}>
         <option value="">{l('Toutes les familles','All families')}</option>
+        {family.includes(',')&&<option value={family}>{family.split(',').filter(id=>groups.includes(id))
+          .map(id=>familyName(id,locale)).join(' · ')}</option>}
         {groups.map(family=><option value={family} key={family}>{familyName(family,locale)}</option>)}
       </select>
     </label>

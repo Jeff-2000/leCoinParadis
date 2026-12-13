@@ -7,7 +7,7 @@ export const families={
   'Femmes - Soins':'hair-care',
   'Hommes - Coupes et barbe':'barber',
   'Hommes - Coloration':'men-colour',
-  'Hommes - Curly et wave':'men-colour',
+  'Hommes - Curly et wave':'curly-wave',
   'Hommes - Soins du visage':'facial',
   'Beauté - Épilation':'hair-removal',
   'Beauté - Onglerie':'nails',

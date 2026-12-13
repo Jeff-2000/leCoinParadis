@@ -28,7 +28,9 @@ for (const width of widths) for (const locale of locales) for (const colorScheme
         expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
         const links=await main.locator('a[href]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('href')!));
         expect(links.length).toBeGreaterThan(0);
-        for(const href of links.filter(href=>href.startsWith('/'))) expect(shellRouteAt(locale,href),href).toBeTruthy();
+        for(const href of links.filter(href=>href.startsWith('/'+locale+'/')||href==='/'+locale)) {
+          expect(shellRouteAt(locale,new URL(href,'http://127.0.0.1').pathname),href).toBeTruthy();
+        }
         const smallTargets=await main.locator('a, button, summary').evaluateAll(nodes=>nodes.flatMap(node=>{
           const rect=node.getBoundingClientRect();
           return rect.width && rect.height && (rect.width<44 || rect.height<44)?[node.textContent]:[];
@@ -68,9 +70,13 @@ test('no JavaScript or WebGL needed for public booking entry',async ({browser,ba
   for (const locale of locales) for (const [from,to] of paths) {
     await page.goto(shellPath(locale,from));
     const href=shellPath(locale,to);
-    await page.getByRole('main').locator(`a[href="${href}"]`).first().click();
+    if(to==='enquiry') {
+      await expect(page.getByRole('main').locator('form')).toBeVisible();
+      await page.goto(href);
+    } else await page.getByRole('main').locator(`a[href="${href}"]`).first().click();
     await expect(page).toHaveURL(href);
-    await expect(page.getByRole('main')).toContainText(locale==='fr'?'Données fictives':'Sample data');
+    if (to==='book'||to==='table') await expect(page.getByRole('main')).toContainText(locale==='fr'?'Données fictives':'Sample data');
+    else await expect(page.getByRole('main')).not.toContainText(locale==='fr'?'Aperçu de navigation':'Navigation preview');
   }
   await page.close();
 });

@@ -1,6 +1,14 @@
+main:has(> .rail) {
+  --venue-header-inset: var(--cp-space-12);
+  /* The accepted shell adds outer padding, bar padding and two hairlines to its 48 px controls. */
+  --venue-chrome-end: calc(var(--cp-space-48) + 2 * (var(--venue-header-inset) + var(--cp-space-8) + var(--cp-stroke-hairline)));
+}
+main:has(> .rail) > [id] {
+  scroll-margin-block-start: calc(var(--venue-chrome-end) + var(--target) + var(--cp-space-16));
+}
 .rail {
   position: sticky;
-  inset-block-start: var(--cp-layout-header-height);
+  inset-block-start: var(--venue-chrome-end);
   z-index: 4;
   background: var(--cp-bg-raised);
   border-block-end: 1px solid var(--cp-border-subtle);
@@ -19,7 +27,8 @@
 .chapters, .values, .gallery { display: grid; gap: var(--cp-layout-gutter); }
 .pinned { align-self: start; }
 .storyWord, .visionWord { padding-block-end: var(--cp-space-12); color: var(--cp-fg-accent); }
-.storyWord span { display: inline-block; }
+.storyWord span, .visionWord span { display: inline-block; }
+.visionWord span { letter-spacing: -.02em; }
 .chapter {
   min-block-size: var(--cp-space-128);
   padding: var(--cp-space-24) 0;
@@ -68,13 +77,15 @@
 .confirm { justify-self: start; padding: var(--cp-space-8) var(--cp-space-12); background: var(--cp-bg-sunken); border-radius: var(--cp-radius-pill); }
 .gallery a { display: block; }
 .gallery a:hover { color: var(--cp-fg-accent); }
+@media (width >= 560px) {
+  main:has(> .rail) { --venue-header-inset: var(--cp-space-16); }
+}
 @media (width >= 600px) {
   .values, .gallery { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (width >= 1024px) {
-  .rail { inset-block-start: calc(var(--cp-layout-header-height) + var(--cp-space-16)); }
   .chapters { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .pinned { position: sticky; inset-block-start: calc(var(--cp-layout-header-height) + var(--cp-space-80)); }
+  .pinned { position: sticky; inset-block-start: calc(var(--venue-chrome-end) + var(--cp-space-64)); }
   .chapter { min-block-size: 42vh; padding-inline: var(--cp-space-24); }
   .values { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .gallery { grid-template-columns: 1.3fr 1fr; }
@@ -92,13 +103,14 @@
     }
   }
   @supports (animation-timeline: view()) {
-    .storyWord span { animation: letter-in var(--cp-duration-base) var(--cp-ease-out) both; animation-timeline: scroll(); animation-range: 17% 34%; }
-    .storyWord span:nth-child(2n) { animation-range: 21% 37%; }
-    .storyWord span:nth-child(3n) { animation-range: 26% 42%; }
-    .visionWord { animation: tighten var(--cp-duration-base) var(--cp-ease-out) both; animation-timeline: view(); animation-range: entry 5% cover 32%; }
+    .chapters { view-timeline: --chapters block; }
+    .storyWord span { animation: letter-in var(--cp-duration-base) var(--cp-ease-out) both; animation-timeline: --chapters; animation-range: cover 10% cover 32%; }
+    .storyWord span:nth-child(2n) { animation-range: cover 26% cover 48%; }
+    .storyWord span:nth-child(3n) { animation-range: cover 42% cover 63%; }
+    .visionWord span { animation: tighten var(--cp-duration-base) var(--cp-ease-out) both; animation-timeline: view(); animation-range: entry 5% cover 32%; }
     .portrait img { animation: travel var(--cp-duration-base) linear both; animation-timeline: view(); }
   }
 }
 @keyframes letter-in { from { opacity: 0; transform: translateY(var(--cp-space-12)); } }
-@keyframes tighten { from { letter-spacing: .08em; } to { letter-spacing: -.02em; } }
+@keyframes tighten { from { transform: translateX(calc(var(--letter-index) * .10em)); } }
 @keyframes travel { from { transform: scale(1.08) translateY(-3%); } to { transform: scale(1.08) translateY(3%); } }

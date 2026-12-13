@@ -5,12 +5,22 @@ import {business} from '@/config/business';
 import {venueShell} from '@/config/venue-shell';
 import {translator,type Locale} from '@/i18n/locales';
 import {shellPath} from '@/i18n/shell-routes';
+import {catalogue,firstValue,type Search} from '@/content/catalogue';
+import {validDay} from '@/components/booking/calendar-dates';
 import {ReviewSection} from './ReviewSection';
 import s from '@/components/brand-pages/brand.module.css';
 
-export function Contact({locale,entry='contact'}: {locale:Locale;entry?:'contact'|'enquiry'|'quote'}) {
+export function Contact({locale,entry='contact',search={}}: {locale:Locale;entry?:'contact'|'enquiry'|'quote';search?:Search}) {
   const t=translator(locale);
   const l=bilingual(locale);
+  const slug=firstValue(search,'treatment');
+  const treatment=slug&&[...catalogue('treatment'),...catalogue('spa')].find(item=>item.slug===slug);
+  const arrival=firstValue(search,'arrival'),departure=firstValue(search,'departure');
+  const dateInfo=validDay(arrival)&&validDay(departure)&&departure>arrival?arrival+' → '+departure:null;
+  const lesson=firstValue(search,'lesson'),format=firstValue(search,'format');
+  const lessonTitle=lesson==='piano'?'Piano':lesson==='singing'?l('Chant','Singing'):null;
+  const lessonInfo=lessonTitle&&(format==='single'||format==='package')?lessonTitle+' · '+(format==='single'?
+    l('Séance individuelle','Single lesson'):l('Forfait','Package')):null;
   return <>
     <Hero label={t('t/015')} title={t('t/350')} signature={l('Accès','Visit')}
       description={business.location}
@@ -34,6 +44,9 @@ export function Contact({locale,entry='contact'}: {locale:Locale;entry?:'contact
       </div>
       <div>
         <p className="cp-small">{l('Formulaire de démonstration. Utilisez des coordonnées fictives.','Preview form. Use fictional contact details.')}</p>
+        {(treatment||dateInfo||lessonInfo)&&<p className="cp-label">
+          {treatment?treatment[locale]:dateInfo??lessonInfo}
+        </p>}
         <ReviewSection kind="contact" locale={locale} permalink={shellPath(locale,entry)}/>
       </div>
     </section>

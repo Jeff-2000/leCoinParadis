@@ -48,7 +48,7 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
 export function generateStaticParams({params}: {params:{locale:string}}) {
   const {locale}=params;
   if(!isLocale(locale)) return [];
-  return shellKeys.filter(key=>key!=='home'&&key!=='contact'&&key!=='enquiry'&&key!=='upcoming'&&key!=='studio'&&key!=='vehicles').map(key=>({destination:shellRoutes[key][locale].split('/')}));
+  return shellKeys.filter(key=>key!=='home'&&key!=='contact'&&key!=='enquiry'&&key!=='upcoming'&&key!=='studio'&&key!=='vehicles'&&key!=='quote').map(key=>({destination:shellRoutes[key][locale].split('/')}));
 }
 
 export default async function Destination({params,searchParams}: Props) {

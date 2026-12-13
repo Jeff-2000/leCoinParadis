@@ -1,4 +1,4 @@
-import {catalogue,familyName} from '@/content/catalogue';
+import {catalogue} from '@/content/catalogue';
 import {Signature} from './Signature';
 import {ActionLink,Link} from '@/components/controls/actions';
 import {Icon,type IconName} from '@/components/Icon';
@@ -117,14 +117,33 @@ function CatalogueCard({icon,title,body,href,action}: {icon:IconName; title:stri
 function BeautySelection({locale}: {locale:Locale}) {
   const l=bilingual(locale);
   const href=shellPath(locale,'treatment');
-  const groups=[...new Set(catalogue('treatment').map(item=>item.family))];
+  const groups=[
+    [l('Coupes et coiffage','Cuts and styling'),['styling','barber']],
+    [l('Coloration','Colour'),['colour','men-colour']],
+    [l('Soins et défrisage','Hair treatments and relaxers'),['hair-care','texture']],
+    [l('Extensions','Extensions'),['extensions']],
+    [l('Curly et wave','Curls and waves'),['curly-wave']],
+    [l('Onglerie','Nails'),['nails']],
+    [l('Maquillage','Makeup'),['makeup']],
+    [l('Épilation','Hair removal'),['hair-removal']],
+    [l('Soins du visage','Facials'),['facial']],
+    [l('Massages','Massage'),['massage']],
+    ['Jacuzzi',['jacuzzi']],
+  ] as const;
+  const items=[...catalogue('treatment'),...catalogue('spa')];
   return <section id="familles" className={[s.container,s.section].join(' ')} aria-labelledby="beauty-families">
-    <h2 id="beauty-families" className="cp-display-l">{l('Les familles de prestations','Treatment families')}</h2>
-    <ol className={s.beautyFamilies}>{groups.map((family,i)=><li key={family} data-reveal>
-      <Link href={href+'?family='+family+'#'+family}>
-        <span aria-hidden="true">{String(i+1).padStart(2,'0')}</span>{familyName(family,locale)}
-      </Link>
-    </li>)}</ol>
+    <h2 id="beauty-families" className="cp-display-l">{l('11 familles de prestations','11 treatment families')}</h2>
+    <ol className={s.beautyFamilies}>{groups.map(([name,keys],i)=>{
+      const ids:readonly string[]=keys;
+      const count=items.filter(item=>ids.includes(item.family)).reduce((total,item)=>total+Math.max(1,item.variants.length),0);
+      const kind=i>=9?'spa':'treatment';
+      return <li key={name} data-reveal>
+        <Link href={shellPath(locale,kind)+'?family='+ids.join(',')+'#'+ids[0]}>
+          <span aria-hidden="true">{String(i+1).padStart(2,'0')}</span>
+          <span>{name}<span className="cp-small"> · {count} {l('prestations','treatments')}</span></span>
+        </Link>
+      </li>;
+    })}</ol>
     <Link href={href}>{l('Voir toutes les prestations','View all treatments')}</Link>
   </section>;
 }

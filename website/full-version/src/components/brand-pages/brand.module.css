@@ -41,6 +41,7 @@
   justify-items: start;
   gap: var(--cp-space-16);
 }
+.heroCopy { grid-template-columns: minmax(0, 1fr); }
 .heroCopy h1, .introCopy h1, .sectionTitle h2 { text-wrap: balance; }
 .heroCopy > p:last-of-type, .introCopy > p:last-of-type, .bandCopy > p { max-inline-size: 52ch; }
 .heroCopy > p:first-child, .introCopy > p:first-child, .sectionTitle > p:first-child { color: var(--cp-fg-accent); }

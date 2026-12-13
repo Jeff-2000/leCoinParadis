@@ -1,3 +1,4 @@
+import type {CSSProperties} from 'react';
 import {Link} from '@/components/controls/actions';
 import {Icon} from '@/components/Icon';
 import {business} from '@/config/business';
@@ -79,7 +80,8 @@ export function Venue({locale}: {locale:Locale}) {
     </section>
     <section id="vision" className={s.container+' '+s.section}>
       <div className={s.vision}>
-        <p aria-hidden="true" className={v.visionWord+' cp-display-xl'}>Vision</p>
+        <p aria-hidden="true" className={v.visionWord+' cp-display-xl'}>{[...'Vision'].map((letter,i)=>
+          <span key={i} style={{'--letter-index':i} as CSSProperties}>{letter}</span>)}</p>
         <SectionTitle label={l('Notre vision','Our vision')} title={l('Faire d’un rendez-vous une parenthèse','Turn an appointment into time for yourself')}>
           {l('Un lieu où l’on vient prendre soin de soi, se ressourcer et s’inspirer.','A place to take care of yourself, recharge and find inspiration.')}
         </SectionTitle>
@@ -128,14 +130,14 @@ export function Venue({locale}: {locale:Locale}) {
   </>;
 }
 
-const gallery=[art.dining,art.salon,art.wellness,art.music];
+const gallery=[images.hero,images.restaurant,art.salon,art.wellness];
 function VenueGallery({locale}:{locale:Locale}) {
   const l=bilingual(locale);
   const title=(i:number)=>l('Visuel d’ambiance ','Concept image ')+(i+1);
   return <section id="galerie" className={s.container+' '+s.section}>
     <SectionTitle label={l('Galerie','Gallery')} title={l('Le lieu en images','A visual introduction')}/>
     <div className={v.gallery}>{gallery.map((image,i)=><div key={image.name} data-reveal>
-      <a href={'/editorial/'+image.name+'.webp'} data-shell-dialog={'venue-image-'+i} aria-label={title(i)}><Visual image={image}/></a>
+      <a href={'/editorial/'+image.name+'.webp'} data-shell-dialog={'venue-image-'+i} aria-label={title(i)+' · Visuel généré / Generated visual'}><Visual image={image}/></a>
       <dialog className={s.lightbox} id={'venue-image-'+i} aria-label={title(i)} data-venue-image>
         <div className={s.lightboxBar}><h3 className="cp-heading-3">{title(i)}</h3>
           <button className="cp-label" type="button" data-dialog-close>{l('Fermer','Close')}</button>

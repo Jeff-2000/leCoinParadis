@@ -23,3 +23,20 @@ test('venue chapters, values and gallery work by keyboard',async({page})=>{
   const a11y=await new AxeBuilder({page}).analyze();
   expect(a11y.violations.filter(item=>item.impact==='serious'||item.impact==='critical')).toEqual([]);
 });
+
+test('the chapter rail and anchor headings clear the sticky shell',async({page})=>{
+  for(const width of [320,390,768,1440]) {
+    await page.setViewportSize({width,height:780});
+    await page.goto('/fr/le-lieu');
+    const rail=page.getByRole('navigation',{name:'Chapitres du lieu'});
+    await rail.getByRole('link',{name:'Les valeurs'}).click();
+    await expect(rail.getByRole('link',{name:'Les valeurs'})).toHaveAttribute('aria-current','location');
+    const box={
+      header:await page.locator('[data-shell-header]').boundingBox(),
+      rail:await rail.boundingBox(),
+      heading:await page.locator('#valeurs h2').boundingBox(),
+    };
+    expect(box.rail!.y).toBeGreaterThanOrEqual(box.header!.y+box.header!.height);
+    expect(box.heading!.y).toBeGreaterThanOrEqual(box.rail!.y+box.rail!.height);
+  }
+});

@@ -13,7 +13,8 @@ export const families={
   texture:{fr:'Défrisage et texture femme',en:'Women’s relaxers and texture'},
   'hair-care':{fr:'Soins capillaires',en:'Hair treatments'},
   barber:{fr:'Coupes et barbe',en:'Haircuts and beard grooming'},
-  'men-colour':{fr:'Coloration et texture homme',en:'Men’s colour and texture'},
+  'men-colour':{fr:'Coloration homme',en:'Men’s colour'},
+  'curly-wave':{fr:'Curly et wave',en:'Curls and waves'},
   facial:{fr:'Soins du visage homme',en:'Men’s facials'},
   'hair-removal':{fr:'Épilation',en:'Hair removal'},
   nails:{fr:'Onglerie',en:'Nails'},
@@ -65,12 +66,12 @@ export function filterParams(search:Search) {
 
 export function filterCatalogue(kind:CatalogueKind,locale:Locale,search:Search) {
   const q=fold(firstValue(search,'q').trim().slice(0,80));
-  const family=firstValue(search,'family');
+  const selectedFamilies=firstValue(search,'family').slice(0,80).split(',').filter(Boolean);
   const max=Number(firstValue(search,'max'));
   const minutes=Number(firstValue(search,'minutes'));
   const sort=firstValue(search,'sort');
   const result=catalogue(kind).filter(item=>{
-    if(family&&item.family!==family)return false;
+    if(selectedFamilies.length&&!selectedFamilies.includes(item.family))return false;
     if(q&&!fold(item.fr+' '+item.en+' '+familyName(item.family,locale)).includes(q))return false;
     const price=rateFrom(item);
     if(max>0&&(price===null||price>max))return false;

@@ -42,3 +42,17 @@ test('each upcoming alert validates consent and simulates duplicates',async({pag
   await vehicles.getByRole('button',{name:'Keep me informed'}).click();
   await expect(vehicles.getByText('Preview · Your alert request was validated.')).toBeVisible();
 });
+
+test('contact shows the sending state while the review action is pending',async({page})=>{
+  await page.goto('/en/contact');
+  await page.getByLabel('Full name').fill('Awa Example');
+  await page.getByLabel('Email address').fill('awa@example.invalid');
+  await page.getByLabel('Your message').fill('A fictional enquiry for the preview.');
+  await page.route('**/en/contact',async route=>{
+    if(route.request().method()==='POST')await new Promise(resolve=>setTimeout(resolve,400));
+    await route.continue();
+  });
+  await page.getByRole('button',{name:'Submit enquiry'}).click();
+  await expect(page.getByRole('button',{name:'Validating…'})).toBeDisabled();
+  await expect(page.getByText('Preview · Your enquiry was validated.')).toBeVisible();
+});
