@@ -13,7 +13,7 @@ export async function visit(kind:ServiceKind='restaurant') {
   if(!token || !/^[a-f0-9]{64}$/.test(token)) return null;
   const guest=await restaurantDb().bookingGuest.findUnique({
     where:{tokenHash:createHash('sha256').update(token).digest('hex')},
-    select:{id:true,holds:{where:{variant:{service:{kind}}},orderBy:{requestedAt:'desc'},take:1,select:{id:true}}}
+    select:{id:true,holds:{where:{variant:{service:{kind}},creditUse:{is:null}},orderBy:{requestedAt:'desc'},take:1,select:{id:true}}}
   });
   if(!guest) return null;
   const holdId=guest.holds[0]?.id;

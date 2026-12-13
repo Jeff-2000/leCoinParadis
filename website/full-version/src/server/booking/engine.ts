@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { FakeProvider, fixtureDeposit } from '../payments/fake';
 import { paymentMethods, type PaymentEvidence, type PaymentProvider } from '../payments/provider';
 import { persistedFakeStore } from '../payments/prisma-store';
-import { expireHolds, hasCapacity, lockResource, selectSlot } from './inventory';
+import { expireHolds, hasCapacity, lockResource, lockResources, selectSlot } from './inventory';
 import { BookingError, bookingPolicySchema, fixtureBookingPolicy, parseInput, type BookingPolicy } from './policy';
 
 const tokenInput = z.string().regex(/^[a-f0-9]{64}$/);
@@ -25,8 +25,65 @@ type LockedHold = {
   tx: Prisma.TransactionClient;
   hold: BookingHold;
   resource: BookingResource;
+  resources: BookingResource[];
   now: Date;
 };
+
+const claimInput = z.strictObject({
+  windowId: idInput,
+  startsAt: z.date(),
+  occupiedUntil: z.date(),
+  units: z.number().int().positive().max(1000),
+  priceXof: z.number().int().min(0).max(2_147_483_647),
+});
+// Server-computed only. Domain modules derive every value from fixtures or a quote snapshot.
+const claimsInput = z.strictObject({
+  variantId: idInput,
+  requestKey,
+  claims: z.array(claimInput).min(1).max(60),
+  totalXof: z.number().int().positive().max(2_147_483_647),
+  details: z.json(),
+  quoteRevisionId: idInput.optional(),
+});
+export type ClaimsRequest = z.input<typeof claimsInput>;
+const sameClaims = (a: { windowId: string; startsAt: Date; occupiedUntil: Date; units: number }[],
+  b: { windowId: string; startsAt: Date; occupiedUntil: Date; units: number }[]) => {
+  const key = (c: typeof a[number]) => [c.windowId, +c.startsAt, +c.occupiedUntil, c.units].join('/');
+  return a.length === b.length && a.map(key).sort().join() === b.map(key).sort().join();
+};
+
+// Every interval of a hold must still fit. Resources are already locked by the caller.
+export async function holdFits(tx: Prisma.TransactionClient, hold: BookingHold, now: Date, resources: BookingResource[]) {
+  if (!hold.multi) {
+    const window = await tx.availabilityWindow.findUniqueOrThrow({ where: { id: hold.windowId } });
+    const resource = resources.find(item => item.id === window.resourceId) ?? await lockResource(tx, window.resourceId);
+    return hasCapacity(tx, resource, hold, now, hold.id);
+  }
+  const claims = await tx.bookingClaim.findMany({ where: { holdId: hold.id }, include: { window: true } });
+  for (const claim of claims) {
+    const resource = resources.find(item => item.id === claim.window.resourceId);
+    if (!resource) throw new Error('Claim resource was not locked.');
+    if (!await hasCapacity(tx, resource, claim, now, hold.id)) return false;
+  }
+  return true;
+}
+
+// Called inside the confirming transaction. Package credits exist only after verified settlement.
+async function afterConfirmed(tx: Prisma.TransactionClient, hold: BookingHold, now: Date) {
+  const variant = await tx.bookingVariant.findUniqueOrThrow({ where: { id: hold.variantId } });
+  if (variant.priceBasis !== 'package' || !variant.sessions || !variant.validityDays) return;
+  const details = (hold.details ?? {}) as { discipline?: string };
+  const entitlement = await tx.lessonEntitlement.create({ data: {
+    sourceHoldId: hold.id, guestId: hold.guestId, accountId: hold.accountId,
+    discipline: details.discipline ?? 'piano', credits: variant.sessions,
+    validUntil: new Date(+now + variant.validityDays * 86_400_000), createdAt: now,
+  } });
+  const claims = await tx.bookingClaim.findMany({ where: { holdId: hold.id }, orderBy: { startsAt: 'asc' } });
+  await tx.creditUse.createMany({ data: claims.map((claim, i) => ({
+    entitlementId: entitlement.id, claimId: claim.id, requestKey: 'purchase-' + i,
+    reference: 'CP-COURS-' + randomUUID().slice(0, 8).toUpperCase(), createdAt: now,
+  })) });
+}
 
 async function guestFor(tx: Prisma.TransactionClient, token: string) {
   if (!tokenInput.safeParse(token).success) throw new BookingError('not_found');
@@ -65,6 +122,14 @@ export class BookingEngine {
       tx => new FakeProvider(persistedFakeStore(tx)),
   ) {
     this.policy = bookingPolicySchema.parse(policy);
+  }
+
+  get clockNow() {
+    return this.clock();
+  }
+
+  async guestId(tx: Prisma.TransactionClient, token: string) {
+    return guestFor(tx, token);
   }
 
   async createGuest() {
@@ -141,6 +206,85 @@ export class BookingEngine {
     }, { isolationLevel: 'ReadCommitted' });
   }
 
+  // One transaction claims every interval or none. A failed claim rolls back all rows.
+  async holdClaims(token: string, input: ClaimsRequest, edit?: { currentHoldId?: string }) {
+    return this.db.$transaction(tx => this.claimWithin(tx, token, input, edit), { isolationLevel: 'ReadCommitted' });
+  }
+
+  // Exposed for callers that must hold another lock first, such as a quote row.
+  async claimWithin(tx: Prisma.TransactionClient, token: string, input: ClaimsRequest, edit?: { currentHoldId?: string }) {
+    const request = parseInput(claimsInput, input);
+    {
+      const guestId = await guestFor(tx, token);
+      await tx.$queryRaw`SELECT "id" FROM "BookingGuest" WHERE "id" = ${guestId}::uuid FOR UPDATE`;
+      const windows = await tx.availabilityWindow.findMany({ where: { id: { in: request.claims.map(c => c.windowId) } } });
+      if (new Set(request.claims.map(c => c.windowId)).size !== windows.length) throw new BookingError('not_found');
+      const variant = await tx.bookingVariant.findUnique({
+        where: { id: request.variantId }, include: { service: { select: { kind: true } } },
+      });
+      if (!variant) throw new BookingError('not_found');
+      const current = edit?.currentHoldId ? parseInput(idInput, edit.currentHoldId) : undefined;
+      const currentRow = current ? await tx.bookingHold.findFirst({
+        where: { id: current, guestId }, include: { claims: { include: { window: true } }, window: true },
+      }) : null;
+      if (current && !currentRow) throw new BookingError('hold_inactive');
+      const resources = await lockResources(tx, [
+        ...windows.map(w => w.resourceId),
+        ...(currentRow ? [currentRow.window.resourceId, ...currentRow.claims.map(c => c.window.resourceId)] : []),
+      ]);
+      const now = this.clock();
+      for (const resource of resources) await expireHolds(tx, resource.id, now);
+
+      const previous = await tx.bookingHold.findUnique({
+        where: { guestId_requestKey: { guestId, requestKey: request.requestKey } }, include: { claims: true },
+      });
+      if (previous) {
+        if (previous.variantId !== request.variantId || !sameClaims(previous.claims, request.claims)) {
+          throw new BookingError('conflicting_request');
+        }
+        return previous;
+      }
+      for (const claim of request.claims) {
+        const window = windows.find(w => w.id === claim.windowId)!;
+        const resource = resources.find(r => r.id === window.resourceId)!;
+        if (claim.startsAt <= now || claim.startsAt < window.startsAt || claim.occupiedUntil > window.endsAt ||
+            claim.occupiedUntil <= claim.startsAt || claim.units > resource.capacity ||
+            (variant.priceBasis !== 'quoted' && variant.resourceKind !== resource.kind)) {
+          throw new BookingError('unavailable');
+        }
+      }
+      if (currentRow) {
+        const active = await tx.bookingHold.findUniqueOrThrow({ where: { id: currentRow.id } });
+        if (active.state !== 'held' && active.state !== 'retryable') throw new BookingError('hold_inactive');
+        if (await tx.paymentAttempt.findFirst({ where: {
+          holdId: active.id, OR: [{ state: { in: ['pending', 'settled'] } }, { events: { some: { kind: 'evidence_mismatch' } } }],
+        } })) throw new BookingError('payment_unresolved');
+        await tx.bookingHold.update({ where: { id: active.id }, data: { state: 'released' } });
+      }
+      const depositXof = fixtureDeposit(request.totalXof, this.policy.depositPercent);
+      const ordered = [...request.claims].sort((a, b) => +a.startsAt - +b.startsAt);
+      const first = ordered[0]!;
+      const end = new Date(Math.max(...ordered.map(c => +c.occupiedUntil)));
+      const hold = await tx.bookingHold.create({ data: {
+        guestId, windowId: first.windowId, variantId: variant.id, requestKey: request.requestKey,
+        requestedAt: now, expiresAt: new Date(Math.min(+first.startsAt, +now + this.policy.holdMinutes * 60_000)),
+        startsAt: first.startsAt, serviceEndsAt: end, occupiedUntil: end, units: first.units,
+        totalXof: request.totalXof, depositXof, balanceXof: request.totalXof - depositXof,
+        currency: this.policy.currency, depositPercent: this.policy.depositPercent, rounding: this.policy.rounding,
+        holdMinutes: this.policy.holdMinutes, policyVersion: this.policy.version, multi: true,
+        details: request.details as Prisma.InputJsonValue, quoteRevisionId: request.quoteRevisionId,
+        contactHash: currentRow?.contactHash, accountId: currentRow?.accountId,
+      } });
+      await tx.bookingClaim.createMany({ data: ordered.map(claim => ({ ...claim, holdId: hold.id })) });
+      // Rows are visible to this transaction, so the peak includes this request's own claims.
+      for (const claim of ordered) {
+        const resource = resources.find(r => r.id === windows.find(w => w.id === claim.windowId)!.resourceId)!;
+        if (!await hasCapacity(tx, resource, { ...claim, units: 0 }, now)) throw new BookingError('unavailable');
+      }
+      return hold;
+    }
+  }
+
   async read(token: string, holdId: string) {
     return this.withHold(token, holdId, async ({ tx, hold }) => {
       const booking = await tx.booking.findUnique({ where: { holdId: hold.id } });
@@ -159,7 +303,8 @@ export class BookingEngine {
 
   async startPayment(token: string, holdId: string, input: unknown) {
     const request = parseInput(paymentInput, input);
-    return this.withHold(token, holdId, async ({ tx, hold, resource, now }) => {
+    return this.withHold(token, holdId, async context => {
+      const { tx, hold, resource, now } = context;
       const previous = await tx.paymentAttempt.findUnique({
         where: { holdId_requestKey: { holdId: hold.id, requestKey: request.requestKey } },
       });
@@ -188,7 +333,7 @@ export class BookingEngine {
       if (unresolved) {
         throw new BookingError('payment_unresolved');
       }
-      if (!await hasCapacity(tx, resource, hold, now, hold.id)) throw new BookingError('unavailable');
+      if (!await holdFits(tx, hold, now, context.resources)) throw new BookingError('unavailable');
       if (hold.state === 'retryable') {
         await tx.bookingHold.update({ where: { id: hold.id }, data: { state: 'held' } });
       }
@@ -235,7 +380,7 @@ export class BookingEngine {
       const conflict = await tx.paymentEvent.findUnique({ where: { attemptId_kind: { attemptId, kind: 'evidence_mismatch' } } });
       if (evidence.status === 'settled') {
         const verifiedAt = this.clock();
-        await expireHolds(tx, context.resource.id, verifiedAt);
+        for (const locked of context.resources) await expireHolds(tx, locked.id, verifiedAt);
         const current = await tx.bookingHold.findUniqueOrThrow({ where: { id: hold.id } });
         return this.settle({ ...context, hold: current, now: verifiedAt }, attempt, evidence, Boolean(conflict));
       }
@@ -248,13 +393,13 @@ export class BookingEngine {
     });
   }
 
-  private async settle({ tx, hold, resource, now }: LockedHold, attempt: PaymentAttempt, evidence: PaymentEvidence, conflict: boolean) {
+  private async settle({ tx, hold, resources, now }: LockedHold, attempt: PaymentAttempt, evidence: PaymentEvidence, conflict: boolean) {
     const existing = await tx.booking.findUnique({ where: { holdId: hold.id } });
     let outcome: PaymentEventKind;
     if (existing) outcome = 'duplicate_settlement';
     else if (conflict) outcome = 'evidence_mismatch';
     else if (attempt.state !== 'pending' || hold.state !== 'held') outcome = 'late_settlement';
-    else if (!await hasCapacity(tx, resource, hold, now, hold.id)) {
+    else if (!await holdFits(tx, hold, now, resources)) {
       await tx.bookingHold.update({ where: { id: hold.id }, data: { state: 'released' } });
       outcome = 'capacity_conflict';
     } else {
@@ -263,6 +408,7 @@ export class BookingEngine {
         reference: 'CP-DEMO-' + randomUUID().toUpperCase(), confirmedAt: now,
       } });
       await tx.bookingHold.update({ where: { id: hold.id }, data: { state: 'confirmed' } });
+      await afterConfirmed(tx, hold, now);
       outcome = 'confirmed';
     }
     await recordEvent(tx, attempt.id, outcome, now, evidence);
@@ -274,14 +420,18 @@ export class BookingEngine {
       if (!idInput.safeParse(id).success) throw new BookingError('not_found');
       const guestId = await guestFor(tx, token);
       const claim = await tx.bookingHold.findFirst({
-        where: { id, guestId }, select: { window: { select: { resourceId: true } } },
+        where: { id, guestId }, select: {
+          window: { select: { resourceId: true } },
+          claims: { select: { window: { select: { resourceId: true } } } },
+        },
       });
       if (!claim) throw new BookingError('not_found');
-      const resource = await lockResource(tx, claim.window.resourceId);
+      const resources = await lockResources(tx, [claim.window.resourceId, ...claim.claims.map(item => item.window.resourceId)]);
+      const resource = resources.find(item => item.id === claim.window.resourceId)!;
       const now = this.clock();
-      await expireHolds(tx, resource.id, now);
+      for (const locked of resources) await expireHolds(tx, locked.id, now);
       const hold = await tx.bookingHold.findUniqueOrThrow({ where: { id } });
-      return operation({ tx, hold, resource, now });
+      return operation({ tx, hold, resource, resources, now });
     }, { isolationLevel: 'ReadCommitted' });
   }
 }

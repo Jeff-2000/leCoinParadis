@@ -21,7 +21,8 @@ export const fixtureBookingPolicy = {
 export type BookingPolicy = Readonly<z.infer<typeof bookingPolicySchema>>;
 
 export type BookingErrorCode = 'invalid_request' | 'not_found' | 'unavailable' | 'payment_unresolved' |
-  'hold_inactive' | 'conflicting_request' | 'invalid_payment';
+  'hold_inactive' | 'conflicting_request' | 'invalid_payment' | 'price_changed' | 'occupancy' |
+  'no_credit' | 'credit_expired' | 'quote_superseded' | 'quote_expired' | 'quote_closed';
 
 export class BookingError extends Error {
   constructor(readonly code: BookingErrorCode) {

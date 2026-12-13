@@ -8,6 +8,8 @@ case "$mode" in
   *) echo 'Expected integration, browser or review.' >&2; exit 1 ;;
 esac
 
+# PostgreSQL refuses to start under an unset macOS locale. C is enough for fixtures.
+export LC_ALL="${LC_ALL:-C}"
 if [[ -z "${CP_BOOKING_TEST_DATABASE_URL:-}" ]]; then
   if command -v pg_config >/dev/null; then PATH="$(pg_config --bindir):$PATH"; fi
   for command in initdb pg_ctl createdb; do
@@ -47,6 +49,12 @@ export CP_RESTAURANT_REVIEW=1
 # The review command binds to loopback. Tests opt in on their isolated server.
 if [[ "$mode" != review ]]; then
   export CP_WELLNESS_REVIEW=1
+  export CP_EXPANDED_REVIEW=1
+fi
+# Keys email hashes and access tokens for this run only. Never commit or reuse it.
+if [[ "${CP_EXPANDED_REVIEW:-}" == 1 && -z "${CP_ACCESS_KEY:-}" ]]; then
+  CP_ACCESS_KEY=$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')
+  export CP_ACCESS_KEY
 fi
 # CI shares one transient PostgreSQL service. Each suite gets its own fresh
 # schema so integration and browser tests never share reservations.
@@ -63,6 +71,9 @@ fi
 pnpm exec prisma migrate deploy
 pnpm exec node --experimental-strip-types prisma/restaurant.ts
 pnpm exec node --experimental-strip-types prisma/beauty.ts
+if [[ "${CP_EXPANDED_REVIEW:-}" == 1 ]]; then
+  pnpm exec node --experimental-strip-types prisma/expanded.ts
+fi
 if [[ "$mode" == browser ]]; then
   pnpm exec playwright test "$@"
   exit

@@ -40,8 +40,13 @@ export async function restaurantAvailability(token?: string, currentHoldId?: str
       select: {
         id: true, startsAt: true, resource: { select: { capacity: true } },
         holds: {
-          where: { OR: [{ state: 'confirmed' }, { state: 'held', expiresAt: { gt: now } }] },
+          where: { multi: false, OR: [{ state: 'confirmed' }, { state: 'held', expiresAt: { gt: now } }] },
           select: { units: true, id: true, state: true },
+        },
+        // A multi hold, such as an accepted group quote, occupies covers through its claims.
+        claims: {
+          where: { hold: { OR: [{ state: 'confirmed' }, { state: 'held', expiresAt: { gt: now } }] } },
+          select: { units: true, holdId: true },
         },
       },
     }),
@@ -51,7 +56,8 @@ export async function restaurantAvailability(token?: string, currentHoldId?: str
   const slots = windows.map(window => {
     const formatted = clock.format(window.startsAt);
     const occupied = window.holds.reduce((total, hold) =>
-      total + (hold.state === 'held' && hold.id === current?.id ? 0 : hold.units), 0);
+      total + (hold.state === 'held' && hold.id === current?.id ? 0 : hold.units), 0) +
+      window.claims.reduce((total, claim) => total + (claim.holdId === current?.id ? 0 : claim.units), 0);
     return { id: window.id, date: formatted.slice(0, 10), time: formatted.slice(-5),
       remaining: Math.max(0, window.resource.capacity - occupied) };
   });
