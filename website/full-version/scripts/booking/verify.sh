@@ -58,6 +58,7 @@ NODE
 fi
 pnpm exec prisma migrate deploy
 pnpm exec node --experimental-strip-types prisma/restaurant.ts
+pnpm exec node --experimental-strip-types prisma/beauty.ts
 if [[ "$mode" == browser ]]; then
   pnpm exec playwright test "$@"
   exit

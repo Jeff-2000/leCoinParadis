@@ -1,16 +1,19 @@
 import {cookies} from 'next/headers';
+import type {ServiceKind} from '@/i18n/restaurant-routes';
 import {createHash} from 'node:crypto';
 import {BookingError} from './policy';
 import {restaurantDb,restaurantEngine,restaurantEnabled} from './restaurant';
 
 export const sessionKey='cp-visit';
-export async function visit() {
+export const contactKey = (kind:ServiceKind) => kind==='beauty'?'cp-beauty-contact':'cp-contact';
+
+export async function visit(kind:ServiceKind='restaurant') {
   if(!restaurantEnabled()) return null;
   const token=(await cookies()).get(sessionKey)?.value;
   if(!token || !/^[a-f0-9]{64}$/.test(token)) return null;
   const guest=await restaurantDb().bookingGuest.findUnique({
     where:{tokenHash:createHash('sha256').update(token).digest('hex')},
-    select:{id:true,holds:{orderBy:{requestedAt:'desc'},take:1,select:{id:true}}}
+    select:{id:true,holds:{where:{variant:{service:{kind}}},orderBy:{requestedAt:'desc'},take:1,select:{id:true}}}
   });
   if(!guest) return null;
   const holdId=guest.holds[0]?.id;

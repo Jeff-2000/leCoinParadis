@@ -2,7 +2,7 @@ import type {Locale} from './locales';
 import {shellRoutes} from './shell-routes';
 
 const routes = {
-  table: shellRoutes.table, book: shellRoutes.book,
+  table: shellRoutes.table, book: shellRoutes.book, salon: shellRoutes.treatmentRequest,
   group: {fr:'restaurant/grande-table', en:'restaurant/large-party'},
   checkout: {fr:'reservation/coordonnees', en:'booking/details'},
   payment: {fr:'reservation/acompte', en:'booking/deposit'},
@@ -21,4 +21,21 @@ export function selection(search:Record<string,string|string[]|undefined>) {
     if(typeof value==='string' && /^[0-9:-]{1,10}$/.test(value)) query.set(key,value);
   }
   return query.size?'?'+query:'';
+}
+
+export type ServiceKind = 'restaurant'|'beauty';
+
+export function bookingPath(locale:Locale,stage:Stage,kind:ServiceKind,search?:URLSearchParams) {
+  const params=new URLSearchParams(search);
+  if(kind==='beauty' && stage!=='salon')params.set('service','beauty');
+  return stagePath(locale,stage)+(params.size?'?'+params:'');
+}
+
+export function bookingSelection(search:Record<string,string|string[]|undefined>) {
+  const params=new URLSearchParams(selection(search));
+  if(typeof search.treatment==='string' && /^[a-z0-9-]{1,100}$/.test(search.treatment))
+    params.set('treatment',search.treatment);
+  if(typeof search.length==='string' && /^[CML]$/.test(search.length))
+    params.set('length',search.length);
+  return params;
 }

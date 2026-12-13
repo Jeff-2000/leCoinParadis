@@ -43,6 +43,7 @@ type CheckoutProps = {
   providerExpired?: boolean;
   retryUnavailable?: boolean;
   bookingReference?: string;
+  appointment?: {title:string;length:string;minutes:number;editHref:string;reselectHref:string};
 };
 
 type Intent = 'guest'|'member'|'edit'|'details'|'payment'|'pay'|'retry'|'refresh';
@@ -122,22 +123,22 @@ function time(date:Date, locale:Locale) {
   }).replace(':',locale === 'fr' ? ' h ' : ':').replace(/^0(?=\d)/,'').toLowerCase();
 }
 
-function Deadline({locale, hold, retry}:Pick<CheckoutProps,'locale'|'hold'> & {retry:boolean}) {
+function Deadline({locale, hold, retry, appointment}:Pick<CheckoutProps,'locale'|'hold'|'appointment'> & {retry:boolean}) {
   return <p className={`cp-small ${s.deadline}`}>
     <Icon name="clock" size={16}/>
     {retry ? locale === 'fr' ? 'Réessai possible jusqu’à' : 'Retry window ends at'
-      : locale === 'fr' ? 'Créneau retenu jusqu’à' : 'Table held until'} {time(hold.expiresAt,locale)} (Abidjan)
+      : locale === 'fr' ? 'Créneau retenu jusqu’à' : appointment ? 'Appointment held until' : 'Table held until'} {time(hold.expiresAt,locale)} (Abidjan)
     {/* The clock can tick before hydration. Keep its single text node stable. */}
     <span role="timer" suppressHydrationWarning aria-label={locale === 'fr' ? 'Temps restant' : 'Time remaining'} data-deadline={hold.expiresAt.toISOString()}>{'\u00a0'}</span>
   </p>;
 }
 
-function StatusActions({locale, state}: {locale:Locale; state:Outcome}) {
+function StatusActions({locale, state, reselectHref}: {locale:Locale; state:Outcome; reselectHref?:string}) {
   const fr = locale === 'fr';
   if(state === 'confirmed') return <ActionLink href="#booking-summary">
     {fr ? 'Voir le récapitulatif' : 'View booking summary'}<Icon name="arrow-right" />
   </ActionLink>;
-  if(state === 'expired') return <ActionLink href={shellPath(locale,'table')}>
+  if(state === 'expired') return <ActionLink href={reselectHref??shellPath(locale,'table')}>
     {fr ? 'Choisir un autre créneau' : 'Choose another time'}<Icon name="arrow-right" />
   </ActionLink>;
   if(state === 'decline') return <Submit intent="retry">{fr ? 'Réessayer le paiement' : 'Try payment again'}</Submit>;
@@ -149,19 +150,27 @@ function isOutcome(state:CheckoutState): state is Outcome {
 }
 
 export function RestaurantCheckout(props:CheckoutProps) {
-  const {locale, state, hold, action, contact, reference, method} = props;
+  const {locale, state, hold, action, contact, reference, method, appointment} = props;
   const fr = locale === 'fr';
   // An expired payment attempt can be retried only while its original hold is active.
   const paymentExpired = state === 'decline' && props.providerExpired;
   const retryUnavailable = state === 'decline' && props.retryUnavailable;
   const result = retryUnavailable ? [
-    'warning', 'Ce créneau n’est plus disponible.', 'This seating is no longer available.',
+    'warning', 'Ce créneau n’est plus disponible.', appointment?'This appointment is no longer available.':'This seating is no longer available.',
     'Choisissez un autre créneau pour poursuivre. Aucun nouvel acompte n’a été demandé.',
-    'Choose another seating to continue. No new deposit was requested.',
+    appointment?'Choose another appointment to continue. No new deposit was requested.':'Choose another seating to continue. No new deposit was requested.',
   ] as const : paymentExpired ? [
     'warning', 'Tentative expirée', 'Payment attempt expired',
     'La tentative a expiré sans paiement. Réessayez avant la fin du délai.',
     'The payment attempt expired unpaid. Try again before the hold ends.',
+  ] as const : appointment && state==='expired' ? [
+    'warning','Délai expiré','Hold expired',
+    'Le créneau a été libéré. Choisissez une nouvelle date ou heure.',
+    'The appointment has been released. Choose another date or time.',
+  ] as const : appointment && state==='late' ? [
+    'warning','Paiement reçu hors délai','Late payment received',
+    'Le créneau a été libéré. L’équipe doit vérifier le paiement. Ne payez pas à nouveau.',
+    'The appointment has been released. The team needs to review the payment. Don’t pay again.',
   ] as const : isOutcome(state) ? outcomes[state] : null;
   const confirmed = state === 'confirmed';
   const booked = confirmed || Boolean(props.bookingReference);
@@ -179,6 +188,8 @@ export function RestaurantCheckout(props:CheckoutProps) {
   const seating = date+' · '+time(hold.startsAt,locale);
   const rows = [
     {icon:'calendar', label:fr ? 'Date et heure' : 'Date and time', value:seating},
+    appointment?{icon:'scissors',label:fr?'Durée':'Duration',
+      value:appointment.minutes+' min'+(appointment.length?' · '+appointment.length:'')}:
     {icon:'users', label:fr ? 'Couverts' : 'Party size', value:String(hold.units)},
   ];
   const methodName = method === 'card' ? (fr ? 'Carte bancaire' : 'Credit/debit card')
@@ -191,17 +202,17 @@ export function RestaurantCheckout(props:CheckoutProps) {
     : (fr ? 'Votre contact' : 'Your contact');
   const editSelection = new URLSearchParams({date:hold.startsAt.toISOString().slice(0,10),
     time:hold.startsAt.toISOString().slice(11,16),party:String(hold.units)});
-  const changeSelection = <Link href={shellPath(locale,'table')+'?'+editSelection}>
+  const changeSelection = <Link href={appointment?.editHref??shellPath(locale,'table')+'?'+editSelection}>
     {fr ? 'Modifier la sélection' : 'Change selection'}
   </Link>;
   const ticketStatus = booked ? 'confirmed' : state === 'expired' || state === 'decline' ? 'closed' : 'pending';
-  const ticketLabel = booked ? undefined : !result ? (fr ? 'Créneau retenu' : 'Table held')
+  const ticketLabel = booked ? undefined : !result ? (fr ? 'Créneau retenu' : appointment ? 'Appointment held' : 'Table held')
     : paymentExpired ? (fr ? 'Tentative expirée' : 'Attempt expired')
     : state === 'decline' ? (fr ? 'Refusé' : 'Declined')
     : state === 'expired' ? (fr ? 'Expiré' : 'Expired')
     : (fr ? 'En vérification' : 'Under review');
   const receipt = <div className={s.receipt} id={confirmed ? "booking-summary" : undefined} tabIndex={confirmed ? -1 : undefined}>
-        <Ticket locale={locale} venue="Le Coin Paradis" service="Restaurant"
+        <Ticket locale={locale} venue="Le Coin Paradis" service={appointment?.title??"Restaurant"}
           status={ticketStatus} statusLabel={ticketLabel} rows={rows} amounts={amounts}
           depositLabel={(fr ? 'Acompte' : 'Deposit')+' ('+percent+')'+(booked ? (fr ? ' · versé' : ' · paid') : '')}
           reference={props.bookingReference || tracking}/>
@@ -211,21 +222,22 @@ export function RestaurantCheckout(props:CheckoutProps) {
     {!exception && <BookingSteps locale={locale} current={confirmed ? 4 : payment || result ? 3 : 2}/>}
     <form className={s.layout} data-exception={exception || undefined} action={action} method="post" noValidate autoComplete="off">
       <input type="hidden" name="holdId" value={hold.id}/>
+      {appointment && <input type="hidden" name="service" value="beauty"/>}
       <div className={s.intro}>
         <span className="cp-eyebrow">{fr ? 'Réservation' : 'Booking'}</span>
         {result && isOutcome(state) ? <>
           <StatusHero locale={locale} heading="h1" tone={result[0]} title={result[fr ? 1 : 2]}
             detail={result[fr ? 3 : 4]} reference={tracking}/>
-          {retryUnavailable ? <ActionLink href={shellPath(locale,'table')+'?'+new URLSearchParams({
+          {retryUnavailable ? <ActionLink href={appointment?.reselectHref??shellPath(locale,'table')+'?'+new URLSearchParams({
             date:hold.startsAt.toISOString().slice(0,10), party:String(hold.units),
           })}>
-            {fr ? 'Choisir un autre créneau' : 'Choose another seating'}<Icon name="arrow-right"/>
-          </ActionLink> : <StatusActions locale={locale} state={state}/>}
+            {fr ? 'Choisir un autre créneau' : appointment ? 'Choose another appointment' : 'Choose another seating'}<Icon name="arrow-right"/>
+          </ActionLink> : <StatusActions locale={locale} state={state} reselectHref={appointment?.reselectHref}/>}
         </> : <>
           <h1 className="cp-heading-1">{heading}</h1>
           {payment && <p className="cp-body">{fr ? 'Étape 3 sur 4' : 'Step 3 of 4'} · {percent} · FCFA</p>}
           {state === 'checkout' && <>
-            <p className="cp-body">{fr ? 'Étape 2 sur 4 · Créneau retenu' : 'Step 2 of 4 · Table held'}</p>
+            <p className="cp-body">{fr ? 'Étape 2 sur 4 · Créneau retenu' : appointment?'Step 2 of 4 · Appointment held':'Step 2 of 4 · Table held'}</p>
             <Submit intent="guest">{fr ? 'Continuer sans compte' : 'Continue as a guest'}</Submit>
           </>}
           {(state === 'guest' || state === 'member') && <>
@@ -233,7 +245,7 @@ export function RestaurantCheckout(props:CheckoutProps) {
             <Submit intent="payment">{fr ? 'Valider mes coordonnées' : 'Confirm my details'}</Submit>
           </>}
         </>}
-        {showDeadline && <Deadline locale={locale} hold={hold} retry={state === 'decline'}/>}
+        {showDeadline && <Deadline locale={locale} hold={hold} appointment={appointment} retry={state === 'decline'}/>}
       </div>
 
       {payment && receipt}
@@ -251,7 +263,7 @@ export function RestaurantCheckout(props:CheckoutProps) {
           <Choice locale={locale} icon="ticket" href={shellPath(locale,'contact')}
             title={fr ? 'Contacter l’équipe' : 'Contact the team'} detail={tracking}/>
           <Timeline locale={locale} steps={[
-            {state:'done', title:fr ? 'Demande de table' : 'Table request', detail:seating},
+            {state:'done', title:appointment?(fr?'Demande de rendez-vous':'Appointment request'):(fr ? 'Demande de table' : 'Table request'), detail:seating},
             {state:confirmed ? 'done' : state === 'pending' ? 'current' : 'issue',
               title:(fr ? 'Acompte · ' : 'Deposit · ')+amounts.deposit, detail:result[fr ? 1 : 2]},
           ]}/>
