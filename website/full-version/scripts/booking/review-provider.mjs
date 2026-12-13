@@ -11,7 +11,7 @@ try {
     const pending = await db.paymentAttempt.findMany({
       where: {
         state: 'pending', createdAt: { lte: new Date(Date.now() - 3000) },
-        hold: { variant: { key: 'dining-seating' } },
+        hold: { window: { resource: { key: { in: ['dining-covers', 'salon-demonstration'] } } } },
       },
       select: { providerReference: true },
     });

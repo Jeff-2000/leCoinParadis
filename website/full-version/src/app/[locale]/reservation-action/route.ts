@@ -1,9 +1,10 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {z} from 'zod';
 import {isLocale} from '@/i18n/locales';
-import {stagePath,selection,type Stage} from '@/i18n/restaurant-routes';
+import {bookingPath,bookingSelection,type Stage} from '@/i18n/restaurant-routes';
 import {restaurantEnabled,restaurantEngine,reserveRestaurant} from '@/server/booking/restaurant';
-import {visit,sessionKey,outcome,blocked,recoverable} from '@/server/booking/visit';
+import {visit,sessionKey,contactKey,outcome,blocked,recoverable} from '@/server/booking/visit';
+import {reserveBeauty} from '@/server/booking/beauty';
 import {paymentMethods} from '@/server/payments/provider';
 
 type Context=RouteContext<'/[locale]/reservation-action'>;
@@ -19,9 +20,10 @@ function options(request:NextRequest) {
 export async function GET(request:NextRequest,{params}:Context) {
   const {locale}=await params;
   if(!isLocale(locale)||!restaurantEnabled())return unavailable();
-  const query=selection(Object.fromEntries(request.nextUrl.searchParams));
-  const response=go(stagePath(locale,'table')+query);
-  if(!await visit())response.cookies.set(sessionKey,await restaurantEngine().createGuest(),options(request));
+  const kind=request.nextUrl.searchParams.get('service')==='beauty'?'beauty':'restaurant';
+  const query=bookingSelection(Object.fromEntries(request.nextUrl.searchParams));
+  const response=go(bookingPath(locale,kind==='beauty'?'salon':'table',kind,query));
+  if(!await visit(kind))response.cookies.set(sessionKey,await restaurantEngine().createGuest(),options(request));
   return response;
 }
 
@@ -30,23 +32,39 @@ export async function POST(request:NextRequest,{params}:Context) {
   if(!isLocale(locale)||!restaurantEnabled())return unavailable();
   const origin=request.headers.get('origin');
   if(!origin || origin!==request.nextUrl.protocol+'//'+request.headers.get('host'))return new Response(null,{status:403});
-  const session=await visit();
+  const form=await request.formData();
+  const kind=form.get('service')==='beauty'?'beauty':'restaurant';
+  const entry=kind==='beauty'?'salon':'table';
+  const session=await visit(kind);
   if(!session)return unavailable();
   const {token,record}=session;
-  const send=(stage:Stage)=>go(stagePath(locale,stage));
-  const form=await request.formData();
+  const send=(stage:Stage,query?:URLSearchParams)=>go(bookingPath(locale,stage,kind,query));
   const intent=form.get('intent');
   const engine=restaurantEngine();
   if(intent==='reserve'){
     if(record && blocked(record))return send('status');
     const current=record && ['held','retryable'].includes(record.hold.state)?record.hold.id:undefined;
-    if((form.get('current')||undefined)!==current)return send(current?'checkout':'table');
+    const selection=bookingSelection(Object.fromEntries(new URLSearchParams(
+      [...form].filter((entry):entry is [string,string]=>typeof entry[1]==='string'),
+    )));
+    selection.delete('time');
+    if((form.get('current')||undefined)!==current)return send(current?'checkout':entry,selection);
+    const windowId=String(form.get('windowId'));
+    const requestKey=String(form.get('requestKey'));
     try {
-      await reserveRestaurant(token,{windowId:String(form.get('windowId')),quantity:Number(form.get('quantity')),requestKey:String(form.get('requestKey'))},current);
+      if(kind==='beauty'){
+        await reserveBeauty(token,{
+          windowId,requestKey,treatment:form.get('treatment'),length:form.get('length'),startsAt:form.get('startsAt'),
+        },current);
+      }else{
+        await reserveRestaurant(token,{windowId,requestKey,quantity:Number(form.get('quantity'))},current);
+      }
       return send('checkout');
     }catch(error){
       if(recoverable(error)==='payment_unresolved')return send('status');
-      return go(stagePath(locale,'table')+'?issue=1');
+      const query=kind==='beauty'?selection:new URLSearchParams();
+      query.set('issue','1');
+      return send(entry,query);
     }
   }
   if(!record || form.get('holdId')!==record.hold.id)return unavailable();
@@ -58,7 +76,7 @@ export async function POST(request:NextRequest,{params}:Context) {
     return send('status');
   }
   if(result && result!=='decline')return send('status');
-  const contact=request.cookies.get('cp-contact')?.value;
+  const contact=request.cookies.get(contactKey(kind))?.value;
   const ready=contact===id+'-guest'||contact===id+'-member';
   if(intent==='pay' && ready){
     const method=z.enum(paymentMethods).safeParse(form.get('method'));
@@ -68,19 +86,19 @@ export async function POST(request:NextRequest,{params}:Context) {
       await engine.startPayment(token,id,{method:method.data,requestKey:last?.id??'initial'});
     }catch(error){
       if(recoverable(error)==='unavailable' && result==='decline'){
-        return go(stagePath(locale,'status')+'?issue=1');
+        return send('status',new URLSearchParams({issue:'1'}));
       }
     }
     return send('status');
   }
   if((intent==='payment'||intent==='retry')&&ready)return send('payment');
-  if(intent==='guest'||intent==='edit')return go(stagePath(locale,'checkout')+'?edit=1');
+  if(intent==='guest'||intent==='edit')return send('checkout',new URLSearchParams({edit:'1'}));
   if(intent==='details'||intent==='member'){
     if(intent==='details' && (form.get('name')!=='Alex'||form.get('email')!=='alex@example.com'))
-      return go(stagePath(locale,'checkout')+'?invalid=1');
+      return send('checkout',new URLSearchParams({invalid:'1'}));
     // Only the review persona flag is stored. Never save submitted contact fields.
     const response=send('checkout');
-    response.cookies.set('cp-contact',id+(intent==='member'?'-member':'-guest'),options(request));
+    response.cookies.set(contactKey(kind),id+(intent==='member'?'-member':'-guest'),options(request));
     return response;
   }
   return send('checkout');

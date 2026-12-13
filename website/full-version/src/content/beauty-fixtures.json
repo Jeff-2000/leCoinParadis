@@ -1,0 +1,6 @@
+[
+  {"slug":"balayage-soin-coiffage","length":"C","priceXof":35000,"durationMinutes":90,"bufferMinutes":15},
+  {"slug":"balayage-soin-coiffage","length":"M","priceXof":45000,"durationMinutes":120,"bufferMinutes":15},
+  {"slug":"balayage-soin-coiffage","length":"L","priceXof":55000,"durationMinutes":150,"bufferMinutes":15},
+  {"slug":"manucure-simple","length":"","priceXof":12505,"durationMinutes":45,"bufferMinutes":15}
+]

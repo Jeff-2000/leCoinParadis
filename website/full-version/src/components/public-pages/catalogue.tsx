@@ -1,3 +1,4 @@
+import {beautyOptions,isCustomBeauty} from '@/content/beauty-booking';
 import {ActionLink,Link} from '@/components/controls/actions';
 import {Icon} from '@/components/Icon';
 import {SectionTitle,Visual} from '@/components/brand-pages/editorial';
@@ -186,8 +187,14 @@ function TreatmentContent({locale,item,kind,heading:Heading}:{
   locale:Locale; item:Treatment; kind:CatalogueKind; heading:'h1'|'h2';
 }) {
   const l=bilingual(locale);
-  const rate=rateFrom(item);
-  const quote=rate===null || item.fr.includes('(sur devis)');
+  const fixtures=kind==='treatment'?beautyOptions(item.slug):[];
+  const rate=fixtures.length?Math.min(...fixtures.map(option=>option.priceXof)):rateFrom(item);
+  const rateCaption=fixtures.length?l('Tarif de démonstration','Demo rate'):unapproved(locale);
+  const durations=fixtures.map(option=>option.durationMinutes);
+  const minDuration=Math.min(...durations);
+  const maxDuration=Math.max(...durations);
+  const duration=fixtures.length?(minDuration===maxDuration?minDuration:minDuration+'–'+maxDuration):item.duration;
+  const quote=kind==='treatment' && isCustomBeauty(item,'');
   const destination=kind==='spa'?'enquiry':quote?'quote':'treatmentRequest';
   const label=kind==='spa'?l('Demander une disponibilité','Ask about availability'):
     quote?l('Demander un devis','Request a quote'):l('Choisir ce soin','Choose this treatment');
@@ -197,21 +204,25 @@ function TreatmentContent({locale,item,kind,heading:Heading}:{
     </div>
     <Heading className="cp-heading-1">{item[locale]}</Heading>
     {rate!==null && <p className={s.detailPrice+' cp-body-strong'}>{item.variants.length?l('Dès ','From '):''}{priceLabel(rate,locale)}
-      <span className={s.priceChip+' cp-small'}>{unapproved(locale)}</span></p>}
+      <span className={s.priceChip+' cp-small'}>{rateCaption}</span></p>}
     <dl className={s.facts}>
-      <div><dt><Icon name="clock" size={16}/>{l('Durée','Duration')}</dt><dd>{item.duration===null?l('À préciser','To be confirmed'):`${item.duration} min`}</dd></div>
+      <div><dt><Icon name="clock" size={16}/>{l('Durée','Duration')}</dt><dd>{duration===null?l('À préciser','To be confirmed'):`${duration} min`}</dd></div>
       {kind==='spa'&&<div><dt><Icon name="calendar" size={16}/>{l('Disponibilité','Availability')}</dt><dd>{l('Sur demande','On request')}</dd></div>}
     </dl>
     {item.variants.length?<form action={shellPath(locale,destination)} className={s.detail}>
       <input type="hidden" name="treatment" value={item.slug}/>
       <fieldset className={s.variants}>
         <legend className="cp-label">{l('Longueur','Hair length')}</legend>
-        {item.variants.map((choice,i)=>
-          <label key={choice.length??'pending'}>
+        {item.variants.map((choice,i)=>{
+          const demo=fixtures.find(option=>option.length===choice.length);
+          const variantRate=demo?.priceXof??choice.price;
+          return <label key={choice.length??'pending'}>
             <input type="radio" name="length" value={choice.length??'pending'} defaultChecked={i===0}/>
             <span>{choice.length?lengthLabels[choice.length as keyof typeof lengthLabels][locale]:l('Longueur à confirmer','Length to be confirmed')}</span>
-            <span className="cp-small">{choice.price===null?l('Sur devis','By quotation'):priceLabel(choice.price,locale)+' · '+unapproved(locale)}</span>
-          </label>)}
+            <span className="cp-small">{variantRate===null?l('Sur devis','By quotation'):
+              priceLabel(variantRate,locale)+' · '+(demo?demo.durationMinutes+' min':unapproved(locale))}</span>
+          </label>;
+        })}
       </fieldset>
       <div className={s.detailAction}><button className={s.primary+' cp-label'} type="submit">{label}</button></div>
     </form>:<div className={s.detailAction}><ActionLink href={shellPath(locale,destination)+'?treatment='+item.slug}>{label}</ActionLink>

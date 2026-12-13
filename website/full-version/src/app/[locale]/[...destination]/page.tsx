@@ -33,7 +33,7 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
   if(!isLocale(locale)) notFound();
   const path='/'+locale+'/'+destination.join('/');
   const stage=stageAt(locale,path);
-  if(stage && stage!=='table' && stage!=='book'){
+  if(stage && stage!=='table' && stage!=='book' && stage!=='salon'){
     const fr=stagePath('fr',stage),en=stagePath('en',stage);
     return {title:(locale==='fr'?'Réservation':'Booking')+' · Le Coin Paradis',alternates:{languages:{fr,en,'x-default':fr}}};
   }
@@ -54,7 +54,7 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
 export function generateStaticParams({params}: {params:{locale:string}}) {
   const {locale}=params;
   if(!isLocale(locale)) return [];
-  return shellKeys.filter(key=>key!=='book'&&key!=='table'&&key!=='home'&&key!=='contact'&&key!=='enquiry'&&key!=='upcoming'&&key!=='studio'&&key!=='vehicles'&&key!=='quote').map(key=>({destination:shellRoutes[key][locale].split('/')}));
+  return shellKeys.filter(key=>key!=='book'&&key!=='table'&&key!=='treatmentRequest'&&key!=='home'&&key!=='contact'&&key!=='enquiry'&&key!=='upcoming'&&key!=='studio'&&key!=='vehicles'&&key!=='quote').map(key=>({destination:shellRoutes[key][locale].split('/')}));
 }
 
 export default async function Destination({params,searchParams}: Props) {

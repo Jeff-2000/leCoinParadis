@@ -59,3 +59,23 @@
     margin-top: 0;
   }
 }
+
+.lengths {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cp-space-8);
+}
+.lengths a[aria-current] {
+  background: var(--cp-action-primary-bg);
+  color: var(--cp-action-primary-fg);
+}
+
+.salon .intro > a {justify-self:start}
+.salon .stack > .picker {max-inline-size:min(100%, 510px)}
+.salon .days a {inline-size:var(--target);justify-self:center}
+.salon button.choice {text-align:start;min-block-size:var(--target);cursor:pointer}
+.salon button.choice:disabled {cursor:default}
+.salon .choice > span:nth-child(2) {min-inline-size:0}
+@media (max-width:559px) {
+  .salon .choice {padding:var(--cp-space-12)}
+}

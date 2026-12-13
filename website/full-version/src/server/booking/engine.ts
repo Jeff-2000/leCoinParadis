@@ -95,7 +95,9 @@ export class BookingEngine {
         return previous;
       }
 
-      const variant = await tx.bookingVariant.findUnique({ where: { id: request.variantId } });
+      const variant = await tx.bookingVariant.findUnique({
+        where: { id: request.variantId }, include: { service: { select: { kind: true } } },
+      });
       if (!variant) throw new BookingError('not_found');
       const slot = selectSlot(resource, window, variant, request.startsAt, request.quantity, now);
       // An edited checkout is compare-and-swap under the same guest + resource
@@ -104,13 +106,15 @@ export class BookingEngine {
         if (edit.currentHoldId !== undefined) parseInput(idInput, edit.currentHoldId);
         const current = await tx.bookingHold.findFirst({
           where: {
-            id: edit.currentHoldId, guestId, variantId: variant.id, window: { resourceId: resource.id },
+            id: edit.currentHoldId, guestId, variant: { service: { kind: variant.service.kind } },
+            window: { resourceId: resource.id },
             state: { in: ['held', 'retryable'] },
           },
         });
         if (edit.currentHoldId && !current) throw new BookingError('hold_inactive');
         if (current) {
-          if (current.windowId === window.id && current.units === slot.units) return current;
+          if (current.windowId === window.id && current.variantId === variant.id &&
+              +current.startsAt === +slot.startsAt && current.units === slot.units) return current;
           if (!edit.currentHoldId) throw new BookingError('conflicting_request');
           if (await tx.paymentAttempt.findFirst({ where: {
             holdId: current.id, OR: [

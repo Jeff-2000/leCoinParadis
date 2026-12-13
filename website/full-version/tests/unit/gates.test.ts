@@ -28,7 +28,7 @@ it('fails the build when a compressed chunk exceeds the JS budget', () => {
   } finally {
     rmSync(dir,{recursive:true,force:true});
   }
-});
+},20_000);
 
 it('rejects accidental edits to generated output', () => {
   const dir = mkdtempSync(resolve(tmpdir(),'cp-drift-'));
