@@ -172,7 +172,7 @@ export async function salonItems(date:string,time:string,minutes:number):Promise
   const window=await db.availabilityWindow.findFirst({where:{resource:{key:'salon-demonstration'},startsAt:{lte:startsAt},endsAt:{gte:new Date(+startsAt+minutes*60_000)}}});
   if(!window)throw new BookingError('unavailable');
   return [{resourceKey:'salon-demonstration',windowId:window.id,startsAt:startsAt.toISOString(),
-    occupiedUntil:new Date(+startsAt+minutes*60_000).toISOString(),units:1,label:'Salon · '+date+' '+time}];
+    occupiedUntil:new Date(+startsAt+minutes*60_000).toISOString(),units:1,label:'Salon'}];
 }
 
 export async function roomItems(roomKey:string,arrival:string,nights:number,units:number):Promise<QuoteItem[]> {
@@ -184,5 +184,5 @@ export async function roomItems(roomKey:string,arrival:string,nights:number,unit
     startsAt:{gte:new Date(start),lt:new Date(start+nights*day)}},orderBy:{startsAt:'asc'}});
   if(windows.length!==nights)throw new BookingError('unavailable');
   return windows.map(window=>({resourceKey:roomKey,windowId:window.id,startsAt:window.startsAt.toISOString(),
-    occupiedUntil:window.endsAt.toISOString(),units,label:room.fr+' · '+window.startsAt.toISOString().slice(0,10)}));
+    occupiedUntil:window.endsAt.toISOString(),units,label:room.fr}));
 }

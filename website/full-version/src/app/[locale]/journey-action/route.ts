@@ -109,7 +109,7 @@ export async function POST(request:NextRequest,{params}:Context) {
   if(intent==='guest-access'){
     const email=fictionalEmail(form.get('email'));
     const reference=text(form,'reference',80);
-    if(!email||!/^CP-[A-Z0-9-]{4,40}$/i.test(reference))return go(accountPath(locale,'guest',{issue:email?'reference':'email'}));
+    if(!email||!/^CP-[A-Z0-9-]{4,60}$/i.test(reference))return go(accountPath(locale,'guest',{issue:email?'reference':'email'}));
     await requestGuestAccess(email,reference,locale);
     // The same answer whether or not anything matched.
     return go(accountPath(locale,'guest',{sent:'1'}));

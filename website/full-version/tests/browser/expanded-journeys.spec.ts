@@ -1,0 +1,212 @@
+import {PrismaClient} from '@prisma/client';
+import AxeBuilder from '@axe-core/playwright';
+import {expect,test,type Browser,type Page} from '@playwright/test';
+import {signIn} from './account-helper';
+
+// P8–P11 private journeys from their real entry points, with the Fake provider only.
+const db=new PrismaClient();
+const click=(page:Page,intent:string)=>page.locator('button[name=intent][value="'+intent+'"]').first().click();
+const stage=(page:Page,name:string)=>expect(page.locator('main')).toHaveAttribute('data-stage',name);
+const day=(offset:number)=>new Date(Date.now()+offset*864e5).toISOString().slice(0,10);
+test.afterAll(async()=>db.$disconnect());
+
+async function settle(holdId:string) {
+  const attempt=await db.paymentAttempt.findFirstOrThrow({where:{holdId,state:'pending'}});
+  await db.simulatedPayment.update({where:{transactionId:attempt.providerReference},data:{status:'settled'}});
+}
+async function guestPay(page:Page,method:'card'|'wave'|'orange_money',email:string) {
+  const holdId=await page.locator('input[name=holdId]').inputValue();
+  await click(page,'guest');
+  await page.locator('#name').fill('Awa');
+  await page.locator('#email').fill(email);
+  await click(page,'details');
+  await click(page,'payment');
+  await stage(page,'payment');
+  await expect(page.getByRole('radio')).toHaveCount(3);
+  await page.locator('input[value="'+method+'"]').check();
+  await click(page,'pay');
+  await stage(page,'pending');
+  await settle(holdId);
+  await click(page,'refresh');
+  await stage(page,'confirmed');
+  return holdId;
+}
+async function audit(page:Page) {
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+  const small=await page.locator('main a:visible, main button:visible, main input:visible:not([type=hidden]):not([type=radio]):not([type=checkbox])')
+    .evaluateAll(nodes=>nodes.filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&(r.height<44||r.width<44);})
+      .map(el=>(el.textContent||el.getAttribute('aria-label')||el.outerHTML).trim().slice(0,60)));
+  expect(small).toEqual([]);
+  const {violations}=await new AxeBuilder({page}).analyze();
+  expect(violations.filter(v=>v.impact==='serious'||v.impact==='critical').map(v=>v.id)).toEqual([]);
+}
+
+test('P8 stay: itemized nights, card deposit and every night claimed once',async({page})=>{
+  await page.goto('/fr/reservation-action?service=stay');
+  await stage(page,'stay');
+  await page.goto('/fr/hebergement/apercu-prive?'+new URLSearchParams({room:'room-jardin',guests:'2',arrival:day(20),departure:day(23)}));
+  await expect(page.getByRole('main')).toContainText('Nuit du');
+  await click(page,'reserve');
+  await stage(page,'checkout');
+  await expect(page.getByRole('main')).toContainText('3 nuits');
+  const holdId=await guestPay(page,'card','stay@example.test');
+  const claims=await db.bookingClaim.findMany({where:{holdId}});
+  expect(claims).toHaveLength(3);
+  const hold=await db.bookingHold.findUniqueOrThrow({where:{id:holdId}});
+  expect(hold.depositXof).toBe(Math.floor(hold.totalXof*0.3+0.5));
+});
+
+test('P8 stay without JavaScript at 320 px in dark mode',async({browser,baseURL})=>{
+  const page=await browser.newPage({baseURL,javaScriptEnabled:false,viewport:{width:320,height:720},colorScheme:'dark'});
+  await page.goto('/en/reservation-action?service=stay');
+  await page.goto('/en/stays/private-preview?'+new URLSearchParams({room:'room-suite',guests:'3',arrival:day(30),departure:day(32)}));
+  await click(page,'reserve');
+  await stage(page,'checkout');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.close();
+});
+
+test('P9 lessons: recurring plan, flexible package paid with Wave, then one credit used once',async({page})=>{
+  await page.goto('/fr/reservation-action?service=lesson');
+  await page.goto('/fr/piano-chant/apercu-prive?discipline=singing&format=package&mode=recurring');
+  await page.locator('main a[data-time]').first().click();
+  await page.getByRole('link',{name:/Voir les 4 dates/}).click();
+  await expect(page.getByRole('main')).toContainText('Planning hebdomadaire');
+  await expect(page.locator('main ul li').filter({hasText:/Libre|Indisponible|Crédit/})).toHaveCount(4);
+  await page.goto('/fr/piano-chant/apercu-prive?discipline=piano&format=package&mode=flexible');
+  await page.locator('main a[data-time]').first().click();
+  await page.getByRole('link',{name:/Continuer/}).click();
+  await click(page,'reserve');
+  await stage(page,'checkout');
+  const holdId=await guestPay(page,'wave','lesson@example.test');
+  const entitlement=await db.lessonEntitlement.findUniqueOrThrow({where:{sourceHoldId:holdId},include:{uses:true}});
+  expect(entitlement.credits).toBe(4);
+  expect(entitlement.uses).toHaveLength(1);
+  await page.goto('/fr/mon-espace/cours');
+  await expect(page.getByRole('meter')).toBeVisible();
+  await page.locator('main a[data-time]').first().click();
+  await page.locator('button[value=credit-book]').click();
+  await expect(page.getByRole('main')).toContainText('Cours réservé avec un crédit');
+  // A refresh does not resubmit: the action redirected after the single write.
+  await page.reload();
+  expect(await db.creditUse.count({where:{entitlementId:entitlement.id}})).toBe(2);
+});
+
+async function requestAndIssue(page:Page,browser:Browser,summary:string,email:string,offset=6) {
+  await page.goto('/fr/devis/demande?service=beauty');
+  await page.locator('textarea[name=summary]').fill(summary);
+  await page.locator('input[name=email]').fill(email);
+  await page.locator('input[name=consent]').check();
+  await page.locator('#demande button[type=submit]').click();
+  await stage(page,'quoteView');
+  const quoteId=new URL(page.url()).searchParams.get('quote')!;
+  expect(await db.bookingHold.count({where:{quoteRevision:{quoteId}}})).toBe(0);
+  const desk=await browser.newPage();
+  await desk.goto('/fr/mon-espace/apercu-prive/devis');
+  const form=desk.locator('section').filter({hasText:summary}).first();
+  await form.locator('input[name=total]').fill('120000');
+  await form.locator('input[name=date]').fill(day(offset));
+  await form.locator('button[type=submit]').click();
+  await expect(desk).toHaveURL(/issued=/);
+  await desk.close();
+  return quoteId;
+}
+
+test('P10 quote: request, revision, superseded acceptance, Orange Money and guest return',async({page,browser})=>{
+  const summary='Mariage '+Date.now();
+  const quoteId=await requestAndIssue(page,browser,summary,'quote@example.test');
+  await page.reload();
+  const stale=await page.locator('input[name=revision]').inputValue();
+  // The team revises while the guest is looking: the old version is refused.
+  const desk=await browser.newPage();
+  await desk.goto('/fr/mon-espace/apercu-prive/devis');
+  const form=desk.locator('section').filter({hasText:summary}).first();
+  await form.locator('input[name=total]').fill('110000');
+  await form.locator('input[name=date]').fill(day(6));
+  await form.locator('button[type=submit]').click();
+  await desk.close();
+  await click(page,'quote-accept');
+  await expect(page).toHaveURL(/issue=superseded/);
+  expect(stale).toBe('1');
+  await click(page,'quote-accept');
+  await stage(page,'checkout');
+  await expect(page.getByRole('main')).toContainText('110');
+  const holdId=await guestPay(page,'orange_money','quote@example.test');
+  const booking=await db.booking.findUniqueOrThrow({where:{holdId}});
+  // Another browser: a reference alone shows nothing; the emailed link does.
+  const guest=await browser.newPage();
+  await guest.goto('/fr/devis/consulter?quote='+quoteId);
+  await expect(guest.getByRole('main')).toContainText('Une référence seule ne donne aucun accès');
+  await guest.goto('/fr/mon-espace/sans-compte');
+  await guest.locator('input[name=reference]').fill(booking.reference);
+  await guest.locator('input[name=email]').fill('quote@example.test');
+  await guest.locator('main button[type=submit]').click();
+  await expect(guest).toHaveURL(/sent=1/);
+  await guest.goto('/fr/mon-espace/apercu-prive/boite');
+  const link=await guest.locator('main section').filter({hasText:booking.reference}).first().locator('a').getAttribute('href');
+  await guest.goto(link!);
+  await guest.locator('button[value=consume-link]').click();
+  await expect(guest.getByRole('main')).toContainText(booking.reference);
+  await guest.goto(link!);
+  await guest.locator('button[value=consume-link]').click();
+  await expect(guest).toHaveURL(/issue=used/);
+  await guest.close();
+});
+
+test('P11 account: one-time link, association and policy-gated requests',async({page,browser})=>{
+  const email='owner-'+Date.now()+'@example.test';
+  const summary='Soin duo '+Date.now();
+  const quoteId=await requestAndIssue(page,browser,summary,email,9);
+  await page.reload();
+  await click(page,'quote-accept');
+  const holdId=await guestPay(page,'card',email);
+  const booking=await db.booking.findUniqueOrThrow({where:{holdId}});
+  await page.goto('/fr/mon-espace/sans-compte');
+  await page.locator('input[name=reference]').fill(booking.reference);
+  await page.locator('input[name=email]').fill(email);
+  await page.locator('main button[type=submit]').click();
+  await page.goto('/fr/mon-espace/apercu-prive/boite');
+  const link=await page.locator('main section').filter({hasText:booking.reference}).first().locator('a').getAttribute('href');
+  await page.goto(link!);
+  await page.locator('button[value=consume-link]').click();
+  await signIn(page,email);
+  await page.goto('/fr/mon-espace');
+  await page.locator('button[value=link-account]').click();
+  await expect(page).toHaveURL(/linked=linked/);
+  await expect(page.locator('#devis')).toContainText(/CP-DEVIS/);
+  expect((await db.quote.findUniqueOrThrow({where:{id:quoteId}})).accountId).not.toBeNull();
+  await page.locator('#reservations a').first().click();
+  await page.locator('button[name=kind][value=refund_review]').click();
+  await expect(page.getByRole('main')).toContainText('non disponible');
+  await page.locator('button[name=kind][value=cancel]').click();
+  await expect(page.getByRole('main')).toContainText('demande reçue');
+  expect(await db.customerRequest.count({where:{holdId}})).toBe(1);
+  await page.locator('main a[href*="conditions?from"]').click();
+  await page.getByRole('link',{name:'Revenir à ma démarche'}).click();
+  await expect(page).toHaveURL(new RegExp('id='+holdId));
+});
+
+for(const width of [1440,768,390,320]){
+  for(const [locale,scheme] of [['fr','light'],['en','dark']] as const){
+    test(`private journeys at ${width} px · ${locale} · ${scheme}`,async({browser,baseURL})=>{
+      const context=await browser.newContext({baseURL,viewport:{width,height:900},colorScheme:scheme});
+      const page=await context.newPage();
+      const fr=locale==='fr';
+      await page.goto('/'+locale+'/reservation-action?service=stay');
+      for(const path of [
+        fr?'/fr/hebergement/apercu-prive?room=room-jardin&guests=2&arrival='+day(40)+'&departure='+day(42):
+          '/en/stays/private-preview?room=room-jardin&guests=2&arrival='+day(40)+'&departure='+day(42),
+        fr?'/fr/piano-chant/apercu-prive?discipline=piano&format=single':'/en/piano-singing/private-preview?discipline=piano&format=single',
+        fr?'/fr/devis/demande':'/en/quote/request',
+        fr?'/fr/mon-espace':'/en/my-bookings',
+        fr?'/fr/mon-espace/connexion':'/en/my-bookings/sign-in',
+        fr?'/fr/mon-espace/sans-compte':'/en/my-bookings/guest-access',
+        fr?'/fr/cookies':'/en/cookies',
+      ]){
+        await page.goto(path);
+        await audit(page);
+      }
+      await context.close();
+    });
+  }
+}

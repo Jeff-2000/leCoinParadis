@@ -63,7 +63,7 @@ export async function QuoteView({locale,query}:{locale:Locale;query:URLSearchPar
     {issue && issues[issue] && <Notice tone={issue==='unresolved'?'warning':'error'} title={issues[issue][fr?0:1]} focus>{issues[issue][fr?2:3]}</Notice>}
     {query.get('done')==='alternative' && <Notice tone="success" title={l('Demande de révision envoyée','Revision requested')}>
       {l('L’équipe prépare une nouvelle version. Rien n’est retenu.','The team is preparing a new version. Nothing is held.')}</Notice>}
-    <Panel title={l('Devis','Quote')}>
+    <Panel title={l('Récapitulatif','Summary')}>
       <Facts rows={[
         {icon:'document',label:l('Devis','Quote'),value:<span className={s.mono}>{quote.reference}{current?' · '+String(current.number).padStart(2,'0'):''}</span>},
         {icon:'sparkle',label:l('Demande','Request'),value:request.summary??'—'},

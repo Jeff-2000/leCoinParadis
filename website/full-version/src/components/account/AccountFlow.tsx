@@ -2,7 +2,8 @@ import {randomUUID} from 'node:crypto';
 import {headers} from 'next/headers';
 import {notFound} from 'next/navigation';
 import {AccountTile,CreditMeter,NextVisit,Timeline} from '@/components/booking/Patterns';
-import {Link} from '@/components/controls/actions';
+import {ActionLink,Link} from '@/components/controls/actions';
+import {Icon} from '@/components/Icon';
 import {Shell} from '@/components/shell/Shell';
 import {lessonFixtures,requestPolicy,type Discipline} from '@/content/expanded-fixtures';
 import {venueShell} from '@/config/venue-shell';
@@ -56,7 +57,7 @@ export async function AccountFlow({locale,view,query}:{locale:Locale;view:Accoun
   const keep=new URLSearchParams([...query].filter(([key])=>['id','entitlement','date','month','time'].includes(key)));
   return <Shell locale={locale} route="bookings" languageHref={accountPath(other,view,keep)}>
     <main id="main-content" tabIndex={-1} className={r.main}>
-      <div className={r.top}><a className="cp-label" href={accountPath(locale,'home')}>{locale==='fr'?'Mon espace':'My bookings'}</a>
+      <div className={r.top}><ActionLink href={accountPath(locale,'home')} kind="secondary"><Icon name="chevron-left" size={16}/>{locale==='fr'?'Mon espace':'My bookings'}</ActionLink>
         <SampleBadge detail={locale==='fr'?'Aperçu privé · aucun message réel':'Private preview · no real messages'}/></div>
       <View locale={locale} view={view} query={query} owner={owner}/>
     </main>
@@ -102,7 +103,7 @@ async function View({locale,view,query,owner}:{locale:Locale;view:AccountView;qu
       {issue && <Notice tone="error" focus title={issue==='email'?l('Adresse non valide','Invalid address'):l('Référence non valide','Invalid reference')}/>}
       <form className={s.form} action={action} method="post">
         <input type="hidden" name="intent" value="guest-access"/>
-        <label>{l('Référence','Reference')}<input name="reference" required pattern="[Cc][Pp]-[A-Za-z0-9-]{4,40}" placeholder="CP-…" autoComplete="off"/></label>
+        <label>{l('Référence','Reference')}<input name="reference" required pattern="[Cc][Pp]-[A-Za-z0-9\-]{4,60}" placeholder="CP-…" autoComplete="off"/></label>
         <label>{l('E-mail fictif utilisé','Fictional email used')}<input type="email" name="email" required autoComplete="email"/></label>
         <button type="submit" className={'cp-label '+c.button+' '+c.primary}>{l('Recevoir un lien d’accès','Send me an access link')}</button>
       </form>
@@ -186,6 +187,8 @@ async function View({locale,view,query,owner}:{locale:Locale;view:AccountView;qu
     </form>}
     {!owner.account && <ChoiceLink href={accountPath(locale,'signIn',{next:accountPath(locale,'home')})} icon="user"
       eyebrow={l('Garder l’historique','Keep the history')} title={l('Associer à un compte','Link to an account')} detail={l('Se connecter avec la même adresse','Sign in with the same address')}/>}
+    {owner.account && !owner.grant && <ChoiceLink href={accountPath(locale,'guest')} icon="link" eyebrow={l('Réservé sans compte ?','Booked without an account?')}
+      title={l('Ajouter une réservation','Add a booking')} detail={l('Référence et même adresse e-mail, une seule fois','Reference and the same email, once')}/>}
     <div className={s.tiles}>
       <AccountTile title={l('Réservations','Bookings')} metric={String(upcoming.length)} detail={l('à venir','upcoming')} href="#reservations"/>
       <AccountTile title={l('Devis','Quotes')} metric={String(records.quotes.length)} detail={l('suivis','tracked')} href="#devis"/>
@@ -270,7 +273,7 @@ function Booking({locale,l,hold,query,action}:{locale:Locale;l:L;hold:CustomerHo
 
 async function Lessons({locale,l,owner,query,action}:{locale:Locale;l:L;owner:CurrentOwner;query:URLSearchParams;action:string}) {
   const list=await entitlementsFor({guestId:owner.guestId,accountId:owner.account?.id});
-  const chosen=list.find(item=>item.id===query.get('entitlement'))??list.find(item=>!item.expired&&item.remaining>0);
+  const chosen=list.find(item=>item.id===query.get('entitlement'))??list.find(item=>!item.expired&&item.remaining>0)??list[0];
   const booked=query.get('booked'),issue=query.get('issue');
   const notices=<>
     {booked && <Notice tone="success" focus title={l('Cours réservé avec un crédit','Lesson booked with a credit')}>{l('Référence ','Reference ')}{booked}</Notice>}

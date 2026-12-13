@@ -48,3 +48,8 @@
 .grid :focus-visible{outline:2px solid var(--cp-fg-accent);outline-offset:2px}
 @media(min-width:960px){.grid{grid-template-columns:35% 60%;justify-content:space-between}.intro{position:sticky;top:8rem}}
 @media(max-width:389px){.choice{padding:var(--cp-space-12);gap:var(--cp-space-8)}}
+
+.months{display:grid;gap:var(--cp-space-24);grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr))}
+.calendar a[aria-current]{background:var(--cp-action-primary-bg);color:var(--cp-action-primary-fg);border-radius:999px}
+.calendar a[data-range]{background:var(--cp-bg-sunken)}
+.stack>.choice,.stack>form>.choice{max-inline-size:none;inline-size:100%}

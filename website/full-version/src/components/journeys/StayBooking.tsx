@@ -112,7 +112,7 @@ export async function StayBooking({locale,query,current,record}:{
       </nav>
     </Panel>
 
-    <section id="sejour" className={r.picker+' '+s.panel} aria-label={l('Séjour · Arrivée et départ','Stay · Arrival and departure')}>
+    <section id="sejour" className={b.panel+' '+s.panel+' '+s.calendar} aria-label={l('Séjour · Arrivée et départ','Stay · Arrival and departure')}>
       <div className={s.stack}>
         <div className={r.row}>
           {anchor>floor?<a className={b.round} href={state({month:shiftMonth(anchor,-1).slice(0,7)})} aria-label={l('Mois précédent','Previous month')}>
@@ -120,7 +120,7 @@ export async function StayBooking({locale,query,current,record}:{
           <a className={b.round} href={state({month:shiftMonth(anchor,1).slice(0,7)})} aria-label={l('Mois suivant','Next month')}>
             <Icon name="chevron-right"/></a>
         </div>
-        <div className={s.tiles}>{month(anchor)}{month(shiftMonth(anchor,1))}</div>
+        <div className={s.months}>{month(anchor)}{month(shiftMonth(anchor,1))}</div>
         <p className="cp-small">{l('Barré : nuit complète pour cette chambre','Crossed out: night full for this room')}</p>
         <form method="get" action={bookingPath(locale,'stay','stay')+'#sejour'} className={s.form+' '+s.row}>
           <input type="hidden" name="room" value={room.key}/>

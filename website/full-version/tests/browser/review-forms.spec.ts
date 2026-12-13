@@ -56,3 +56,21 @@ test('contact shows the sending state while the review action is pending',async(
   await expect(page.getByRole('button',{name:'Validating…'})).toBeDisabled();
   await expect(page.getByText('Preview · Your enquiry was validated.')).toBeVisible();
 });
+
+test('alerts are stored once per list and stay distinct between Studio and Vehicles',async({page})=>{
+  const email='alerts-'+Date.now()+'@example.test';
+  const subscribe=async(name:string)=>{
+    await page.goto('/en/coming-soon');
+    const card=page.getByRole('article').filter({has:page.getByRole('heading',{name})});
+    await card.getByLabel('Email address').fill(email);
+    await card.getByRole('checkbox').check();
+    await card.getByRole('button',{name:'Keep me informed'}).click();
+    return card;
+  };
+  await expect((await subscribe('Music studio')).getByText('Preview · Your alert request was validated.')).toBeVisible();
+  await expect((await subscribe('Music studio')).getByText('Preview · This address is already subscribed to this alert.')).toBeVisible();
+  await expect((await subscribe('Vehicle hire')).getByText('Preview · Your alert request was validated.')).toBeVisible();
+  await page.goto('/en/my-bookings/private-preview/outbox');
+  await expect(page.getByRole('main')).toContainText('Studio alert on');
+  await expect(page.getByRole('main')).not.toContainText(email);
+});

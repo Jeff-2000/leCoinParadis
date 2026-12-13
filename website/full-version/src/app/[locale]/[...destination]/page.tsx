@@ -92,7 +92,12 @@ export default async function Destination({params,searchParams}: Props) {
   }
   const route=shellRouteAt(locale,path);
   if(!route) notFound();
-  if(route==='legal'||route==='privacy'||route==='terms'||route==='cookies')return <Shell locale={locale} route={route}><LegalPage locale={locale} route={route}/></Shell>;
+  if(route==='legal'||route==='privacy'||route==='terms'||route==='cookies'){
+    // A validated same-site return path restores the exact checkout or account step.
+    const from=firstValue(await searchParams,'from')||undefined;
+    const other=locale==='fr'?'en':'fr';
+    return <Shell locale={locale} route={route} languageHref={shellPath(other,route)}><LegalPage locale={locale} route={route} from={from}/></Shell>;
+  }
   if(route==='nights') {
     const search=await searchParams;
     const query=new URLSearchParams();

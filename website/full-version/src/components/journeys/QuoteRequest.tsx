@@ -4,6 +4,7 @@ import {accountPath} from '@/i18n/account-routes';
 import {shellPath} from '@/i18n/shell-routes';
 import {draftCookie} from '@/server/account/access';
 import {quoteServices} from '@/server/booking/quote';
+import {Link} from '@/components/controls/actions';
 import {Notice} from './Journey';
 import c from '@/components/controls/controls.module.css';
 import s from './journeys.module.css';
@@ -44,11 +45,14 @@ function QuoteForm({locale,draft,context,service,issue,l}:{locale:Locale;draft:R
       <span className="cp-small" id="quote-email-hint">{l('Utilisez une adresse fictive (example.com ou .test).','Use a fictional address (example.com or .test).')}</span>
     </label>
     <label className={s.row}><input type="checkbox" name="consent" value="yes" required/>
-      <span>{l('J’accepte que ces informations servent uniquement à préparer ce devis. ','I agree that these details are used only to prepare this quote. ')}
-        <a href={shellPath(locale,'privacy')}>{l('Confidentialité','Privacy')}</a></span>
+      <span>{l('J’accepte que ces informations servent uniquement à préparer ce devis.','I agree that these details are used only to prepare this quote.')}</span>
     </label>
     <p className="cp-small">{l('Aucun créneau n’est bloqué et aucun paiement n’est demandé avant votre acceptation.',
-      'Nothing is held and no payment is requested until you accept.')} <a href={accountPath(locale,'home')}>{l('Mon espace','My bookings')}</a></p>
+      'Nothing is held and no payment is requested until you accept.')}</p>
+    <div className={s.row}>
+      <Link href={shellPath(locale,'privacy')+'?'+new URLSearchParams({from:shellPath(locale,'quote')})} icon="shield-check">{l('Confidentialité','Privacy')}</Link>
+      <Link href={accountPath(locale,'home')} icon="arrow-right">{l('Mon espace','My bookings')}</Link>
+    </div>
     <button type="submit" className={'cp-label '+c.button+' '+c.primary}>{l('Envoyer la demande','Send the request')}</button>
   </form>;
 }
