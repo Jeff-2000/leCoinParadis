@@ -46,4 +46,12 @@ Run `pnpm verify` with the project Playwright browser installed. For targeted te
 
 The table uses a dedicated party view and a native numeric stepper. Selection is committed on Continue. Restaurant receipts replace the beauty examples. Late funds always go to reconciliation even where a reference depicts confirmation. No real sign-in, checkout redirect or real contact capture. Operational time, fictional prices and the Bonoumin location supersede sample artwork. The registry and local .evidence/p5/ comparison report distinguish visual references from measured checks. Figma is read-only. Screenshots, logs and databases remain private.
 
+## Independent acceptance changes
+
+The retry window can outlast the released seating after a verified terminal payment failure. If another guest claims the seats before retry, checkout keeps the original reference and offers another seating. It keeps the date and party size when returning to the calendar. The retry creates no payment or booking in that case. A retry deadline describes the time available for retry, since the seat is released.
+
+On compact payment layouts the receipt comes before payment options. The selection-change link follows the payment controls in both reading and tab order. The booking skip link scrolls below the sticky header. The language menu displays the active language as a status label and links to the alternate language.
+
+The independent script trace attributed the declared-to-requested difference to a Next.js `nomodule` polyfill. Chrome skipped all 39,473 gzip bytes of that script on Home, the booking chooser and the calendar. The existing caps apply to measured initial JavaScript. See the private Phase 5 evidence for the browser and CI runs.
+
 Phase 6 requires Jeff’s separate approval.

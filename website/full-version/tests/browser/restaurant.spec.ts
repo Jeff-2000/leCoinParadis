@@ -36,6 +36,15 @@ async function pay(page: Page, method: PaymentMethod, member = false) {
   await state(page,'payment');
   await expect(page.getByRole('radio')).toHaveCount(3);
   await page.locator('input[name=method][value="'+method+'"]').check();
+  if(method==='wave' && page.viewportSize()!.width===390){
+    const edit=page.getByRole('link',{name:'Modifier la sélection'});
+    expect((await edit.boundingBox())!.y).toBeGreaterThan((await intent(page,'pay').boundingBox())!.y);
+    await intent(page,'pay').focus();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link',{name:/Confidentialité/}).first()).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(edit).toBeFocused();
+  }
   await intent(page,'pay').click();
   await state(page,'pending');
 }
@@ -171,6 +180,9 @@ test('keyboard, contact correction, alternative day and quote boundary',async ({
   const full = await db.bookingHold.findFirstOrThrow({where:{policyVersion:'fixture-blackout'}});
   await page.goto('/en/restaurant/book?date='+full.startsAt.toISOString().slice(0,10));
   await expect(page.getByRole('main')).toContainText('Sold out for this party');
+  const alternative = page.getByRole('link',{name:/Alternative/});
+  const month = page.getByRole('heading',{name:'Choose a date'});
+  expect((await alternative.boundingBox())!.y).toBeLessThan((await month.boundingBox())!.y);
   await page.getByRole('link',{name:/Alternative/}).click();
   await expect(page.locator('a[data-time]').first()).toBeVisible();
   await table(page,9,'en');

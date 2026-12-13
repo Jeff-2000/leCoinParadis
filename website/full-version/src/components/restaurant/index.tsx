@@ -19,8 +19,10 @@ type Props={locale:Locale;stage:Stage;search:Record<string,string|string[]|undef
 function Chooser({locale}:{locale:Locale}){
   const fr=locale==='fr';
   return <section className={s.chooser}>
-    <h1 className="cp-display-l">{fr?'Que souhaitez-vous réserver ?':'What would you like to book?'}</h1>
-    <p className="cp-body">{business.location}</p>
+    <div>
+      <h1 className="cp-display-l">{fr?'Que souhaitez-vous réserver ?':'What would you like to book?'}</h1>
+      <p className="cp-body">{business.location}</p>
+    </div>
     <div className={s.collection}>{([
       ['table',images.restaurant,'Réserver une table','Book a table','Restaurant','Restaurant'],
       ['treatment',images.beauty,'Choisir un soin','Choose a treatment','Esthétique et coiffure','Beauty and hair'],
@@ -83,7 +85,7 @@ export async function RestaurantFlow({locale,stage,search}:Props){
     else if(stage==='payment'||state==='edit'||state==='emailError')back=stagePath(locale,'checkout');
     else if(stage==='checkout')back=stagePath(locale,'table');
     content=<RestaurantCheckout locale={locale} hold={hold} state={state} action={action}
-      contact={{name:'Alex',email:'alex@example.com'}} method={tracked?.method} providerExpired={last?.state==='expired'} bookingReference={booking?.reference}
+      contact={{name:'Alex',email:'alex@example.com'}} method={tracked?.method} providerExpired={last?.state==='expired'} retryUnavailable={stage==='status' && search.issue==='1'} bookingReference={booking?.reference}
       lastAttemptId={last?.id} reference={state==='confirmed'?booking?.reference:tracked?.providerReference}/>;
   }
   return <Shell locale={locale} route={stage==='book'?'book':'table'} languageHref={stagePath(other,stage)+(query.size?'?'+query:'')}>

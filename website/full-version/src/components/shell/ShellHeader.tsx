@@ -39,7 +39,6 @@ export function ShellHeader({locale,home,links,languageHref,bookingHref,glass,bo
   const fr=locale==='fr';
   const theme=fr?'Thème':'Theme';
   const language=fr?'Langue':'Language';
-  const here=links.find(link=>link.active)?.href??languageHref;
   const close=<button className={chrome.iconButton} type="button" data-dialog-close aria-label={t('t/447')}><Icon name="close"/></button>;
   const modeButtons=(check:boolean)=>modes.map(mode=><button key={mode.key} type="button" className="cp-label"
     data-shell-mode={mode.key} aria-pressed={mode.key==='system'} suppressHydrationWarning>
@@ -59,11 +58,13 @@ export function ShellHeader({locale,home,links,languageHref,bookingHref,glass,bo
               <Icon name="globe" size={18}/>{locale.toUpperCase()}<Icon name="chevron-down" size={16}/>
             </a>
             <dialog id="language-dialog" data-panel className={[styles.panel,styles.options].join(' ')} aria-label={language}>
-              {languages.map(([key,name])=><a key={key} className="cp-label" lang={key} hrefLang={key}
-                href={key===locale?here:languageHref} data-shell-language={key===locale?undefined:''}
-                aria-current={key===locale?'true':undefined}>
-                <span className="cp-eyebrow">{key}</span>{name}<Icon name="check" size={18}/>
-              </a>)}
+              {languages.map(([key,name])=>key===locale?
+                <span key={key} className="cp-label" lang={key} aria-current="true">
+                  <span className="cp-eyebrow">{key}</span>{name}<Icon name="check" size={18}/>
+                </span>:
+                <a key={key} className="cp-label" lang={key} hrefLang={key} href={languageHref} data-shell-language>
+                  <span className="cp-eyebrow">{key}</span>{name}<Icon name="check" size={18}/>
+                </a>)}
             </dialog>
           </div>
           <div className={[styles.themeTool,styles.anchor].join(' ')}>

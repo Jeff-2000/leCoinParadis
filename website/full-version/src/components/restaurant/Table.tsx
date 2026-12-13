@@ -75,6 +75,8 @@ export async function Table({locale,query,group,token,current}:Props){
       <ActionLink kind="outline" href={href(selected,maxParty)}>{fr?'Modifier le groupe':'Change party size'}</ActionLink>
     </div>:<div className={s.stack}>
       {query.has('issue')&&<p role="alert">{fr?'La disponibilité a changé. Choisissez un autre horaire.':'Availability changed. Choose another time.'}</p>}
+      {full&&<div role="status" className={b.panel}><strong>{fr?'Complet pour ce groupe':'Sold out for this party'}</strong>
+        {alternative&&<ActionLink href={href(alternative.date)}>{fr?'Autre date':'Alternative'} · {label(alternative.date,true)}</ActionLink>}</div>}
       <div className={s.picker}>
         <section className={s.month}>
           <h2 className="cp-eyebrow">{fr?'Choisissez une date':'Choose a date'}</h2>
@@ -102,8 +104,6 @@ export async function Table({locale,query,group,token,current}:Props){
           <a key={slot.id} data-time={slot.time} aria-current={slot===time?'true':undefined} className={b.slot+' cp-label'} href={href(selected,size,slot.time)}>{clock(slot.time)}</a>)}
         </div>
       </div>
-      {full&&<div role="status" className={b.panel}><strong>{fr?'Complet pour ce groupe':'Sold out for this party'}</strong>
-        {alternative&&<ActionLink href={href(alternative.date)}>{fr?'Autre date':'Alternative'} · {label(alternative.date,true)}</ActionLink>}</div>}
       <a href={href(selected,size,time?.time)+'&choose=1'} className={s.choice}>
         <Icon name="sparkle"/><span><small className="cp-eyebrow">{fr?'Réservation':'Booking'}</small>
         <strong className="cp-heading-2">{Array.from({length:maxParty},(_,i)=>String(i+1).padStart(2,'0')).join(' · ')}</strong>

@@ -67,7 +67,9 @@ export async function POST(request:NextRequest,{params}:Context) {
     try{
       await engine.startPayment(token,id,{method:method.data,requestKey:last?.id??'initial'});
     }catch(error){
-      recoverable(error);
+      if(recoverable(error)==='unavailable' && result==='decline'){
+        return go(stagePath(locale,'status')+'?issue=1');
+      }
     }
     return send('status');
   }

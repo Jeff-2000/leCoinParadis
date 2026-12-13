@@ -69,7 +69,7 @@
 .panel:not(:modal) [data-dialog-close] { display:none; }
 
 .options { inline-size:max-content;min-inline-size:200px; }
-.options > :is(a,button) {
+.options > :is(a,button,[aria-current]) {
   inline-size:100%;
   min-block-size:var(--target);
   display:flex;

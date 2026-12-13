@@ -43,7 +43,7 @@
   .layout {column-gap:var(--cp-space-24);grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
   .options .choice {gap:var(--cp-space-12);}
 }
-@media(max-width:767px) {
+@media(max-width:1023px) {
   .checkout,.layout,.intro {gap:var(--cp-space-16);}
   .layout {grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "options" "receipt";}
   .checkout[data-checkout-state="payment"] .layout {grid-template-areas:"intro" "receipt" "options";}

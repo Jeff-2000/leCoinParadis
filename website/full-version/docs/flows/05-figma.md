@@ -42,11 +42,10 @@ Each state links to the [development sitemap](https://www.figma.com/board/1UR3RX
 
 ## Reference evidence
 
-Read-only FigJam section 23:175 was inspected. The Figma MCP seat limit interrupted the remaining reads. The private registry at `.evidence/p5/figma/references.json` records node, route, viewport, file, pixel dimensions and provenance. Native Figma frames show a bounded prototype viewport, while browser captures include scrollable content. Compare the first viewport at matching scale. Tall public-page exports may be downscaled to 1,440 pixels on their longer side.
+The original Phase 5 pass inspected FigJam section 23:175 and captured 81 current Figma references. The independent read-only pass retrieved the eight missing frames and refreshed all 19 archived references. It inspected all 432 baseline browser captures against 108 source frames. Tall public-page exports can be downscaled. Compare the first viewport at matching proportions.
 
-- 81/108 direct Figma screenshots saved in `.evidence/p5/figma/`, one PNG per node ID using a hyphen.
-- 19 additional historical renders available from earlier review sessions. They cannot verify current master bindings or exact parity. Nodes 343:37, 343:41, 343:55, 343:57, 343:59, 343:61, 343:63, 343:65, 343:20, 343:21, 343:16, 343:17, 343:7, 343:8, 343:9, 343:12, 343:13, 343:23, 343:25.
-- 8 missing renders at the requested widths. Nodes 343:39, 343:45, 343:47, 343:48, 343:49, 343:52, 343:53, 343:19.
+The private `.evidence/p5/acceptance-visual/index.html` contains the comparison sheets and its `coverage.csv` records reference provenance. Original screenshots and logs remain available in `.evidence/p5/`.
+
 - Design context returned for 17 nodes, variable definitions for 13 and interaction context for 17. Remaining reads unverified. A successful response establishes source availability only.
 
 | Node | Design context | Variables | Interaction context |
@@ -74,6 +73,6 @@ Read-only FigJam section 23:175 was inspected. The Figma MCP seat limit interrup
 The private review uses a disposable PostgreSQL database and loopback server with WebGL disabled and reduced motion enabled. The four runs separate language and theme. Each screen is resized to 320 × 568, 390 × 844, 768 × 1024 and 1440 × 960. The review measures document overflow, target bounds within main content, active language, resolved color scheme and serious or critical axe results. Browser review files are local only, under `.evidence/p5/`:
 
 - `compare.html` presents the reference and browser image side by side. `coverage.csv` lists checks and paths. A clear automated row does not establish exact visual equivalence.
-- The calendar uses a live party input on the same screen. The dedicated group view uses the same URL with `?choose=1`. Saturday uses a seeded Saturday. The seven required 44 px date targets account for 308 px before borders, so the 320 px calendar extends into the side gutters.
+- The independent review brought the wide booking chooser to two photo columns alongside the introduction, stacked checkout at tablet widths, and raised sold-out recovery above the calendar. The calendar uses a live party input on the same screen. The dedicated group view uses the same URL with `?choose=1`. Saturday uses a seeded Saturday. The seven required 44 px date targets account for 308 px before borders, so the 320 px calendar extends into the side gutters.
 - On phone checkout, the simulation label, deadline and explicit privacy link add vertical space. The approved sample massage becomes a Restaurant receipt. The server's full confirmation reference can wrap, unlike the short design example. The transfer amount and seating summary remain on opaque surfaces.
 - Payment images exercise Wave through the Fake adapter. The private tests simulate provider statuses and amount mismatch in the fixture database. Expiration screenshots set the disposable hold state to expired. These images do not establish actual deadline behavior, verification security or concurrency. Those require separate engine tests.
