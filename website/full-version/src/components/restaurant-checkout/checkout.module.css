@@ -92,10 +92,11 @@
   background:var(--cp-bg-sunken);
   border-radius:var(--cp-radius-pill);
 }
-.receipt dl dt [data-icon] {
+.checkout .receipt dl dt [data-icon] {
   padding:0;
   inset-inline-start:var(--cp-space-8);
   transform:translateY(-50%) scale(.75);
+  border-radius:0;
   box-shadow:none;
 }
 .receipt dl:first-of-type {gap:var(--cp-space-24);}

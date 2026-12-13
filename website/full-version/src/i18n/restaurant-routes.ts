@@ -16,7 +16,7 @@ export const stageAt = (locale:Locale,path:string) =>
 
 export function selection(search:Record<string,string|string[]|undefined>) {
   const query = new URLSearchParams();
-  for(const key of ['date','month','time','party','review','issue']) {
+  for(const key of ['date','month','time','party','choose','review','issue']) {
     const value=search[key];
     if(typeof value==='string' && /^[0-9:-]{1,10}$/.test(value)) query.set(key,value);
   }

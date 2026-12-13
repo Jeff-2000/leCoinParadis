@@ -57,6 +57,7 @@ for (const [index,method] of (['card','wave','orange_money'] as const).entries()
     await page.setViewportSize({width:[1440,390,768][index]!,height:900});
     await page.emulateMedia({colorScheme:index===0?'light':'dark'});
     const holdId = await table(page,index,locale);
+    await expect(page.getByRole('timer')).toHaveText(/^\d+:\d{2}$/);
     const deadline = await page.locator('[data-deadline]').getAttribute('data-deadline');
     await page.reload();
     await expect(page.locator('[data-deadline]')).toHaveAttribute('data-deadline',deadline!);
@@ -143,6 +144,10 @@ for (const [index,exception] of (['declined','expired','late','conflict'] as con
 test('keyboard, contact correction, alternative day and quote boundary',async ({page})=>{
   await page.setViewportSize({width:320,height:568});
   await page.goto('/en/restaurant/book');
+  await page.locator('a[href*="choose=1"]').click();
+  await expect(page.getByRole('heading',{name:'Your party'})).toBeVisible();
+  await page.getByRole('main').locator('a[href*="party=3"]').click();
+  await expect(page.locator('#party')).toHaveValue('3');
   for (const size of [1,3,4,5]) {
     const party = page.locator('#party');
     await party.fill(String(size));
@@ -185,6 +190,7 @@ test.describe('native form fallback',()=>{
 test('checkout switches preserve the hold, selected method and pending reference',async ({page})=>{
   await page.setViewportSize({width:1440,height:960});
   const holdId = await table(page,11);
+  await expect(page.getByRole('timer')).toHaveText(/^\d+:\d{2}$/);
   const deadline = await page.locator('[data-deadline]').getAttribute('data-deadline');
   await intent(page,'guest').click();
   await intent(page,'details').click();

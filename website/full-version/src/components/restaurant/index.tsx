@@ -9,26 +9,30 @@ import {shellPath} from '@/i18n/shell-routes';
 import type {Locale} from '@/i18n/locales';
 import {restaurantEnabled} from '@/server/booking/restaurant';
 import {visit,blocked,outcome} from '@/server/booking/visit';
+import {Visual} from '../brand-pages/editorial';
+import {art,images} from '../brand-pages/content';
+import {business} from '@/config/business';
 import {Table} from './Table';
 import s from './restaurant.module.css';
 
 type Props={locale:Locale;stage:Stage;search:Record<string,string|string[]|undefined>};
 function Chooser({locale}:{locale:Locale}){
   const fr=locale==='fr';
-  return <div className={s.grid}>
-    <div className={s.intro}><span className="cp-eyebrow">Le Coin Paradis</span>
-      <h1 className="cp-display-l">{fr?'Réserver':'Book a visit'}</h1></div>
-    <div className={s.stack}>{([
-      ['table','utensils','Réserver une table','Book a table','Restaurant','Restaurant'],
-      ['treatment','scissors','Choisir un soin','Choose a treatment','Esthétique et coiffure','Beauty and hair'],
-      ['spa','leaf','Demander une disponibilité','Ask about availability','Bien-être','Wellness'],
-      ['nights','bed','Choisir mes dates','Choose dates','Hébergement','Accommodation'],
-      ['music','music','Découvrir les cours','Explore lessons','Piano et chant','Piano and singing'],
-    ] as const).map(([route,icon,title,en,caption,english])=><a key={route} href={shellPath(locale,route)}
-      className={s.choice}>
-      <Icon name={icon}/><span><small className="cp-eyebrow">{fr?caption:english}</small><br/>{fr?title:en}</span><Icon name="arrow-right"/>
+  return <section className={s.chooser}>
+    <h1 className="cp-display-l">{fr?'Que souhaitez-vous réserver ?':'What would you like to book?'}</h1>
+    <p className="cp-body">{business.location}</p>
+    <div className={s.collection}>{([
+      ['table',images.restaurant,'Réserver une table','Book a table','Restaurant','Restaurant'],
+      ['treatment',images.beauty,'Choisir un soin','Choose a treatment','Esthétique et coiffure','Beauty and hair'],
+      ['spa',art.wellness,'Demander une disponibilité','Ask about availability','Bien-être','Wellness'],
+      ['nights',art.stays,'Choisir mes dates','Choose dates','Hébergement','Accommodation'],
+      ['music',art.music,'Découvrir les cours','Explore lessons','Piano et chant','Piano and singing'],
+    ] as const).map(([route,image,title,en,caption,english])=><a key={route} href={shellPath(locale,route)}>
+      <Visual image={image} priority={route==='table'}/>
+      <span className={s.row+' cp-heading-2'}>{fr?caption:english}<Icon name="arrow-up-right"/></span>
+      <span className="cp-body">{fr?title:en}</span>
     </a>)}</div>
-  </div>;
+  </section>;
 }
 
 export async function RestaurantFlow({locale,stage,search}:Props){
@@ -47,7 +51,12 @@ export async function RestaurantFlow({locale,stage,search}:Props){
   else if(stage==='table'||stage==='group'){
     if(record && blocked(record))redirect(stagePath(locale,'status'));
     const current=record && ['held','retryable'].includes(record.hold.state)?record.hold.id:undefined;
-    if(stage==='group')back=stagePath(locale,'table');
+    if(stage==='group'||query.has('choose')){
+      const previous=new URLSearchParams(query);
+      previous.delete('choose');
+      if(stage==='group')previous.delete('party');
+      back=stagePath(locale,'table')+'?'+previous;
+    }
     if(current && record && !query.has('date')){
       const date=record.hold.startsAt.toISOString();
       query.set('date',date.slice(0,10));
@@ -70,7 +79,8 @@ export async function RestaurantFlow({locale,stage,search}:Props){
     else if(stage!=='checkout')redirect(stagePath(locale,'checkout'));
     else state=search.invalid==='1'?'emailError':search.edit==='1'?'edit':profile??'checkout';
     if(state==='edit'||state==='emailError')query.set(state==='edit'?'edit':'invalid','1');
-    if(stage==='payment'||state==='edit'||state==='emailError')back=stagePath(locale,'checkout');
+    if(state==='confirmed')back=shellPath(locale,'home');
+    else if(stage==='payment'||state==='edit'||state==='emailError')back=stagePath(locale,'checkout');
     else if(stage==='checkout')back=stagePath(locale,'table');
     content=<RestaurantCheckout locale={locale} hold={hold} state={state} action={action}
       contact={{name:'Alex',email:'alex@example.com'}} method={tracked?.method} providerExpired={last?.state==='expired'} bookingReference={booking?.reference}
@@ -79,7 +89,7 @@ export async function RestaurantFlow({locale,stage,search}:Props){
   return <Shell locale={locale} route={stage==='book'?'book':'table'} languageHref={stagePath(other,stage)+(query.size?'?'+query:'')}>
     <main id="main-content" tabIndex={-1} className={s.main} data-stage={state??stage} data-task={record?.hold.id}>
       <div className={s.top}>
-        <ActionLink href={back} kind="secondary"><Icon name="chevron-left" size={16}/>{fr?'Retour':'Back'}</ActionLink>
+        <ActionLink href={back} kind="secondary"><Icon name="chevron-left" size={16}/>{state==='confirmed'?(fr?'Accueil':'Home'):(fr?'Retour':'Back')}</ActionLink>
         <div className="cp-small">Données fictives / Sample data{state&&<><br/>Paiement simulé / Simulated payment</>}</div>
       </div>
       {content}

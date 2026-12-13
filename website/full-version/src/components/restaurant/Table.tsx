@@ -43,6 +43,23 @@ export async function Table({locale,query,group,token,current}:Props){
   const money=(amount:number)=>amount.toLocaleString(fr?'fr-FR':'en-GB')+' FCFA';
   const full=showingSelection&&!onDay.some(slot=>slot.remaining>=size);
   const alternative=slots.find(slot=>slot.remaining>=size && slot.date>selected)??slots.find(slot=>slot.remaining>=size);
+  if(!group && query.get('choose')==='1')return <div className={s.grid}>
+    <div className={s.intro}>
+      <span className="cp-eyebrow">{fr?'Réservation':'Booking'}</span>
+      <h1 className="cp-display-l">{fr?'Votre groupe':'Your party'}</h1>
+      <p>{money(priceXof)} {fr?'par personne':'per guest'}</p>
+    </div>
+    <div className={s.stack}>
+      {Array.from({length:maxParty+1},(_,i)=>i+1).map(count=>
+        <a key={count} href={href(selected,count)} className={s.choice} aria-current={size===count?'true':undefined}>
+          <Icon name="sparkle"/>
+          <span><small className="cp-eyebrow">{count>maxParty?(fr?'Devis':'Quote'):(fr?'Réservation':'Booking')}</small>
+            <strong className="cp-heading-2">{String(count).padStart(2,'0')}{count>maxParty?' +':''}</strong>
+            {fr?'personne':'guest'}{count>1?'s':''}
+          </span><Icon name="arrow-right"/>
+        </a>)}
+    </div>
+  </div>;
   const quote=new URLSearchParams({party:String(size),date:selected});
   if(onDay.some(slot=>slot.time===query.get('time')))quote.set('time',query.get('time')!);
   return <div className={s.grid}>
@@ -87,6 +104,11 @@ export async function Table({locale,query,group,token,current}:Props){
       </div>
       {full&&<div role="status" className={b.panel}><strong>{fr?'Complet pour ce groupe':'Sold out for this party'}</strong>
         {alternative&&<ActionLink href={href(alternative.date)}>{fr?'Autre date':'Alternative'} · {label(alternative.date,true)}</ActionLink>}</div>}
+      <a href={href(selected,size,time?.time)+'&choose=1'} className={s.choice}>
+        <Icon name="sparkle"/><span><small className="cp-eyebrow">{fr?'Réservation':'Booking'}</small>
+        <strong className="cp-heading-2">{Array.from({length:maxParty},(_,i)=>String(i+1).padStart(2,'0')).join(' · ')}</strong>
+        {fr?'Modifier le groupe':'Change party size'}</span><Icon name="arrow-right"/>
+      </a>
       <form className={s.party} action={table}>
         <input type="hidden" name="date" value={selected}/>
         <label htmlFor="party" className="cp-label"><Icon name="users"/> {fr?'Convives':'Guests'}</label>
@@ -95,7 +117,7 @@ export async function Table({locale,query,group,token,current}:Props){
           <input id="party" type="number" name="party" required min="1" max="999" defaultValue={size}/>
           <a className={b.round} aria-label={fr?'Ajouter un convive':'Add guest'} href={href(selected,size+1)}><Icon name="plus"/></a>
         </div>
-        <button className={b.slot+' cp-label'}>{fr?'Modifier le groupe':'Change party size'}</button>
+        <button className={b.slot+' cp-label'}>{fr?'Appliquer':'Apply'}</button>
       </form>
       {showingSelection&&<BookingSummary locale={locale} depositLabel={fr?'Acompte ('+business.depositPercent+' %)':'Deposit ('+business.depositPercent+'%)'} rows={[{icon:'calendar',label:'Restaurant',value:label(selected,true)+(time?' · '+clock(time.time):'')},{icon:'users',label:guests,value:money(priceXof)+(fr?' / convive':' / guest')}]}
         amounts={{total:money(total),deposit:money(deposit),balance:money(total-deposit)}}/>}

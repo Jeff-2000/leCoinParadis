@@ -68,3 +68,12 @@ Read-only FigJam section 23:175 was inspected. The Figma MCP seat limit interrup
 | 343:34 | yes | yes | yes |
 | 343:38 | yes | — | yes |
 | 343:54 | yes | — | yes |
+
+## Browser review method and deliberate differences
+
+The private review uses a disposable PostgreSQL database and loopback server with WebGL disabled and reduced motion enabled. The four runs separate language and theme. Each screen is resized to 320 × 568, 390 × 844, 768 × 1024 and 1440 × 960. The review measures document overflow, target bounds within main content, active language, resolved color scheme and serious or critical axe results. Browser review files are local only, under `.evidence/p5/`:
+
+- `compare.html` presents the reference and browser image side by side. `coverage.csv` lists checks and paths. A clear automated row does not establish exact visual equivalence.
+- The calendar uses a live party input on the same screen. The dedicated group view uses the same URL with `?choose=1`. Saturday uses a seeded Saturday. The seven required 44 px date targets account for 308 px before borders, so the 320 px calendar extends into the side gutters.
+- On phone checkout, the simulation label, deadline and explicit privacy link add vertical space. The approved sample massage becomes a Restaurant receipt. The server's full confirmation reference can wrap, unlike the short design example. The transfer amount and seating summary remain on opaque surfaces.
+- Payment images exercise Wave through the Fake adapter. The private tests simulate provider statuses and amount mismatch in the fixture database. Expiration screenshots set the disposable hold state to expired. These images do not establish actual deadline behavior, verification security or concurrency. Those require separate engine tests.
