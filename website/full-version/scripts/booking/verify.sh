@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
+mode=${1:-integration}
+if [[ $# -gt 0 ]]; then shift; fi
+case "$mode" in
+  review) unset CP_BOOKING_TEST_DATABASE_URL ;;
+  integration|browser) ;;
+  *) echo 'Expected integration, browser or review.' >&2; exit 1 ;;
+esac
 
 if [[ -z "${CP_BOOKING_TEST_DATABASE_URL:-}" ]]; then
   if command -v pg_config >/dev/null; then PATH="$(pg_config --bindir):$PATH"; fi
@@ -11,6 +18,10 @@ if [[ -z "${CP_BOOKING_TEST_DATABASE_URL:-}" ]]; then
   done
   test_db_dir=$(mktemp -d /tmp/coinparadis-phase4.XXXXXXXX)
   cleanup() {
+    if [[ -n "${provider_pid:-}" ]]; then
+      kill "$provider_pid" 2>/dev/null || true
+      wait "$provider_pid" 2>/dev/null || true
+    fi
     pg_ctl -D "$test_db_dir/data" -m immediate -w stop >/dev/null 2>&1 || true
     rm -rf -- "$test_db_dir"
   }
@@ -32,8 +43,35 @@ if (url.protocol !== 'postgresql:' || !['localhost', '127.0.0.1', '[::1]'].inclu
 }
 NODE
 
+export CP_RESTAURANT_REVIEW=1
+# CI shares one transient PostgreSQL service. Each suite gets its own fresh
+# schema so integration and browser tests never share reservations.
+if [[ -z "${test_db_dir:-}" ]]; then
+  scoped_url=$(node --input-type=module - <<'NODE'
+import { randomBytes } from 'node:crypto';
+const url = new URL(process.env.CP_BOOKING_TEST_DATABASE_URL);
+url.searchParams.set('schema', 'restaurant_' + randomBytes(10).toString('hex'));
+process.stdout.write(url.href);
+NODE
+)
+  export CP_BOOKING_TEST_DATABASE_URL="$scoped_url"
+fi
 pnpm exec prisma migrate deploy
+pnpm exec node --experimental-strip-types prisma/restaurant.ts
+if [[ "$mode" == browser ]]; then
+  pnpm exec playwright test "$@"
+  exit
+elif [[ "$mode" == review ]]; then
+  CP_PRIVATE_PROVIDER=review node scripts/booking/review-provider.mjs &
+  provider_pid=$!
+  if [[ "${CP_REVIEW_DEV:-}" == 1 ]]; then
+    pnpm dev --hostname 127.0.0.1 -p "${CP_REVIEW_PORT:-3115}"
+  else
+    pnpm start -p "${CP_REVIEW_PORT:-3115}"
+  fi
+  exit
+fi
 pnpm exec node --experimental-strip-types prisma/seed.ts
 # These cases use two real clients and database locks. Allow for shared runner
 # scheduling delays without changing query or transaction timeouts.
-pnpm exec vitest run tests/integration --testTimeout=30000
+pnpm exec vitest run tests/integration --no-file-parallelism --testTimeout=30000

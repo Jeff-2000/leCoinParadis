@@ -1,0 +1,109 @@
+.checkout {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:var(--cp-space-32);
+  overflow-wrap:anywhere;
+}
+.layout {
+  display:grid;
+  grid-template-columns:minmax(0,444fr) minmax(0,770fr);
+  grid-template-areas:"intro options" "receipt options";
+  gap:var(--cp-space-20) min(5vw,var(--cp-space-64));
+  align-items:start;
+}
+.intro,.receipt,.options {
+  min-width:0;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-content:start;
+  gap:var(--cp-space-20);
+}
+.intro {grid-area:intro;}
+.intro > span:first-child,.options legend {color:var(--cp-fg-accent);}
+.intro > p,.caption {color:var(--cp-fg-secondary);}
+.intro > :is(button,a) {width:min(100%,22rem);}
+.deadline {display:flex;align-items:center;gap:var(--cp-space-8);flex-wrap:wrap;}
+.deadline span[role=timer] {color:var(--cp-fg-primary);font-variant-numeric:tabular-nums;}
+.receipt {grid-area:receipt;justify-items:start;}
+.options {grid-area:options;gap:var(--cp-space-12);}
+.options > div,.options > .choice,.receipt > div,.intro > div {max-inline-size:none;}
+.options .choice {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  gap:var(--cp-space-20);
+}
+.options .choice:hover {border-color:var(--cp-border-strong);}
+.options legend {padding:var(--cp-space-12) 0;}
+.options input,.error {scroll-margin-top:var(--cp-space-128);}
+.options .error {color:var(--cp-status-error);}
+.error a {display:flex;align-items:center;min-height:var(--target);color:inherit;}
+.caption {text-align:center;}
+.receipt strong,.options strong,.intro strong {user-select:text;}
+@media(max-width:1023px) {
+  .layout {column-gap:var(--cp-space-24);grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+  .options .choice {gap:var(--cp-space-12);}
+}
+@media(max-width:767px) {
+  .checkout,.layout,.intro {gap:var(--cp-space-16);}
+  .layout {grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "options" "receipt";}
+  .checkout[data-checkout-state="payment"] .layout {grid-template-areas:"intro" "receipt" "options";}
+  .intro > :is(button,a) {width:100%;}
+}
+@media(max-width:389px) {
+  .options .choice {padding:var(--cp-space-12);gap:var(--cp-space-8);}
+  .options .choice > span:first-child {width:var(--cp-space-48);height:var(--cp-space-48);}
+}
+.layout[data-exception] {
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:"intro" "options" "receipt";
+  max-inline-size:40rem;
+}
+.options .hidden {
+  position:absolute;
+  inline-size:1px;
+  block-size:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  padding:0;
+}
+.options label:has(input[type=radio]) {
+  border-radius:var(--cp-radius-md);
+  padding-inline:var(--cp-space-12) var(--cp-space-20);
+}
+.options label:has(input[type=radio]:checked) {
+  background:var(--cp-bg-raised);
+  color:var(--cp-fg-accent);
+}
+.options label input[type=radio]:checked {color:var(--cp-fg-accent);}
+.deadline [role=timer]:not(:empty) {
+  color:var(--cp-fg-accent);
+  padding:var(--cp-space-2) var(--cp-space-8);
+  border:var(--cp-stroke-hairline) solid var(--cp-border-subtle);
+  border-radius:var(--cp-radius-pill);
+}
+.receipt dl:first-of-type dt::before {
+  content:"";
+  position:absolute;
+  inset-inline-start:0;
+  inset-block-start:50%;
+  transform:translateY(-50%);
+  inline-size:var(--cp-space-40);
+  block-size:var(--cp-space-40);
+  background:var(--cp-bg-sunken);
+  border-radius:var(--cp-radius-pill);
+}
+.receipt dl dt [data-icon] {
+  padding:0;
+  inset-inline-start:var(--cp-space-8);
+  transform:translateY(-50%) scale(.75);
+  box-shadow:none;
+}
+.receipt dl:first-of-type {gap:var(--cp-space-24);}
+.receipt dl:first-of-type dt {letter-spacing:0.1em;font-size:var(--cp-size-eyebrow);}
+.receipt dl:first-of-type dd {font-weight:400;}
+.receipt > [data-tone] {max-inline-size:none;}
+.intro [role=status] h1 {font-size:var(--cp-size-h1);line-height:var(--cp-line-h1);}
+@media(min-width:768px) {
+  .intro [role=status] h1 {font-size:var(--cp-size-h2);line-height:var(--cp-line-h2);}
+  .intro [role=status] {padding:min(10%,var(--cp-space-40));}
+}

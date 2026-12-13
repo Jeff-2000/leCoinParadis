@@ -1,0 +1,246 @@
+import type { BookingHold } from '@prisma/client';
+import type { ReactNode } from 'react';
+import { Icon, type IconName } from '@/components/Icon';
+import { ActionLink, Link } from '@/components/controls/actions';
+import { BookingSteps, PaymentOption, StatusHero, Ticket, Timeline } from '@/components/booking/Patterns';
+import { business } from '@/config/business';
+import type { Locale } from '@/i18n/locales';
+import { shellPath } from '@/i18n/shell-routes';
+import type { PaymentMethod } from '@/server/payments/provider';
+import b from '@/components/booking/booking.module.css';
+import c from '@/components/controls/controls.module.css';
+import s from './checkout.module.css';
+
+const outcomes = {
+  pending: ['pending', 'Paiement en cours', 'Payment pending',
+    'Ne payez pas à nouveau. Nous vérifions la transaction.', 'We’re checking your payment. Please don’t pay again.'],
+  confirmed: ['success', 'Réservation confirmée', 'Booking confirmed',
+    'Acompte vérifié · Disponibilité confirmée', 'Deposit verified · Availability confirmed'],
+  decline: ['error', 'Paiement refusé', 'Payment declined',
+    'Le refus est confirmé. Vous pouvez réessayer avant la fin du délai.', 'The decline has been verified. You can try again before the hold ends.'],
+  expired: ['warning', 'Délai expiré', 'Hold expired',
+    'Le créneau a été libéré. Choisissez une nouvelle date ou heure.', 'The table has been released. Choose another date or time.'],
+  uncertain: ['pending', 'Paiement à vérifier', 'Payment unverified',
+    'La réservation n’est pas confirmée. Conservez la référence et ne payez pas à nouveau.', 'Your booking is unconfirmed. Keep the reference and don’t pay again.'],
+  late: ['warning', 'Paiement reçu hors délai', 'Late payment received',
+    'Le créneau a été libéré. L’équipe doit vérifier le paiement. Ne payez pas à nouveau.', 'The table has been released. The team needs to review the payment. Don’t pay again.'],
+  staff: ['pending', 'Vérification manuelle', 'Team review required',
+    'Conservez votre référence. Ne payez pas à nouveau pendant la vérification.', 'Keep this reference. Don’t pay again while the payment is under review.'],
+} as const;
+
+type Outcome = keyof typeof outcomes;
+export type CheckoutState = 'checkout'|'guest'|'member'|'edit'|'emailError'|'payment'|Outcome;
+
+type CheckoutProps = {
+  locale: Locale;
+  state: CheckoutState;
+  hold: BookingHold;
+  action: string;
+  contact: { name:string; email:string };
+  reference?: string;
+  method?: PaymentMethod;
+  lastAttemptId?: string;
+  providerExpired?: boolean;
+  bookingReference?: string;
+};
+
+type Intent = 'guest'|'member'|'edit'|'details'|'payment'|'pay'|'retry'|'refresh';
+
+function Submit({ intent, children }: { intent:Intent; children:ReactNode }) {
+  return <button type="submit" name="intent" value={intent} className={`cp-label ${c.button} ${c.primary}`}>
+    {children}<Icon name="arrow-right" />
+  </button>;
+}
+
+// Native form and anchor variants of the Choice card. Both work without hydration.
+function Choice({ locale, icon, title, detail, ...target }: {
+  locale:Locale; icon:IconName; title:string; detail:string;
+} & ({intent:'member'|'edit'} | {href:string; external?:boolean})) {
+  const className = `${b.choice} ${s.choice}`;
+  const body = <>
+    <span className={b.disk}><Icon name={icon} /></span>
+    <span className={b.details}>
+      <span className="cp-eyebrow">{locale === 'fr' ? 'Réservation' : 'Booking'}</span>
+      <span className="cp-heading-3">{title}</span>
+      <span className="cp-small">{detail}</span>
+    </span>
+    <Icon name="arrow-right" />
+  </>;
+  return 'intent' in target ?
+    <button type="submit" className={className} name="intent" value={target.intent}>{body}</button> :
+    <a className={className} href={target.href} target={target.external ? '_blank' : undefined} rel="noopener">{body}</a>;
+}
+
+function ContactEditor({locale, contact, state}: Pick<CheckoutProps,'locale'|'contact'|'state'>) {
+  const fr = locale === 'fr';
+  const error = state === 'emailError';
+  return <>
+    {error && <div className={s.error} id="checkout-error" role="alert" tabIndex={-1} autoFocus>
+      <strong className="cp-body-strong">{fr ? 'Vérifiez vos coordonnées' : 'Check your details'}</strong>
+      <a className="cp-label" href="#email">{fr ? 'Utilisez l’adresse fictive alex@example.com.' : 'Use the sample address alex@example.com.'}</a>
+    </div>}
+    <div className={c.field}>
+      <label className="cp-label" htmlFor="name">{fr ? 'Prénom fictif' : 'Sample first name'}</label>
+      <input id="name" className="cp-body" name="name" value={contact.name || 'Alex'} readOnly />
+    </div>
+    <div className={c.field}>
+      <label className="cp-label" htmlFor="email">{fr ? 'Adresse e-mail fictive' : 'Sample email address'}</label>
+      <input id="email" type="email" className="cp-body" name="email" required autoComplete="off"
+        aria-invalid={error} aria-describedby="email-hint" defaultValue={error ? '' : contact.email || 'alex@example.com'} />
+      <div id="email-hint" className="cp-small">
+        {fr ? 'Pour cet essai, utilisez uniquement alex@example.com. Aucun e-mail ne sera envoyé.'
+          : 'Use only alex@example.com for this preview. No email will be sent.'}
+      </div>
+    </div>
+    <Submit intent="details">{fr ? 'Enregistrer les coordonnées' : 'Save details'}</Submit>
+  </>;
+}
+
+const methods = ['wave', 'orange_money', 'card'] as const;
+function Payment({locale, method, lastAttemptId, deposit}: Pick<CheckoutProps,'locale'|'method'|'lastAttemptId'> & {deposit:string}) {
+  const fr = locale === 'fr';
+  return <>
+    <input type="hidden" name="lastAttemptId" value={lastAttemptId ?? ''} />
+    <Choice locale={locale} icon="document" title={fr ? 'Conditions de réservation' : 'Booking terms'}
+      detail={fr ? 'Ouvrir dans un nouvel onglet' : 'Open in a new tab'} href={shellPath(locale,'terms')} external />
+    <fieldset className={b.stack}>
+      <legend className={s.hidden}>{fr ? 'Mode de paiement' : 'Payment method'}</legend>
+      {methods.map(key=><PaymentOption key={key} locale={locale} name="method" value={key}
+        defaultChecked={key === (method ?? 'wave')} method={key === 'orange_money' ? 'orange' : key}
+        hintText={key === 'card' ? (fr ? 'Crédit ou débit · simulation' : 'Credit or debit · simulation')
+          : (fr ? 'Paiement mobile simulé' : 'Simulated mobile payment')} />)}
+    </fieldset>
+    <Submit intent="pay">{fr ? 'Payer l’acompte' : 'Pay deposit'} · {deposit}</Submit>
+    <p className={`cp-small ${s.caption}`}><Icon name="lock" size={16}/> {fr ? 'Simulation uniquement. Aucun débit réel.' : 'Simulation only. No real charge.'}</p>
+  </>;
+}
+
+function time(date:Date, locale:Locale) {
+  return date.toLocaleTimeString(locale === 'fr' ? 'fr-FR' : 'en-GB', {
+    timeZone:business.timeZone, hour:'numeric', minute:'2-digit', hour12:locale === 'en',
+  }).replace(':',locale === 'fr' ? ' h ' : ':').replace(/^0(?=\d)/,'').toLowerCase();
+}
+
+function Deadline({locale, hold}:Pick<CheckoutProps,'locale'|'hold'>) {
+  return <p className={`cp-small ${s.deadline}`}>
+    <Icon name="clock" size={16}/>
+    {locale === 'fr' ? 'Créneau retenu jusqu’à' : 'Table held until'} {time(hold.expiresAt,locale)} (Abidjan)
+    <span role="timer" aria-label={locale === 'fr' ? 'Temps restant' : 'Time remaining'} data-deadline={hold.expiresAt.toISOString()}/>
+  </p>;
+}
+
+function StatusActions({locale, state}: {locale:Locale; state:Outcome}) {
+  const fr = locale === 'fr';
+  if(state === 'confirmed') return <ActionLink href={shellPath(locale,'bookings')}>
+    {fr ? 'Mes réservations' : 'My bookings'}<Icon name="arrow-right" />
+  </ActionLink>;
+  if(state === 'expired') return <ActionLink href={shellPath(locale,'table')}>
+    {fr ? 'Choisir un autre créneau' : 'Choose another time'}<Icon name="arrow-right" />
+  </ActionLink>;
+  if(state === 'decline') return <Submit intent="retry">{fr ? 'Réessayer le paiement' : 'Try payment again'}</Submit>;
+  return <Submit intent="refresh">{fr ? 'Vérifier le statut' : 'Check status'}</Submit>;
+}
+
+function isOutcome(state:CheckoutState): state is Outcome {
+  return Object.hasOwn(outcomes,state);
+}
+
+export function RestaurantCheckout(props:CheckoutProps) {
+  const {locale, state, hold, action, contact, reference, method} = props;
+  const fr = locale === 'fr';
+  // An expired payment attempt can be retried only while its original hold is active.
+  const paymentExpired = state === 'decline' && props.providerExpired;
+  const result = paymentExpired ? [
+    'warning', 'Tentative expirée', 'Payment attempt expired',
+    'La tentative a expiré sans paiement. Réessayez avant la fin du délai.',
+    'The payment attempt expired unpaid. Try again before the hold ends.',
+  ] as const : isOutcome(state) ? outcomes[state] : null;
+  const confirmed = state === 'confirmed';
+  const booked = confirmed || Boolean(props.bookingReference);
+  const tracking = reference || 'CP-DEMO-'+hold.id.slice(0,8).toUpperCase();
+  const payment = state === 'payment';
+  const editing = state === 'edit' || state === 'emailError';
+  const exception = result && !confirmed && state !== 'pending';
+  const held = !result || state === 'pending' || state === 'decline';
+  const percent = hold.depositPercent + (fr ? ' %' : '%');
+  const amount = (n:number)=>n.toLocaleString(fr ? 'fr-FR' : 'en-GB') + ' FCFA';
+  const amounts = {total:amount(hold.totalXof), deposit:amount(hold.depositXof), balance:amount(hold.balanceXof)};
+  const date = hold.startsAt.toLocaleDateString(fr ? 'fr-FR' : 'en-GB',{
+    day:'numeric', month:'short', year:'numeric', timeZone:business.timeZone,
+  });
+  const seating = date+' · '+time(hold.startsAt,locale);
+  const rows = [
+    {icon:'calendar', label:fr ? 'Date et heure' : 'Date and time', value:seating},
+    {icon:'users', label:fr ? 'Couverts' : 'Party size', value:String(hold.units)},
+  ];
+  const methodName = method === 'card' ? (fr ? 'Carte bancaire' : 'Credit/debit card')
+    : method === 'orange_money' ? 'Orange Money' : 'Wave';
+  if(method && result && (!booked || confirmed)) rows.push({icon:'wallet',label:fr ? 'Mode de paiement' : 'Payment method',value:methodName});
+  const heading = payment ? (fr ? 'Votre acompte' : 'Your deposit')
+    : state === 'checkout' ? (fr ? 'Vos coordonnées' : 'Your details')
+    : editing ? (fr ? 'Modifier le contact' : 'Edit contact details')
+    : state === 'member' ? (fr ? 'Mon compte simulé' : 'My simulated account')
+    : (fr ? 'Votre contact' : 'Your contact');
+  const editSelection = new URLSearchParams({date:hold.startsAt.toISOString().slice(0,10),
+    time:hold.startsAt.toISOString().slice(11,16),party:String(hold.units)});
+  const ticketStatus = booked ? 'confirmed' : state === 'expired' || state === 'decline' ? 'closed' : 'pending';
+  const ticketLabel = booked ? undefined : !result ? (fr ? 'Créneau retenu' : 'Table held')
+    : paymentExpired ? (fr ? 'Tentative expirée' : 'Attempt expired')
+    : state === 'decline' ? (fr ? 'Refusé' : 'Declined')
+    : state === 'expired' ? (fr ? 'Expiré' : 'Expired')
+    : (fr ? 'En vérification' : 'Under review');
+  return <div className={s.checkout} data-checkout-state={state}>
+    {!exception && <BookingSteps locale={locale} current={confirmed ? 4 : payment || result ? 3 : 2}/>}
+    <form className={s.layout} data-exception={exception || undefined} action={action} method="post" noValidate autoComplete="off">
+      <input type="hidden" name="holdId" value={hold.id}/>
+      <div className={s.intro}>
+        <span className="cp-eyebrow">{fr ? 'Réservation' : 'Booking'}</span>
+        {result && isOutcome(state) ? <>
+          <StatusHero locale={locale} heading="h1" tone={result[0]} title={result[fr ? 1 : 2]}
+            detail={result[fr ? 3 : 4]} reference={tracking}/>
+          <StatusActions locale={locale} state={state}/>
+        </> : <>
+          <h1 className="cp-heading-1">{heading}</h1>
+          {payment && <p className="cp-body">{fr ? 'Étape 3 sur 4' : 'Step 3 of 4'} · {percent} · FCFA</p>}
+          {state === 'checkout' && <>
+            <p className="cp-body">{fr ? 'Étape 2 sur 4 · Créneau retenu' : 'Step 2 of 4 · Table held'}</p>
+            <Submit intent="guest">{fr ? 'Continuer sans compte' : 'Continue as a guest'}</Submit>
+          </>}
+          {(state === 'guest' || state === 'member') && <>
+            <p className="cp-body">{contact.name} · {contact.email}</p>
+            <Submit intent="payment">{fr ? 'Valider mes coordonnées' : 'Confirm my details'}</Submit>
+          </>}
+        </>}
+        {held && <Deadline locale={locale} hold={hold}/>}
+      </div>
+
+      <div className={s.options}>
+        {state === 'checkout' && <Choice locale={locale} intent="member" icon="user"
+          title={fr ? 'Se connecter' : 'Sign in'} detail={fr ? 'Accéder à un compte simulé' : 'Use a simulated account'} />}
+        {editing && <ContactEditor {...props}/>}
+        {(state === 'guest' || state === 'member') && <Choice locale={locale} intent="edit"
+          icon="sparkle" title={fr ? 'Modifier' : 'Edit details'} detail={contact.name}/>}
+        {payment && <Payment {...props} deposit={amounts.deposit}/>}
+        {!result && state !== 'checkout' && <Choice locale={locale} icon="shield-check" href={shellPath(locale,'privacy')} external
+          title={fr ? 'Confidentialité' : 'Privacy'} detail={fr ? 'Ouvrir dans un nouvel onglet' : 'Open in a new tab'} />}
+        {result && <>
+          <Choice locale={locale} icon="ticket" href={shellPath(locale,'contact')}
+            title={fr ? 'Contacter l’équipe' : 'Contact the team'} detail={tracking}/>
+          <Timeline locale={locale} steps={[
+            {state:'done', title:fr ? 'Demande de table' : 'Table request', detail:seating},
+            {state:confirmed ? 'done' : state === 'pending' ? 'current' : 'issue',
+              title:(fr ? 'Acompte · ' : 'Deposit · ')+amounts.deposit, detail:result[fr ? 1 : 2]},
+          ]}/>
+        </>}
+      </div>
+
+      <div className={s.receipt}>
+        <Ticket locale={locale} venue="Le Coin Paradis" service="Restaurant"
+          status={ticketStatus} statusLabel={ticketLabel} rows={rows} amounts={amounts}
+          depositLabel={(fr ? 'Acompte' : 'Deposit')+' ('+percent+')'+(booked ? (fr ? ' · versé' : ' · paid') : '')}
+          reference={props.bookingReference || tracking}/>
+        {!result && <Link href={shellPath(locale,'table')+'?'+editSelection}>{fr ? 'Modifier la sélection' : 'Change selection'}</Link>}
+      </div>
+    </form>
+  </div>;
+}
