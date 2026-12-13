@@ -19,3 +19,11 @@ test('beauty catalogue filters and opens the treatment drawer',async({page})=>{
   await expect(page.getByRole('heading',{level:1})).toHaveText('Bridal makeup (by quotation)');
   await expect(page.getByRole('link',{name:'Request a quote'})).toHaveAttribute('href',/quote\/request/);
 });
+
+test('wellness shows durations, filters and availability requests',async({page})=>{
+  await page.goto('/fr/bien-etre/prestations?minutes=40&sort=duration');
+  await expect(page.getByRole('status')).toHaveText('4 prestations');
+  await page.goto('/en/wellness/treatments/massage-anti-stress');
+  await expect(page.getByRole('heading',{level:1})).toHaveText('Anti-stress massage');
+  await expect(page.getByRole('link',{name:'Ask about availability'})).toHaveAttribute('href',/\/en\/contact\/enquiry/);
+});

@@ -11,7 +11,7 @@ import {shellAlternates,shellKeys,shellPath,shellRouteAt,shellRoutes} from '@/i1
 import {ActionLink} from '@/components/controls/actions';
 import styles from '../smoke.module.css';
 
-const catalogueRoutes:readonly CatalogueKind[]=['treatment'];
+const catalogueRoutes:readonly CatalogueKind[]=['treatment','spa'];
 
 function catalogueAt(locale:Locale,path:string) {
   for (const kind of catalogueRoutes) {
