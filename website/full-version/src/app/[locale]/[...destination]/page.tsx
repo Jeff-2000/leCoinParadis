@@ -13,7 +13,16 @@ import {isLocale, translator} from '@/i18n/locales';
 import {shellAlternates,shellKeys,shellPath,shellRouteAt,shellRoutes} from '@/i18n/shell-routes';
 import {RestaurantFlow} from '@/components/restaurant';
 import {stageAt,stagePath} from '@/i18n/restaurant-routes';
+import {AccountFlow} from '@/components/account/AccountFlow';
+import {accountViewAt} from '@/i18n/account-routes';
+import {expandedEnabled} from '@/server/booking/expanded';
 import styles from '../smoke.module.css';
+
+// Account and retrieval views exist only in the private expanded preview.
+function accountAt(locale:Locale,destination:string[]) {
+  if(!expandedEnabled() || destination[0]!==shellRoutes.bookings[locale])return undefined;
+  return accountViewAt(locale,destination.slice(1));
+}
 
 const catalogueRoutes:readonly CatalogueKind[]=['treatment','spa'];
 
@@ -32,6 +41,7 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
   const {locale,destination}=await params;
   if(!isLocale(locale)) notFound();
   const path='/'+locale+'/'+destination.join('/');
+  if(accountAt(locale,destination))return {title:(locale==='fr'?'Mon espace':'My bookings')+' · Le Coin Paradis'};
   const stage=stageAt(locale,path);
   if(stage && stage!=='table' && stage!=='book' && stage!=='salon'){
     const fr=stagePath('fr',stage),en=stagePath('en',stage);
@@ -54,13 +64,19 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
 export function generateStaticParams({params}: {params:{locale:string}}) {
   const {locale}=params;
   if(!isLocale(locale)) return [];
-  return shellKeys.filter(key=>key!=='book'&&key!=='table'&&key!=='treatmentRequest'&&key!=='home'&&key!=='contact'&&key!=='enquiry'&&key!=='upcoming'&&key!=='studio'&&key!=='vehicles'&&key!=='quote').map(key=>({destination:shellRoutes[key][locale].split('/')}));
+  return shellKeys.filter(key=>key!=='book'&&key!=='table'&&key!=='treatmentRequest'&&key!=='home'&&key!=='contact'&&key!=='enquiry'&&key!=='upcoming'&&key!=='studio'&&key!=='vehicles'&&key!=='quote'&&key!=='bookings').map(key=>({destination:shellRoutes[key][locale].split('/')}));
 }
 
 export default async function Destination({params,searchParams}: Props) {
   const {locale,destination}=await params;
   if(!isLocale(locale)) notFound();
   const path='/'+locale+'/'+destination.join('/');
+  const view=accountAt(locale,destination);
+  if(view){
+    const search=await searchParams;
+    const query=new URLSearchParams(Object.entries(search).flatMap(([key,value])=>typeof value==='string'?[[key,value.slice(0,200)]]:[]));
+    return <AccountFlow locale={locale} view={view} query={query}/>;
+  }
   const stage=stageAt(locale,path);
   if(stage)return <RestaurantFlow locale={locale} stage={stage} search={await searchParams}/>;
   const match=catalogueAt(locale,path);

@@ -7,6 +7,7 @@ import {BookingError} from '../booking/policy';
 
 export const accountCookie='cp-account';
 export const grantCookie='cp-guest';
+export const draftCookie='cp-quote-draft';
 const tokenShape=/^[a-f0-9]{64}$/;
 const sha=(value:string)=>createHash('sha256').update(value).digest('hex');
 

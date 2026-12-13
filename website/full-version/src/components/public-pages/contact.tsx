@@ -8,6 +8,8 @@ import {shellPath} from '@/i18n/shell-routes';
 import {catalogue,firstValue,type Search} from '@/content/catalogue';
 import {validDay} from '@/components/booking/calendar-dates';
 import {ReviewSection} from './ReviewSection';
+import {QuoteRequest} from '@/components/journeys/QuoteRequest';
+import {expandedEnabled} from '@/server/booking/expanded';
 import s from '@/components/brand-pages/brand.module.css';
 
 export function Contact({locale,entry='contact',search={}}: {locale:Locale;entry?:'contact'|'enquiry'|'quote';search?:Search}) {
@@ -49,7 +51,10 @@ export function Contact({locale,entry='contact',search={}}: {locale:Locale;entry
         {(treatment||dateInfo||lessonInfo||group)&&<p className="cp-label">
           {treatment?treatment[locale]:dateInfo??lessonInfo??group}
         </p>}
-        <ReviewSection kind="contact" locale={locale} permalink={shellPath(locale,entry)}/>
+        {entry==='quote'&&expandedEnabled()?<QuoteRequest locale={locale} issue={firstValue(search,'issue')||null}
+          context={treatment?treatment[locale]:dateInfo??lessonInfo??group}
+          service={treatment?'beauty':dateInfo?'stay':lessonInfo?'lesson':group?'restaurant':firstValue(search,'service')||undefined}/>:
+          <ReviewSection kind="contact" locale={locale} permalink={shellPath(locale,entry)}/>}
       </div>
     </section>
   </>;

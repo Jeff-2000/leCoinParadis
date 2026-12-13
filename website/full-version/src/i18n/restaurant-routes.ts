@@ -4,6 +4,9 @@ import {shellRoutes} from './shell-routes';
 const routes = {
   table: shellRoutes.table, book: shellRoutes.book, salon: shellRoutes.treatmentRequest,
   wellness: {fr:'bien-etre/apercu-prive',en:'wellness/private-preview'},
+  stay: {fr:'hebergement/apercu-prive',en:'stays/private-preview'},
+  lesson: {fr:'piano-chant/apercu-prive',en:'piano-singing/private-preview'},
+  quoteView: {fr:'devis/consulter',en:'quote/view'},
   group: {fr:'restaurant/grande-table', en:'restaurant/large-party'},
   checkout: {fr:'reservation/coordonnees', en:'booking/details'},
   payment: {fr:'reservation/acompte', en:'booking/deposit'},
@@ -24,14 +27,18 @@ export function selection(search:Record<string,string|string[]|undefined>) {
   return query.size?'?'+query:'';
 }
 
-export type ServiceKind = 'restaurant'|'beauty'|'wellness';
+export const serviceKinds = ['restaurant','beauty','wellness','stay','lesson','quote'] as const;
+export type ServiceKind = typeof serviceKinds[number];
+export const expandedKinds = ['stay','lesson','quote'] as const;
+export const isExpandedKind = (kind:ServiceKind) => (expandedKinds as readonly string[]).includes(kind);
 
 export function serviceKind(value:unknown):ServiceKind {
-  return value==='beauty'||value==='wellness'?value:'restaurant';
+  return serviceKinds.find(kind=>kind===value) ?? 'restaurant';
 }
 
 export function bookingEntry(kind:ServiceKind):Stage {
-  return kind==='beauty'?'salon':kind==='wellness'?'wellness':'table';
+  return kind==='beauty'?'salon':kind==='wellness'?'wellness':kind==='stay'?'stay':kind==='lesson'?'lesson':
+    kind==='quote'?'quoteView':'table';
 }
 
 export function bookingPath(locale:Locale,stage:Stage,kind:ServiceKind,search?:URLSearchParams) {
@@ -46,5 +53,14 @@ export function bookingSelection(search:Record<string,string|string[]|undefined>
     params.set('treatment',search.treatment);
   if(typeof search.length==='string' && /^[CML]$/.test(search.length))
     params.set('length',search.length);
+  // Expanded journeys keep only well-formed task data across language and theme changes.
+  const keep:[string,RegExp][]=[['room',/^room-[a-z]{1,20}$/],['arrival',/^\d{4}-\d{2}-\d{2}$/],
+    ['departure',/^\d{4}-\d{2}-\d{2}$/],['guests',/^\d{1,2}$/],['discipline',/^(piano|singing)$/],
+    ['format',/^(single|package)$/],['mode',/^(recurring|flexible)$/],['first',/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/],
+    ['swap',/^[0-9T:,=-]{1,200}$/],['quote',/^[0-9a-f-]{36}$/],['price',/^1$/]];
+  for(const [key,pattern] of keep){
+    const value=search[key];
+    if(typeof value==='string' && pattern.test(value))params.set(key,value);
+  }
   return params;
 }

@@ -5,13 +5,18 @@ import { setTimeout as pause } from 'node:timers/promises';
 
 if (process.env.CP_PRIVATE_PROVIDER !== 'review') throw new Error('Use pnpm review:booking.');
 const db = new PrismaClient();
+const settles = ['dining-covers', 'salon-demonstration', 'room-jardin', 'room-suite', 'teacher-piano', 'teacher-singing'];
 try {
   while (true) {
     await pause(500);
     const pending = await db.paymentAttempt.findMany({
       where: {
         state: 'pending', createdAt: { lte: new Date(Date.now() - 3000) },
-        hold: { window: { resource: { key: { in: ['dining-covers', 'salon-demonstration'] } } } },
+        // Wellness stays manual for its exception walkthrough. Expanded journeys settle like dining.
+        OR: [
+          { hold: { window: { resource: { key: { in: settles } } } } },
+          { hold: { claims: { some: { window: { resource: { key: { in: settles } } } } } } },
+        ],
       },
       select: { providerReference: true },
     });

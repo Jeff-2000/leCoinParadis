@@ -50,7 +50,7 @@ export async function stayAvailability(input:{room:string;arrival:string;departu
   if(!dates||!room)return {status:'invalid' as const};
   const today=isoDay(new Date());
   if(dates[0]!<=today)return {status:'invalid' as const};
-  if(dates.length>stayLimits.maxNights)return {status:'too_long' as const,nights:dates.length};
+  if(dates.length>stayLimits.maxNights)return {status:'too_long' as const,count:dates.length};
   const fits=input.guests<=room.maxGuests;
   const nights=await stayNights(room.key,dates,excludeId);
   const totalXof=nights.reduce((sum,night)=>sum+night.priceXof,0);
