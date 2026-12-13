@@ -58,6 +58,16 @@ for (const [index,method] of (['card','wave','orange_money'] as const).entries()
     await page.emulateMedia({colorScheme:index===0?'light':'dark'});
     const holdId = await table(page,index,locale);
     await expect(page.getByRole('timer')).toHaveText(/^\d+:\d{2}$/);
+    const widths = await page.getByRole('timer').evaluate(el=>{
+      const active=el.getBoundingClientRect().width;
+      const before=el.cloneNode(false) as HTMLElement;
+      before.textContent='\u00a0';
+      el.replaceWith(before);
+      const initial=before.getBoundingClientRect().width;
+      before.replaceWith(el);
+      return {active,initial};
+    });
+    expect(widths.initial).toBe(widths.active);
     const deadline = await page.locator('[data-deadline]').getAttribute('data-deadline');
     await page.reload();
     await expect(page.locator('[data-deadline]')).toHaveAttribute('data-deadline',deadline!);

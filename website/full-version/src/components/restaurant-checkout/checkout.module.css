@@ -75,7 +75,12 @@
   color:var(--cp-fg-accent);
 }
 .options label input[type=radio]:checked {color:var(--cp-fg-accent);}
+/* Reserve the full mm:ss width before the first tick, including in French. */
 .deadline [role=timer]:not(:empty) {
+  box-sizing:content-box;
+  inline-size:6ch;
+  text-align:center;
+  flex:none;
   color:var(--cp-fg-accent);
   padding:var(--cp-space-2) var(--cp-space-8);
   border:var(--cp-stroke-hairline) solid var(--cp-border-subtle);
