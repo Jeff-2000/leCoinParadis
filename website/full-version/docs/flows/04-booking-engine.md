@@ -56,6 +56,12 @@ To reproduce an outcome, run `pnpm test:booking`. In `tests/integration/booking.
 
 ## Staff reconciliation
 
+Before creating an attempt, the engine checks earlier holds under the same resource lock. A pending attempt or a recorded late settlement, evidence mismatch, capacity conflict or duplicate settlement blocks another payment for the same guest, variant, resource and start time. Changing the method, quantity or hold ID cannot bypass the check. A blocked request returns `payment_unresolved` before creating either record. A normal confirmed booking permits a separate booking if capacity remains. A verified terminal failure without conflicting evidence permits a fresh attempt after the capacity check.
+
+Phase 4 has no staff resolution workflow. Exception records keep the matching slot blocked for that guest. Preserve the history when introducing a future explicit resolution. The matching key relies on continuity of guest identity. The future checkout must retain that identity across retries.
+
+The original six new PostgreSQL regressions failed on `53189b7`. The corrected suite passes 28 cases, including a seventh regression for settlement before reselection. The tests compare both attempt counts and Fake provider transaction counts across blocked requests.
+
 Check the hold and attempt IDs, simulated provider reference and method, the immutable XOF snapshot, recorded observations and timestamps, the current allocation, and whether a booking exists. Compare independent provider evidence before advising a customer. Investigate late settlements and capacity conflicts without reviving an expired claim. For two settlements, keep the existing confirmation and investigate the extra transaction. A mismatch or unclear outcome stays in review. Record the reason, verified evidence, and any simulated staff disposition. This phase has no refund execution, outgoing notifications or manual “mark paid” action.
 
 ## Decisions and later work

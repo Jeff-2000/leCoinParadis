@@ -143,7 +143,14 @@ export class BookingEngine {
       const unresolved = await tx.paymentAttempt.findFirst({ where: { OR: [
         { holdId: hold.id, state: 'settled' },
         {
-          state: 'pending',
+          // A settled payment can still need reconciliation after the hold expires.
+          // A normally confirmed booking carries no exception and stays independent.
+          OR: [
+            { state: 'pending' },
+            { events: { some: { kind: { in: [
+              'late_settlement', 'duplicate_settlement', 'capacity_conflict', 'evidence_mismatch',
+            ] } } } },
+          ],
           hold: {
             guestId: hold.guestId, variantId: hold.variantId, startsAt: hold.startsAt,
             window: { resourceId: resource.id },

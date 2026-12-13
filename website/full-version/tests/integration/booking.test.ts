@@ -318,3 +318,89 @@ it('requires guest ownership and rejects externally supplied prices, methods, an
   })).rejects.toMatchObject({ code: 'invalid_request' });
   expect(await engine.read(token, hold.id)).toMatchObject({ booking: null, attempts: [{ state: 'pending' }] });
 });
+
+describe('payment protection across replacement holds', () => {
+  async function counts() {
+    return { attempts: await db.paymentAttempt.count(), transactions: await db.simulatedPayment.count() };
+  }
+
+  async function expectBlocked(token: string, id: string) {
+    const before = await counts();
+    const result = await competitor.startPayment(token, id, { method: 'card', requestKey: randomUUID() })
+      .then(attempt => attempt.state, error => error.code);
+    expect({ result, ...await counts() }).toEqual({ result: 'payment_unresolved', ...before });
+  }
+
+  it.each(paymentMethods)('%s late settlement blocks a replacement even after reconnect and replay', async method => {
+    const token = await engine.createGuest();
+    const original = await engine.hold(token, diningInput(4));
+    const attempt = await engine.startPayment(token, original.id, { method, requestKey: 'first' });
+    now = original.expiresAt;
+    const replacement = await engine.hold(token, diningInput(4));
+    await changeEvidence(attempt.id, { status: 'settled' });
+    await engine.refreshPayment(token, original.id, attempt.id);
+    await peer.$disconnect();
+    await competitor.refreshPayment(token, original.id, attempt.id);
+    const history = await competitor.read(token, original.id);
+    expect(history).toMatchObject({ booking: null, hold: { state: 'expired' },
+      attempts: [{ providerReference: attempt.providerReference, state: 'settled' }] });
+    expect((await events(attempt.id)).filter(event => event.kind === 'late_settlement')).toHaveLength(1);
+    await expectBlocked(token, replacement.id);
+  });
+
+  it.each(['capacity_conflict', 'evidence_mismatch'])('protects a later reselection after %s', async kind => {
+    const token = await engine.createGuest();
+    const original = await engine.hold(token, diningInput(4));
+    const attempt = await engine.startPayment(token, original.id, { method: 'wave', requestKey: 'first' });
+    if (kind === 'capacity_conflict') {
+      await db.bookingResource.update({ where: { id: seed.covers.id }, data: { capacity: 2 } });
+    } else {
+      await changeEvidence(attempt.id, { status: 'settled', currency: 'USD' });
+      await engine.refreshPayment(token, original.id, attempt.id);
+    }
+    await changeEvidence(attempt.id, { status: 'settled', currency: 'XOF' });
+    await engine.refreshPayment(token, original.id, attempt.id);
+    expect(await events(attempt.id)).toContainEqual(expect.objectContaining({ kind }));
+    now = original.expiresAt;
+    const replacement = await engine.hold(token, diningInput(1));
+    await expectBlocked(token, replacement.id);
+    const other = await engine.createGuest();
+    const independent = await engine.hold(other, diningInput(1));
+    await expect(engine.startPayment(other, independent.id, { method: 'wave', requestKey: 'first' }))
+      .resolves.toMatchObject({ state: 'pending' });
+  });
+
+  it('allows separate confirmed business and blocks a late payment observed before reselection', async () => {
+    const token = await engine.createGuest();
+    const first = await engine.hold(token, diningInput());
+    const paid = await engine.startPayment(token, first.id, { method: 'card', requestKey: 'first' });
+    await changeEvidence(paid.id, { status: 'settled' });
+    await engine.refreshPayment(token, first.id, paid.id);
+    const second = await engine.hold(token, diningInput());
+    const late = await engine.startPayment(token, second.id, { method: 'wave', requestKey: 'second' });
+    now = second.expiresAt;
+    await changeEvidence(late.id, { status: 'settled' });
+    await engine.refreshPayment(token, second.id, late.id);
+    const replacement = await engine.hold(token, diningInput());
+    await expectBlocked(token, replacement.id);
+    expect((await engine.read(token, first.id)).booking?.paymentAttemptId).toBe(paid.id);
+    expect((await engine.read(token, second.id)).booking).toBeNull();
+  });
+
+  it('serializes a retry racing a late callback and permits a different seating', async () => {
+    const token = await engine.createGuest();
+    const original = await engine.hold(token, diningInput());
+    const attempt = await engine.startPayment(token, original.id, { method: 'wave', requestKey: 'first' });
+    now = original.expiresAt;
+    await changeEvidence(attempt.id, { status: 'settled' });
+    const replacement = await engine.hold(token, diningInput());
+    await Promise.all([expectBlocked(token, replacement.id), engine.refreshPayment(token, original.id, attempt.id)]);
+    await expectBlocked(token, replacement.id);
+    const next = await db.availabilityWindow.create({ data: {
+      resourceId: seed.covers.id, startsAt: seed.seating.endsAt, endsAt: new Date('2030-06-15T22:00:00Z'),
+    } });
+    const independent = await engine.hold(token, { ...diningInput(), windowId: next.id, startsAt: next.startsAt });
+    await expect(engine.startPayment(token, independent.id, { method: 'card', requestKey: 'new' }))
+      .resolves.toMatchObject({ state: 'pending' });
+  });
+});
