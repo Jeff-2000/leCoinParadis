@@ -1,8 +1,9 @@
 import {ActionLink,Link} from '@/components/controls/actions';
 import {Icon} from '@/components/Icon';
 import {SectionTitle,Visual} from '@/components/brand-pages/editorial';
-import {art,bilingual,images} from '@/components/brand-pages/content';
-import {catalogue,filterCatalogue,filterParams,firstValue,familyName,priceLabel,rateFrom,treatmentPath,unapproved,
+import {bilingual,images} from '@/components/brand-pages/content';
+import {Signature} from '@/components/brand-pages/Signature';
+import {catalogue,catalogueQueryKeys,filterCatalogue,filterParams,firstValue,familyAudience,familyName,priceLabel,rateFrom,treatmentPath,unapproved,
   type CatalogueKind,type Search,type Treatment} from '@/content/catalogue';
 import type {Locale} from '@/i18n/locales';
 import {shellPath} from '@/i18n/shell-routes';
@@ -14,26 +15,33 @@ type CatalogueProps={locale:Locale; kind:CatalogueKind; search:Search};
 export function Catalogue({locale,kind,search}:CatalogueProps) {
   const l=bilingual(locale);
   const items=filterCatalogue(kind,locale,search);
-  const groups=[...new Set(catalogue(kind).map(item=>item.family))];
+  const source=catalogue(kind);
+  const wellness=kind==='spa';
+  const audience=firstValue(search,'audience');
+  const groups=wellness?['massage','jacuzzi']:[...new Set(source.map(item=>item.family))];
+  const visibleGroups=audience&&!wellness?groups.filter(family=>familyAudience(family)===audience):groups;
   const filtered=filterParams(search);
   const home=shellPath(locale,kind);
-  const title=kind==='spa'?l('Massages et jacuzzi','Massage and jacuzzi'):l('Prestations beauté et coiffure','Beauty and hair treatments');
-  return <main id="main-content" tabIndex={-1} className={b.page}>
+  const title=wellness?l('Massages et jacuzzi','Massage and jacuzzi'):l('Les prestations','Treatments');
+  const intro=wellness?l('Découvrez les durées et demandez une disponibilité.','Compare treatment lengths and ask about availability.'):
+    l('Retrouvez les soins, coupes et mises en beauté. Les variantes de longueur sont regroupées.','Explore treatments, haircuts and makeup. Hair-length options are grouped by treatment.');
+  const active=firstValue(search,'family');
+  const eligible=filterCatalogue(kind,locale,{...search,family:undefined});
+  const filterLink=(family:string)=>home+filterParams({...search,family});
+  return <main id="main-content" tabIndex={-1} className={b.page} data-catalogue={kind}>
     <section className={b.container+' '+s.top}>
-      <p className="cp-eyebrow">{l('Au catalogue','The catalogue')}</p>
-      <h1 className="cp-display-l">{title}</h1>
-      <p className="cp-body">{kind==='spa'?l('Découvrez les soins et demandez une disponibilité.','Explore treatments and ask about availability.'):
-        l('Choisissez votre soin, votre coupe ou votre mise en beauté.','Find a treatment, haircut or makeup service.')}</p>
-    </section>
-    <div className={b.container}>
-      <nav className={s.families} aria-label={l('Familles de prestations','Treatment families')}>
-        {groups.filter(family=>items.some(item=>item.family===family)).map(family=>
-          <Link key={family} href={'#'+family} icon={null}>{familyName(family,locale)}</Link>)}
+      <nav className={s.breadcrumb} aria-label={l('Fil d’Ariane','Breadcrumb')}>
+        <Link href={shellPath(locale,'experiences')} icon={null}>{l('Univers','Experiences')}</Link>
+        <span aria-hidden="true">/</span>
+        <Link href={shellPath(locale,wellness?'wellness':'beauty')} icon={null}>{wellness?l('Bien-être','Wellness'):l('Esthétique et coiffure','Beauty and hair')}</Link>
+        <span aria-hidden="true">/</span><span className="cp-label" aria-current="page">{l('Prestations','Treatments')}</span>
       </nav>
-      <div className={s.bar}>
-        <Link href="#catalogue-filters" data-shell-dialog="catalogue-sheet" className={s.filterTrigger} icon="sliders">{l('Filtres et tri','Filters and sorting')}</Link>
-        <p className="cp-small" role="status">{items.length} {items.length===1?l('prestation','treatment'):l('prestations','treatments')}</p>
+      <div className={s.heading}>
+        <div><h1 className="cp-display-l">{title}</h1><p className="cp-body">{intro}</p></div>
+        {!wellness&&<Signature word={l('Éclat','Glow')} kind="hero"/>}
       </div>
+    </section>
+    <div className={b.container+' '+s.catalogue}>
       <div id="catalogue-filters" className={s.filters}>
         <CatalogueFilter id="filters" home={home} locale={locale} groups={groups} search={search}/>
       </div>
@@ -43,7 +51,35 @@ export function Catalogue({locale,kind,search}:CatalogueProps) {
           <CatalogueFilter id="sheet" home={home} locale={locale} groups={groups} search={search}/>
         </div>
       </dialog>
-      {items.length===0?<section className={s.empty}>
+      <div className={s.results}>
+        {!wellness&&<form action={home} className={s.compactSearch} role="search" aria-label={l('Rechercher une prestation','Find a treatment')}>
+          {catalogueQueryKeys.filter(key=>key!=='q'&&firstValue(search,key)).map(key=>
+            <input key={key} type="hidden" name={key} value={firstValue(search,key)}/>)}
+          <input name="q" type="search" aria-label={l('Rechercher','Search')} placeholder={l('Rechercher une prestation','Find a treatment')} defaultValue={firstValue(search,'q')} maxLength={80}/>
+          <button type="submit" className={s.close} aria-label={l('Lancer la recherche','Run search')}><Icon name="search"/></button>
+        </form>}
+        {!wellness&&<nav className={s.audiences} aria-label={l('Catégories de prestations','Treatment categories')}>
+          {[
+            ['',l('Toutes','All')],
+            ['women',l('Femmes','Women')],
+            ['men',l('Hommes','Men')],
+            ['beauty',l('Beauté','Beauty')],
+          ].map(([key,label])=><Link key={key} href={home+filterParams({...search,audience:key,family:undefined})} icon={null}
+            aria-current={key===audience?'true':undefined}>{label}</Link>)}
+        </nav>}
+        <nav className={s.families} aria-label={l('Familles de prestations','Treatment families')}>
+          <Link href={filterLink('')} icon={null} aria-current={!active?'true':undefined}>{l('Tout','All')} · {eligible.length}</Link>
+          {visibleGroups.map(family=><Link key={family} href={filterLink(family)} icon={null} aria-current={active===family?'true':undefined}>
+            {familyName(family,locale)} · {eligible.filter(item=>item.family===family).length}
+          </Link>)}
+        </nav>
+        <div className={s.bar}>
+          <p className="cp-small" role="status">{items.length} {items.length===1?l('prestation','treatment'):l('prestations','treatments')}</p>
+          <Link href="#catalogue-filters" data-shell-dialog="catalogue-sheet" aria-haspopup="dialog" className={s.filterTrigger} icon="sliders">{l('Filtres et tri','Filters and sorting')}</Link>
+          {filtered&&items.length>0&&<Link href={home} icon={null}>{l('Effacer les filtres','Clear filters')}</Link>}
+        </div>
+        {!wellness&&<p className={s.priceBanner+' cp-small'}><Icon name="info" size={18}/>{l('Les tarifs affichés restent à confirmer par le lieu.','The venue will confirm the listed prices.')}</p>}
+        {items.length===0?<section className={s.empty}>
         <Icon name="search" size={32}/>
         <h2 className="cp-heading-2">{l('Aucun résultat','No results')}</h2>
         <p className="cp-body">{l('Essayez un autre nom ou élargissez les filtres.','Try another name or adjust the filters.')}</p>
@@ -54,18 +90,25 @@ export function Catalogue({locale,kind,search}:CatalogueProps) {
           if(!selected.length)return null;
           return <section id={family} key={family} className={s.group} aria-labelledby={family+'-title'}>
             <h2 id={family+'-title'} className="cp-heading-2">{familyName(family,locale)}</h2>
-            <div className={s.cards}>{selected.map(item=>{
+            <div className={s.cards}>{selected.map((item,index)=>{
               const rate=rateFrom(item);
               const detailId='catalogue-'+item.slug;
-              return <article className={s.card} key={item.slug}>
-                <Link href={treatmentPath(locale,kind,item.slug)+filtered} data-shell-dialog={detailId}>
-                  {item[locale]}
+              const illustrated=['balayage-soin-coiffage','coloration-simple'].includes(item.slug);
+              return <article className={s.card} data-audience={wellness?undefined:familyAudience(family)} key={item.slug}>
+                {illustrated&&<Visual image={images.beauty} className={s.cardMedia}/>}
+                <div className={s.cardMarker} aria-hidden="true">
+                  <span className={s.medallion}><Icon name={wellness?(family==='massage'?'lotus':'heart'):'scissors'} size={20}/></span>
+                  <span className="cp-heading-3">{String(index+1).padStart(2,'0')}</span>
+                </div>
+                <Link href={treatmentPath(locale,kind,item.slug)+filtered} data-shell-dialog={detailId} aria-haspopup="dialog" className={s.cardLink}>
+                  <span className="cp-eyebrow" aria-hidden="true">{familyName(family,locale)}</span>
+                  <span className="cp-heading-3">{item[locale]}</span>
                 </Link>
                 {item.duration!==null && <p className="cp-small">{item.duration} min</p>}
                 {rate!==null && <p className="cp-body-strong">{item.variants.length?l('Dès ','From '):''}{priceLabel(rate,locale)}
                   <span className={s.rateNote+' cp-small'}>{unapproved(locale)}</span></p>}
                 {rate===null && <p className="cp-small">{l('Sur devis','By quotation')}</p>}
-                <dialog id={detailId} className={s.drawer} aria-label={item[locale]}>
+                <dialog id={detailId} className={s.drawer+' '+s.treatmentDrawer} aria-label={item[locale]}>
                   <div className={s.drawerBody}>
                     <div className={s.bar}><p className="cp-eyebrow">{familyName(family,locale)}</p><Close locale={locale}/></div>
                     <TreatmentContent locale={locale} item={item} kind={kind} heading="h2"/>
@@ -75,6 +118,7 @@ export function Catalogue({locale,kind,search}:CatalogueProps) {
             })}</div>
           </section>;
         })}
+      </div>
     </div>
   </main>;
 }
@@ -84,8 +128,11 @@ function CatalogueFilter({id,locale,groups,search,home}:{
 }) {
   const l=bilingual(locale);
   const family=firstValue(search,'family');
+  const audience=firstValue(search,'audience');
+  const beauty=groups.includes('styling');
   return <form action={home} className={s.form}>
-    <label htmlFor={id+'-q'}>{l('Rechercher','Search')}
+    {audience&&<input type="hidden" name="audience" value={audience}/>}
+    <label className={s.formSearch} htmlFor={id+'-q'}>{l('Rechercher','Search')}
       <input id={id+'-q'} name="q" type="search" defaultValue={firstValue(search,'q')} maxLength={80}/>
     </label>
     <label>{l('Famille','Family')}
@@ -93,9 +140,16 @@ function CatalogueFilter({id,locale,groups,search,home}:{
         <option value="">{l('Toutes les familles','All families')}</option>
         {family.includes(',')&&<option value={family}>{family.split(',').filter(id=>groups.includes(id))
           .map(id=>familyName(id,locale)).join(' · ')}</option>}
-        {groups.map(family=><option value={family} key={family}>{familyName(family,locale)}</option>)}
+        {groups.filter(family=>!audience||familyAudience(family)===audience).map(family=>
+          <option value={family} key={family}>{familyName(family,locale)}</option>)}
       </select>
     </label>
+    {beauty&&<label>{l('Longueur de cheveux','Hair length')}
+      <select name="length" defaultValue={firstValue(search,'length')}>
+        <option value="">{l('Toutes les longueurs','All lengths')}</option>
+        {Object.entries(lengthLabels).map(([value,labels])=><option key={value} value={value}>{labels[locale]}</option>)}
+      </select>
+    </label>}
     <label>{l('Prix maximal (FCFA)','Maximum price (FCFA)')}
       <input name="max" type="number" min="0" defaultValue={firstValue(search,'max')}/>
     </label>
@@ -138,11 +192,16 @@ function TreatmentContent({locale,item,kind,heading:Heading}:{
   const label=kind==='spa'?l('Demander une disponibilité','Ask about availability'):
     quote?l('Demander un devis','Request a quote'):l('Choisir ce soin','Choose this treatment');
   return <div className={s.detail}>
-    <Visual image={kind==='spa'?art.wellness:item.family==='makeup'?images.beauty:art.salon}/>
+    <div className={s.detailMedia} aria-hidden="true">
+      <span className={s.medallion}><Icon name={kind==='spa'?(item.family==='massage'?'lotus':'heart'):'scissors'} size={24}/></span>
+    </div>
     <Heading className="cp-heading-1">{item[locale]}</Heading>
-    {item.duration!==null && <p className="cp-body">{l('Durée','Duration')} · {item.duration} min</p>}
-    {rate!==null && <p className="cp-body-strong">{item.variants.length?l('Dès ','From '):''}{priceLabel(rate,locale)}
-      <span className={s.rateNote+' cp-small'}>{unapproved(locale)}</span></p>}
+    {rate!==null && <p className={s.detailPrice+' cp-body-strong'}>{item.variants.length?l('Dès ','From '):''}{priceLabel(rate,locale)}
+      <span className={s.priceChip+' cp-small'}>{unapproved(locale)}</span></p>}
+    <dl className={s.facts}>
+      <div><dt><Icon name="clock" size={16}/>{l('Durée','Duration')}</dt><dd>{item.duration===null?l('À préciser','To be confirmed'):`${item.duration} min`}</dd></div>
+      {kind==='spa'&&<div><dt><Icon name="calendar" size={16}/>{l('Disponibilité','Availability')}</dt><dd>{l('Sur demande','On request')}</dd></div>}
+    </dl>
     {item.variants.length?<form action={shellPath(locale,destination)} className={s.detail}>
       <input type="hidden" name="treatment" value={item.slug}/>
       <fieldset className={s.variants}>
@@ -154,8 +213,10 @@ function TreatmentContent({locale,item,kind,heading:Heading}:{
             <span className="cp-small">{choice.price===null?l('Sur devis','By quotation'):priceLabel(choice.price,locale)+' · '+unapproved(locale)}</span>
           </label>)}
       </fieldset>
-      <button className={s.primary+' cp-label'} type="submit">{label}</button>
-    </form>:<ActionLink href={shellPath(locale,destination)+'?treatment='+item.slug}>{label}</ActionLink>}
+      <div className={s.detailAction}><button className={s.primary+' cp-label'} type="submit">{label}</button></div>
+    </form>:<div className={s.detailAction}><ActionLink href={shellPath(locale,destination)+'?treatment='+item.slug}>{label}</ActionLink>
+      {kind==='spa'&&<p className="cp-small">{l('Sur demande, sans paiement en ligne.','By enquiry, without online payment.')}</p>}
+    </div>}
   </div>;
 }
 

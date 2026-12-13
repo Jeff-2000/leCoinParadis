@@ -1,11 +1,10 @@
-import type {CSSProperties} from 'react';
 import {Link} from '@/components/controls/actions';
 import {Icon} from '@/components/Icon';
 import {business} from '@/config/business';
 import {visibleTeam} from '@/config/team';
 import {approvedConceptVideo} from '@/config/concept-video';
 import {translator,type Locale} from '@/i18n/locales';
-import {art,bilingual,images} from './content';
+import {bilingual,images} from './content';
 import {ActionBand,Intro,RouteAction,SectionTitle,Visual} from './editorial';
 import s from './brand.module.css';
 import v from './venue.module.css';
@@ -65,23 +64,20 @@ export function Venue({locale}: {locale:Locale}) {
         </>}
       </div>
     </section>
-    <section id="histoire" className={s.container+' '+s.section}>
-      <SectionTitle label={l('Paradis · Le récit en cinq chapitres','Paradis · The story in five chapters')} title={l('Une maison qui se raconte','The story of a house')}/>
-      <div className={v.chapters} data-story>
-        <div className={v.pinned} aria-hidden="true">
-          <p className={v.storyWord+' cp-display-l'}>{[...l('Histoire','Story')].map((letter,i)=><span key={i}>{letter}</span>)}</p>
-          <Visual image={art.dining}/>
-        </div>
-        <div className={v.steps}>{history.map(([title,body],i)=><article data-story-step key={title} className={v.chapter}>
-          <p className="cp-eyebrow">{l('Chapitre','Chapter')} {String(i+1).padStart(2,'0')}</p>
-          <h3 className="cp-heading-2">{title}</h3><p className="cp-body">{body}</p>
-        </article>)}</div>
+    <section id="histoire" className={s.container+' '+s.section} data-story>
+      <div className={v.storyHeader}>
+        <SectionTitle label={l('Paradis · Le récit en cinq chapitres','Paradis · The story in five chapters')} title={l('Une maison qui se raconte','The story of a house')}/>
+        <p className={v.storyWord+' cp-display-l'} aria-hidden="true">{[...l('Histoire','Story')].map((letter,i,letters)=>
+          <span key={i} data-story-letter={Math.floor(i*history.length/letters.length)+1}>{letter}</span>)}</p>
       </div>
+      <ol className={v.chapters}>{history.map(([title,body],i)=><li data-story-step key={title} className={v.chapter}>
+        <p className={'cp-eyebrow '+v.chapterNumber}>{l('Chapitre','Chapter')} {String(i+1).padStart(2,'0')}</p>
+        <h3 className="cp-heading-2">{title}</h3><p className="cp-body">{body}</p>
+      </li>)}</ol>
     </section>
     <section id="vision" className={s.container+' '+s.section}>
       <div className={s.vision}>
-        <p aria-hidden="true" className={v.visionWord+' cp-display-xl'}>{[...'Vision'].map((letter,i)=>
-          <span key={i} style={{'--letter-index':i} as CSSProperties}>{letter}</span>)}</p>
+        <p aria-hidden="true" className={v.visionWord+' cp-display-xl'}>Vision</p>
         <SectionTitle label={l('Notre vision','Our vision')} title={l('Faire d’un rendez-vous une parenthèse','Turn an appointment into time for yourself')}>
           {l('Un lieu où l’on vient prendre soin de soi, se ressourcer et s’inspirer.','A place to take care of yourself, recharge and find inspiration.')}
         </SectionTitle>
@@ -95,7 +91,11 @@ export function Venue({locale}: {locale:Locale}) {
           <span className="cp-heading-2">{title}</span>
           <span className="cp-label"><Icon name="flip" size={18}/> {l('Retourner la carte','Turn the card')}</span>
         </span></summary>
-        <div className={v.back}><p className="cp-heading-3">{title}</p><p className="cp-body">{body}</p></div>
+        <div className={v.back}>
+          <div className={v.marker} aria-hidden="true"><span className="cp-heading-3">0{i+1}</span><Icon name={icon}/></div>
+          <div><p className="cp-heading-3">{title}</p><p className="cp-body">{body}</p></div>
+          <span className="cp-label" aria-hidden="true"><Icon name="flip" size={18}/> {l('Retour au recto','Back to front')}</span>
+        </div>
       </details>)}</div>
     </section>
     <section id="pourquoi" className={s.container+' '+s.section}>
@@ -130,14 +130,17 @@ export function Venue({locale}: {locale:Locale}) {
   </>;
 }
 
-const gallery=[images.hero,images.restaurant,art.salon,art.wellness];
+const gallery=[images.hero,images.restaurant];
 function VenueGallery({locale}:{locale:Locale}) {
   const l=bilingual(locale);
   const title=(i:number)=>l('Visuel d’ambiance ','Concept image ')+(i+1);
   return <section id="galerie" className={s.container+' '+s.section}>
     <SectionTitle label={l('Galerie','Gallery')} title={l('Le lieu en images','A visual introduction')}/>
     <div className={v.gallery}>{gallery.map((image,i)=><div key={image.name} data-reveal>
-      <a href={'/editorial/'+image.name+'.webp'} data-shell-dialog={'venue-image-'+i} aria-label={title(i)+' · Visuel généré / Generated visual'}><Visual image={image}/></a>
+      <a href={'/editorial/'+image.name+'.webp'} data-shell-dialog={'venue-image-'+i} aria-haspopup="dialog" aria-label={title(i)+' · Visuel généré / Generated visual'}>
+        <Visual image={image} position={i===0?'center 55%':'center'}/>
+        <span className={v.galleryAction} aria-hidden="true"><Icon name="image"/></span>
+      </a>
       <dialog className={s.lightbox} id={'venue-image-'+i} aria-label={title(i)} data-venue-image>
         <div className={s.lightboxBar}><h3 className="cp-heading-3">{title(i)}</h3>
           <button className="cp-label" type="button" data-dialog-close>{l('Fermer','Close')}</button>
@@ -150,6 +153,10 @@ function VenueGallery({locale}:{locale:Locale}) {
             data-gallery-target={'venue-image-'+((i+1)%gallery.length)} icon="chevron-right">{l('Suivant','Next')}</Link>
         </div>
       </dialog>
-    </div>)}</div>
+    </div>)}
+      <div className={v.galleryPending}><Icon name="image" size={28}/>
+        <p className="cp-small">{l('Photographies du lieu en attente de validation','Venue photography pending approval')}</p>
+      </div>
+    </div>
   </section>;
 }

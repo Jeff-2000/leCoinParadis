@@ -7,15 +7,34 @@ test('two-month stay request works with ordinary links and no JavaScript',async(
   await expect(calendars).toHaveCount(2);
   await calendars.first().getByRole('link').first().click();
   await calendars.last().getByRole('link').first().click();
-  await expect(page.getByRole('link',{name:'Demander une disponibilité',exact:true})).toHaveAttribute('href',/arrival=.*departure=/);
+  const request=page.getByRole('link',{name:'Demander une disponibilité',exact:true});
+  await expect(request).toHaveAttribute('href',/arrival=.*departure=/);
+  const target=new URL((await request.getAttribute('href'))!,baseURL);
+  await expect(page.getByRole('link',{name:'Mois suivant'})).toHaveAttribute('href',/arrival=.*departure=/);
+  const reversed=new URLSearchParams({arrival:target.searchParams.get('departure')!,departure:target.searchParams.get('arrival')!});
+  await page.goto('/fr/hebergement/dates?'+reversed);
+  await expect(page.getByRole('status')).toContainText('Le départ doit suivre l’arrivée');
+  await page.getByRole('link',{name:'Effacer les dates'}).click();
+  await expect(page.getByRole('status')).toHaveCount(0);
+  await page.goBack();
+  await page.goto(target.href);
+  const summary=target.searchParams.get('arrival')+' → '+target.searchParams.get('departure');
+  await expect(page.locator('#demande')).toContainText(summary);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.close();
 });
 
 test('both lesson pages offer single and package enquiries',async({page})=>{
-  for(const path of ['/fr/piano-chant/piano','/en/piano-singing/singing']){
-    await page.goto(path);
-    await expect(page.locator('#formules article')).toHaveCount(2);
-    await expect(page.locator('#formules article a').last()).toHaveAttribute('href',/format=package/);
+  for(const [path,discipline,single,pack] of [
+    ['/fr/piano-chant/piano','Piano','Séance individuelle','Forfait'],
+    ['/en/piano-singing/singing','Singing','Single lesson','Package'],
+  ] as const) {
+    for(const [index,format] of [single,pack].entries()) {
+      await page.goto(path);
+      const options=page.locator('#formules article a');
+      await expect(options).toHaveCount(2);
+      await options.nth(index).click();
+      await expect(page.locator('#demande')).toContainText(discipline+' · '+format);
+    }
   }
 });

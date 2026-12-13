@@ -26,6 +26,7 @@ export const art = {
   wellness: editorialImage('wellness'),
   stays: editorialImage('stays'),
   music: editorialImage('music'),
+  singing: editorialImage('singing'),
   studio: editorialImage('studio'),
   vehicles: editorialImage('vehicles'),
 };

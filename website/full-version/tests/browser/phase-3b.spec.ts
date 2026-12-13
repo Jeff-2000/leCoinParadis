@@ -145,16 +145,19 @@ for(const locale of locales){
         // Chromium skips Next's nomodule polyfill. Count scripts actually requested, including preloads.
         const requested=scriptPaths(entries.filter(entry=>entry.transferSize>0).map(entry=>entry.name));
         const declared=scriptPaths([...document.querySelectorAll<HTMLScriptElement>('script[src]')].map(script=>script.src));
-        return {...vitals,view:entries.reduce((sum,entry)=>sum+entry.transferSize,0),requested,declared};
+        const heroSources=new Set([...document.querySelectorAll<HTMLImageElement>('[data-editorial-hero]')].map(image=>image.currentSrc));
+        const hero=entries.filter(entry=>heroSources.has(entry.name)).reduce((sum,entry)=>sum+entry.transferSize,0);
+        return {...vitals,view:entries.reduce((sum,entry)=>sum+entry.transferSize,0),requested,declared,hero};
       });
       const gzipSize=(sources:string[])=>[...new Set(sources)].reduce((total,source)=>
         total+gzipSync(readFileSync(source.startsWith('/_next/')?source.replace('/_next/','.next/'):'public'+source)).length,0);
       const gzip=gzipSize(stats.requested);
       expect(stats.requested).toContain('/shell-controls.js');
       const declaredGzip=gzipSize(stats.declared);
-      console.log(JSON.stringify({route,locale,gzip,declaredGzip,view:stats.view,lcp:stats.lcp,cls:stats.cls,action}));
+      console.log(JSON.stringify({route,locale,gzip,declaredGzip,view:stats.view,hero:stats.hero,lcp:stats.lcp,cls:stats.cls,action}));
       expect(gzip).toBeLessThanOrEqual(limits.jsKiB*1024);
       expect(stats.view).toBeLessThanOrEqual(limits.viewKiB*1024);
+      expect(stats.hero).toBeLessThanOrEqual(limits.heroKiB*1024);
       expect(stats.lcp).toBeLessThanOrEqual(limits.lcpMs);
       expect(stats.cls).toBeLessThanOrEqual(limits.cls);
       expect(action).toBeLessThanOrEqual(limits.bookingActionMs);

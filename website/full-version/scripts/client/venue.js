@@ -1,18 +1,31 @@
 (() => {
   const rail = document.querySelector('[data-chapter-rail]');
   const chapters = [...rail.querySelectorAll('a')].map(link => [link, document.querySelector(link.hash)]);
+  const story = document.querySelector('[data-story]');
+  const steps = [...story.querySelectorAll('[data-story-step]')];
+  const letters = story.querySelectorAll('[data-story-letter]');
+  let frame = 0, active = chapters[0], progress;
   function highlight() {
+    frame = 0;
     const edge = rail.getBoundingClientRect().bottom + 32;
     const current = chapters.findLast(([, section]) => section.getBoundingClientRect().top <= edge) || chapters[0];
-    for (const item of chapters) {
-      if (item === current) item[0].setAttribute('aria-current', 'location');
-      else item[0].removeAttribute('aria-current');
+    if (current !== active) {
+      active?.[0].removeAttribute('aria-current');
+      current[0].setAttribute('aria-current', 'location');
+      active = current;
     }
+    const next = Math.max(1, steps.findLastIndex(step => step.getBoundingClientRect().top <= innerHeight * .55) + 1);
+    if (next === progress) return;
+    progress = next;
+    story.dataset.storyProgress = next;
+    steps.forEach((step, i) => step.toggleAttribute('data-current', i === next - 1));
+    letters.forEach(letter => letter.toggleAttribute('data-reached', Number(letter.dataset.storyLetter) <= next));
   }
-  addEventListener('scroll', highlight, {passive:true});
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(highlight); };
+  addEventListener('scroll', schedule, {passive:true});
+  addEventListener('resize', schedule);
   highlight();
   let opener;
-  let moving = false;
   document.addEventListener('click', event => {
     const start = event.target.closest('[data-shell-dialog^="venue-image-"]');
     if (start) opener = start;
@@ -21,14 +34,12 @@
     event.preventDefault();
     const previous = step.closest('dialog');
     const next = document.getElementById(step.dataset.galleryTarget);
-    moving = true;
     previous.close();
     next.showModal();
   });
   for (const dialog of document.querySelectorAll('[data-venue-image]')) {
     dialog.addEventListener('close', () => {
-      if (!moving) opener?.focus();
-      moving = false;
+      if (!document.querySelector('[data-venue-image][open]')) opener?.focus({preventScroll:true});
     });
     dialog.addEventListener('keydown', event => {
       const key = event.key;

@@ -40,3 +40,25 @@ test('the chapter rail and anchor headings clear the sticky shell',async({page})
     expect(box.heading!.y).toBeGreaterThanOrEqual(box.rail!.y+box.rail!.height);
   }
 });
+
+test('the story follows each of its five chapters and the gallery has a native fallback',async({page,browser,baseURL})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/en/the-venue');
+  const story=page.locator('[data-story]');
+  const chapters=story.locator('[data-story-step]');
+  await expect(chapters).toHaveCount(5);
+  for(let i=0;i<5;i++) {
+    await chapters.nth(i).evaluate(chapter=>chapter.scrollIntoView({block:'center'}));
+    await expect(story).toHaveAttribute('data-story-progress',String(i+1));
+    await expect(story.locator('[data-story-letter][data-reached]')).toHaveCount(i+1);
+  }
+  const fallback=await browser.newPage({baseURL,javaScriptEnabled:false,viewport:{width:390,height:844}});
+  try {
+    await fallback.goto('/fr/le-lieu#galerie');
+    await expect(fallback.locator('#galerie figcaption:visible')).toHaveCount(2);
+    await fallback.getByRole('link',{name:/Visuel d’ambiance 1/}).click();
+    await expect(fallback).toHaveURL(/\/editorial\/home\.webp$/);
+  } finally {
+    await fallback.close();
+  }
+});

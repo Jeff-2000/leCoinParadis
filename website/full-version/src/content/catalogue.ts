@@ -27,6 +27,12 @@ export function familyName(family:string,locale:Locale) {
   return families[family as keyof typeof families][locale];
 }
 
+export function familyAudience(family:string) {
+  if(['barber','men-colour','curly-wave','facial'].includes(family))return 'men';
+  if(['hair-removal','nails','makeup'].includes(family))return 'beauty';
+  return 'women';
+}
+
 export function catalogue(kind:CatalogueKind) {
   return items.filter(item=>(item.family==='massage'||item.family==='jacuzzi')===(kind==='spa'));
 }
@@ -53,7 +59,7 @@ export function firstValue(search:Search,key:string) {
   return typeof value==='string'?value:'';
 }
 const fold=(value:string)=>value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
-export const catalogueQueryKeys=['q','family','max','minutes','sort'] as const;
+export const catalogueQueryKeys=['q','audience','family','length','max','minutes','sort'] as const;
 export function filterParams(search:Search) {
   const params=new URLSearchParams();
   for(const key of catalogueQueryKeys){
@@ -67,11 +73,15 @@ export function filterParams(search:Search) {
 export function filterCatalogue(kind:CatalogueKind,locale:Locale,search:Search) {
   const q=fold(firstValue(search,'q').trim().slice(0,80));
   const selectedFamilies=firstValue(search,'family').slice(0,80).split(',').filter(Boolean);
+  const audience=firstValue(search,'audience');
+  const length=firstValue(search,'length');
   const max=Number(firstValue(search,'max'));
   const minutes=Number(firstValue(search,'minutes'));
   const sort=firstValue(search,'sort');
   const result=catalogue(kind).filter(item=>{
+    if(kind==='treatment'&&audience&&familyAudience(item.family)!==audience)return false;
     if(selectedFamilies.length&&!selectedFamilies.includes(item.family))return false;
+    if(kind==='treatment'&&length&&!item.variants.some(choice=>choice.length===length))return false;
     if(q&&!fold(item.fr+' '+item.en+' '+familyName(item.family,locale)).includes(q))return false;
     const price=rateFrom(item);
     if(max>0&&(price===null||price>max))return false;

@@ -74,6 +74,22 @@ The connector confirmed the venue, beauty, wellness and lesson frame hierarchies
 
 The Phase 3B cold run sizes the JavaScript files requested by Chromium over the network, including preloads. It logs the compressed size of all declared scripts separately because Chromium skips the `nomodule` polyfill. The existing build-time shell check still counts the polyfill. The 180 KiB and 650 KiB caps are unchanged.
 
+### Phase 3B refinement and walkthroughs
+
+The review branch continues from `7d90e5b` in [draft PR 5](https://github.com/Jeff-2000/leCoinParadis/pull/5). The [private comparison viewer](../../.evidence/p3b/finish/index.html) pairs the implementation and the captured design references. Each walkthrough starts from visible page controls. Contact validation uses fictional addresses and the no-send, no-storage adapter.
+
+| Route and state | Figma | Gap addressed | Acceptance check |
+|---|---|---|---|
+| Le lieu, 320–1440, anchors and motion | `117:3`, `118:1788`, `117:886`, `118:1379`, `117:170`, `117:389` | Replace percentage-based letter groups with five chapter-linked stages. Keep the rail below the site header and transition Vision tracking. | Each chapter advances the story word. The correct rail link is current after clicking or scrolling. Heading clears both sticky bars. |
+| Le lieu, values and gallery, open and closed | `117:400`, `117:576` | Align the front and reverse hierarchy and use the two approved gallery crops plus the pending venue photography tile. | Native disclosure responds to pointer and keyboard. Gallery buttons and arrows switch images, Escape and Close return focus, and ordinary image links remain available without JavaScript. |
+| Beauty catalogue, list, filters, detail and empty state | `182:1894`, `182:10573`, `115:841`, `115:2105`, `115:2555`, `182:2569`, `182:11537`, `262:13795`, `182:11025` | Replace the generic grid and filter header with desktop sidebar, compact search, audience tabs, family counts, length choices, illustrated catalogue cards, and a drawer or bottom sheet. | Search and filters use the URL and persist through reload, Back and locale switch. Variant selections are usable and closing returns focus. Direct detail shows the same treatment and variants. Empty results can be cleared. |
+| Wellness catalogue, desktop grid, mobile rows and detail | `182:3677`, `182:12406`, `182:4041`, `182:12700` | Distinguish massage and jacuzzi, use compact mobile rows and restore the stacked mobile detail hierarchy. | All eight treatment links carry the selected name to the correct review enquiry. Conditional rates remain visible. Desktop filters and the mobile enquiry action remain usable. |
+| Stay dates and review enquiry | `114:983`, `343:330` | Restore the split photo and calendar composition and the selection summary. | Two native calendars work with JavaScript off. Controls retain the date range across months. Invalid ranges can be cleared. The valid arrival and departure reach the review enquiry. |
+| Piano and Chant, both options | `343:358`, `343:382` | Restore the split lesson composition using separate approved concept images. | Each single and package option reaches the review enquiry with the correct discipline and format. |
+| Contact failure and successful retry | `182:31794`, `182:32101`, `259:27995`, `259:28261` | Walk the existing recovery flow in both languages. | Entered values remain after a simulated failure. Retrying with a fictional address shows the preview success state. |
+
+The layouts prioritize the verified content and existing inquiry behavior where the reference shows sample prices, dates, payments, or availability. The catalogue omits internal references and sample deposit calculations. Stay summaries use selected dates and computed nights. The approved Singing concept from `343:382` is stored as local responsive WebP with its generated-visual caption. The source and browser states remain separate evidence where the exact language, theme, or width of a Figma state is unavailable.
+
 ### Waiting for the client
 
 - Confirm the founders’ names and functions, and supply cleared portraits, biographies of about 40 words and written publication consent. Review cards show the client-confirmation chip and CP monograms.
