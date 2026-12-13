@@ -1,10 +1,11 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {z} from 'zod';
 import {isLocale} from '@/i18n/locales';
-import {bookingPath,bookingSelection,type Stage} from '@/i18n/restaurant-routes';
+import {bookingEntry,bookingPath,bookingSelection,serviceKind,type Stage} from '@/i18n/restaurant-routes';
 import {restaurantEnabled,restaurantEngine,reserveRestaurant} from '@/server/booking/restaurant';
 import {visit,sessionKey,contactKey,outcome,blocked,recoverable} from '@/server/booking/visit';
 import {reserveBeauty} from '@/server/booking/beauty';
+import {reserveWellness,wellnessEnabled} from '@/server/booking/wellness';
 import {paymentMethods} from '@/server/payments/provider';
 
 type Context=RouteContext<'/[locale]/reservation-action'>;
@@ -20,9 +21,10 @@ function options(request:NextRequest) {
 export async function GET(request:NextRequest,{params}:Context) {
   const {locale}=await params;
   if(!isLocale(locale)||!restaurantEnabled())return unavailable();
-  const kind=request.nextUrl.searchParams.get('service')==='beauty'?'beauty':'restaurant';
+  const kind=serviceKind(request.nextUrl.searchParams.get('service'));
+  if(kind==='wellness'&&!wellnessEnabled())return unavailable();
   const query=bookingSelection(Object.fromEntries(request.nextUrl.searchParams));
-  const response=go(bookingPath(locale,kind==='beauty'?'salon':'table',kind,query));
+  const response=go(bookingPath(locale,bookingEntry(kind),kind,query));
   if(!await visit(kind))response.cookies.set(sessionKey,await restaurantEngine().createGuest(),options(request));
   return response;
 }
@@ -33,8 +35,9 @@ export async function POST(request:NextRequest,{params}:Context) {
   const origin=request.headers.get('origin');
   if(!origin || origin!==request.nextUrl.protocol+'//'+request.headers.get('host'))return new Response(null,{status:403});
   const form=await request.formData();
-  const kind=form.get('service')==='beauty'?'beauty':'restaurant';
-  const entry=kind==='beauty'?'salon':'table';
+  const kind=serviceKind(form.get('service'));
+  if(kind==='wellness'&&!wellnessEnabled())return unavailable();
+  const entry=bookingEntry(kind);
   const session=await visit(kind);
   if(!session)return unavailable();
   const {token,record}=session;
@@ -56,13 +59,17 @@ export async function POST(request:NextRequest,{params}:Context) {
         await reserveBeauty(token,{
           windowId,requestKey,treatment:form.get('treatment'),length:form.get('length'),startsAt:form.get('startsAt'),
         },current);
+      }else if(kind==='wellness'){
+        await reserveWellness(token,{
+          windowId,requestKey,treatment:form.get('treatment'),startsAt:form.get('startsAt'),
+        },current);
       }else{
         await reserveRestaurant(token,{windowId,requestKey,quantity:Number(form.get('quantity'))},current);
       }
       return send('checkout');
     }catch(error){
       if(recoverable(error)==='payment_unresolved')return send('status');
-      const query=kind==='beauty'?selection:new URLSearchParams();
+      const query=kind==='restaurant'?new URLSearchParams():selection;
       query.set('issue','1');
       return send(entry,query);
     }

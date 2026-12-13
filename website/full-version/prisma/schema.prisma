@@ -10,6 +10,7 @@ datasource db {
 enum BookingServiceKind {
   restaurant
   beauty
+  wellness
 }
 
 enum ResourceKind {

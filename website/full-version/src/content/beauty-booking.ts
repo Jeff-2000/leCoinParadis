@@ -14,7 +14,6 @@ export function isCustomBeauty(item:NonNullable<ReturnType<typeof beautyOffer>>,
 
 export const beautyOptions = (slug:string) => fixtures.filter(option=>option.slug===slug);
 export const beautyVariantKey = (slug:string,length:string) => 'salon-'+slug+(length?'-'+length:'');
-export const beautyStation = 'salon-demonstration';
 // Fictional starts relative to the 10 h review shift.
 export const beautyStartMinutes = [0,60,105,180,240,330,390] as const;
 

@@ -4,6 +4,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { ActionLink, Link } from '@/components/controls/actions';
 import { BookingSteps, PaymentOption, StatusHero, Ticket, Timeline } from '@/components/booking/Patterns';
 import { business } from '@/config/business';
+import type { ServiceKind } from '@/i18n/restaurant-routes';
 import type { Locale } from '@/i18n/locales';
 import { shellPath } from '@/i18n/shell-routes';
 import type { PaymentMethod } from '@/server/payments/provider';
@@ -32,6 +33,7 @@ type Outcome = keyof typeof outcomes;
 export type CheckoutState = 'checkout'|'guest'|'member'|'edit'|'emailError'|'payment'|Outcome;
 
 type CheckoutProps = {
+  kind: ServiceKind;
   locale: Locale;
   state: CheckoutState;
   hold: BookingHold;
@@ -188,7 +190,7 @@ export function RestaurantCheckout(props:CheckoutProps) {
   const seating = date+' · '+time(hold.startsAt,locale);
   const rows = [
     {icon:'calendar', label:fr ? 'Date et heure' : 'Date and time', value:seating},
-    appointment?{icon:'scissors',label:fr?'Durée':'Duration',
+    appointment?{icon:props.kind==='wellness'?'sparkle':'scissors',label:fr?'Durée':'Duration',
       value:appointment.minutes+' min'+(appointment.length?' · '+appointment.length:'')}:
     {icon:'users', label:fr ? 'Couverts' : 'Party size', value:String(hold.units)},
   ];
@@ -222,7 +224,7 @@ export function RestaurantCheckout(props:CheckoutProps) {
     {!exception && <BookingSteps locale={locale} current={confirmed ? 4 : payment || result ? 3 : 2}/>}
     <form className={s.layout} data-exception={exception || undefined} action={action} method="post" noValidate autoComplete="off">
       <input type="hidden" name="holdId" value={hold.id}/>
-      {appointment && <input type="hidden" name="service" value="beauty"/>}
+      {props.kind!=='restaurant' && <input type="hidden" name="service" value={props.kind}/>}
       <div className={s.intro}>
         <span className="cp-eyebrow">{fr ? 'Réservation' : 'Booking'}</span>
         {result && isOutcome(state) ? <>

@@ -3,6 +3,7 @@ import {shellRoutes} from './shell-routes';
 
 const routes = {
   table: shellRoutes.table, book: shellRoutes.book, salon: shellRoutes.treatmentRequest,
+  wellness: {fr:'bien-etre/apercu-prive',en:'wellness/private-preview'},
   group: {fr:'restaurant/grande-table', en:'restaurant/large-party'},
   checkout: {fr:'reservation/coordonnees', en:'booking/details'},
   payment: {fr:'reservation/acompte', en:'booking/deposit'},
@@ -23,11 +24,19 @@ export function selection(search:Record<string,string|string[]|undefined>) {
   return query.size?'?'+query:'';
 }
 
-export type ServiceKind = 'restaurant'|'beauty';
+export type ServiceKind = 'restaurant'|'beauty'|'wellness';
+
+export function serviceKind(value:unknown):ServiceKind {
+  return value==='beauty'||value==='wellness'?value:'restaurant';
+}
+
+export function bookingEntry(kind:ServiceKind):Stage {
+  return kind==='beauty'?'salon':kind==='wellness'?'wellness':'table';
+}
 
 export function bookingPath(locale:Locale,stage:Stage,kind:ServiceKind,search?:URLSearchParams) {
   const params=new URLSearchParams(search);
-  if(kind==='beauty' && stage!=='salon')params.set('service','beauty');
+  if(kind!=='restaurant' && stage!==bookingEntry(kind))params.set('service',kind);
   return stagePath(locale,stage)+(params.size?'?'+params:'');
 }
 

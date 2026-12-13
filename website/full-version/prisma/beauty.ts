@@ -1,6 +1,8 @@
 import {PrismaClient} from '@prisma/client';
 import fixtures from '../src/content/beauty-fixtures.json' with {type:'json'};
 
+import wellnessFixtures from '../src/content/wellness-fixtures.json' with {type:'json'};
+
 const db=new PrismaClient();
 const day=86_400_000;
 const anchor=new Date();
@@ -20,6 +22,15 @@ try {
           durationMinutes:option.durationMinutes,bufferMinutes:option.bufferMinutes,
         }))},
       }});
+    }
+    if(process.env.CP_WELLNESS_REVIEW==='1'){
+      for(const {slug,...fixture} of wellnessFixtures){
+        const key='wellness-'+slug;
+        await tx.bookingService.create({data:{
+          key,kind:'wellness',
+          variants:{create:{key,resourceKind:'staff',priceBasis:'fixed',...fixture}},
+        }});
+      }
     }
     await tx.availabilityWindow.createMany({data:Array.from({length:42},(_,i)=>{
       const date=+anchor+day*(i+1);

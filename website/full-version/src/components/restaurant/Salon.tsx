@@ -1,10 +1,12 @@
 import {randomUUID} from 'node:crypto';
 import {redirect} from 'next/navigation';
+import {wellnessAvailability} from '@/server/booking/wellness';
+import {wellnessOffer,wellnessPilotOffer,wellnessSlugs} from '@/content/wellness-booking';
 import {beautyAvailability} from '@/server/booking/beauty';
 import {beautyLength,beautyOffer,beautyOptions,isCustomBeauty} from '@/content/beauty-booking';
 import {treatmentPath} from '@/content/catalogue';
 import {shellPath} from '@/i18n/shell-routes';
-import {bookingPath} from '@/i18n/restaurant-routes';
+import {bookingEntry,bookingPath} from '@/i18n/restaurant-routes';
 import type {Locale} from '@/i18n/locales';
 import {business} from '@/config/business';
 import {fixtureDeposit} from '@/server/payments/fake';
@@ -17,16 +19,22 @@ import s from './restaurant.module.css';
 
 const fixtureSlugs=['balayage-soin-coiffage','manucure-simple'];
 
-export async function Salon({locale,query,current}:{
-  locale:Locale;query:URLSearchParams;current?:string;
+export async function Appointment({locale,query,current,kind}:{
+  locale:Locale;query:URLSearchParams;current?:string;kind:'beauty'|'wellness';
 }) {
   const fr=locale==='fr';
   const treatment=query.get('treatment')??'';
-  const item=beautyOffer(treatment);
-  const options=beautyOptions(treatment);
+  const wellness=kind==='wellness';
+  const catalogue=wellness?'spa':'treatment';
+  const entry=bookingEntry(kind);
+  const item=wellness?wellnessPilotOffer(treatment):beautyOffer(treatment);
+  const options=wellness?(item?[{length:''}]:[]):beautyOptions(treatment);
+  if(wellness && treatment && !item){
+    redirect(wellnessOffer(treatment)?treatmentPath(locale,'spa',treatment):shellPath(locale,'spa'));
+  }
   const requested=query.get('length')??'';
   const option=options.find(entry=>entry.length===requested)??options[0];
-  if(item && isCustomBeauty(item,requested)){
+  if(!wellness && item && isCustomBeauty(item,requested)){
     const parameters=new URLSearchParams({treatment});
     if(requested)parameters.set('length',requested);
     redirect(shellPath(locale,'quote')+'?'+parameters);
@@ -34,24 +42,24 @@ export async function Salon({locale,query,current}:{
 
   if(!item || !option)return <div className={s.grid}>
     <div className={s.intro}>
-      <h1 className="cp-display-l">{item?item[locale]:fr?'Choisissez votre soin':'Choose your treatment'}</h1>
+      <h1 className="cp-display-l">{item?item[locale]:wellness?(fr?'Choisissez votre massage':'Choose your massage'):(fr?'Choisissez votre soin':'Choose your treatment')}</h1>
       <p className="cp-body">{item?(fr?'Les créneaux de ce soin restent à confirmer.':'Appointments for this treatment are to be confirmed.'):
         (fr?'Sélectionnez un soin pour consulter les créneaux de démonstration.':'Choose a treatment to view demo appointments.')}</p>
     </div>
     <div className={s.stack}>
-      {item && <ActionLink href={treatmentPath(locale,'treatment',item.slug)}>
+      {item && <ActionLink href={treatmentPath(locale,catalogue,item.slug)}>
         {fr?'Revenir au soin':'Return to treatment'}</ActionLink>}
-      {fixtureSlugs.map(slug=>{
-        const offer=beautyOffer(slug);
+      {(wellness?wellnessSlugs:fixtureSlugs).map(slug=>{
+        const offer=wellness?wellnessPilotOffer(slug):beautyOffer(slug);
         return offer && <ActionLink kind="outline" key={slug}
-          href={bookingPath(locale,'salon','beauty',new URLSearchParams({treatment:slug}))}>
+          href={bookingPath(locale,entry,kind,new URLSearchParams({treatment:slug}))}>
           {offer[locale]}</ActionLink>;
       })}
-      <Link href={shellPath(locale,'treatment')}>{fr?'Toutes les prestations':'All treatments'}</Link>
+      <Link href={shellPath(locale,catalogue)}>{fr?'Toutes les prestations':'All treatments'}</Link>
     </div>
   </div>;
 
-  const {variant,dates}=await beautyAvailability(treatment,option.length,current);
+  const {variant,dates}=wellness?await wellnessAvailability(treatment,current):await beautyAvailability(treatment,option.length,current);
   const format=fr?'fr-FR':'en-GB';
   const today=new Date().toISOString().slice(0,10);
   const desired=query.get('date')??'';
@@ -75,7 +83,7 @@ export async function Salon({locale,query,current}:{
   const href=(day:string,length=option.length,extra?:Record<string,string>)=>{
     const state=new URLSearchParams({treatment,length,date:day,...extra});
     if(!length)state.delete('length');
-    return bookingPath(locale,'salon','beauty',state);
+    return bookingPath(locale,entry,kind,state);
   };
   const money=(amount:number)=>amount.toLocaleString(format)+' FCFA';
   const total=variant.priceXof;
@@ -84,13 +92,15 @@ export async function Salon({locale,query,current}:{
 
   return <div className={s.grid+' '+s.salon}>
     <div className={s.intro}>
-      <h1 className="cp-display-l">{fr?'Votre rendez-vous':'Your appointment'}</h1>
+      <h1 className="cp-display-l">{wellness?(fr?'Votre massage':'Your massage'):(fr?'Votre rendez-vous':'Your appointment')}</h1>
       <p className="cp-body">{item[locale]}{selection} · {duration}</p>
       {options.length>1 && <nav className={s.lengths} aria-label={fr?'Longueur des cheveux':'Hair length'}>
         {options.map(({length})=><ActionLink kind="outline" key={length} href={href(date,length,{month})}
           aria-current={length===option.length?'true':undefined}>{beautyLength(locale,length)}</ActionLink>)}
       </nav>}
-      <Link href={shellPath(locale,'treatment')}>{fr?'Changer de soin':'Change treatment'}</Link>
+      <Link href={wellness?bookingPath(locale,entry,kind,new URLSearchParams({choose:'1'})):shellPath(locale,catalogue)}>
+        {wellness?(fr?'Changer de massage':'Change massage'):(fr?'Changer de soin':'Change treatment')}
+      </Link>
     </div>
     <div className={s.stack}>
       {query.has('issue') && <p role="alert">{fr?'Ce créneau est indisponible. Choisissez une autre heure.':'This appointment is unavailable. Choose another time.'}</p>}
@@ -130,7 +140,7 @@ export async function Salon({locale,query,current}:{
         </div>}
       </div>
       <form className={s.stack} action={'/'+locale+'/reservation-action'} method="post">
-        <input type="hidden" name="service" value="beauty"/>
+        <input type="hidden" name="service" value={kind}/>
         <input type="hidden" name="treatment" value={treatment}/>
         <input type="hidden" name="length" value={option.length}/>
         <input type="hidden" name="date" value={date}/>
@@ -148,7 +158,7 @@ export async function Salon({locale,query,current}:{
         </button>
       </form>
       <BookingSummary locale={locale} rows={[
-        {icon:'scissors',label:item[locale],value:duration+selection},
+        {icon:wellness?'sparkle':'scissors',label:item[locale],value:duration+selection},
         ...(selected?[{icon:'calendar',label:dayLabel(date),value:timeLabel(selected.startsAt)}]:[]),
       ]} depositLabel={fr?'Acompte (30 %)':'Deposit (30%)'}
         amounts={{total:money(total),deposit:money(deposit),balance:money(total-deposit)}}/>
