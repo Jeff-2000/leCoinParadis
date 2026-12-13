@@ -142,6 +142,9 @@ for (const locale of locales) {
       const start=performance.now();
       await page.goto(shellPath(locale,route),{waitUntil:'commit'});
       const primary={home:'table',restaurant:'table',beauty:'treatment',wellness:'spa',stays:'nights',music:'enquiry'} as const;
+      // Capture a paint candidate before Playwright can scroll to test the primary action.
+      await page.waitForFunction(()=>(window as unknown as {editorialVitals:LabVitals}).editorialVitals.lcp>0,
+        undefined,{timeout:limits.bookingActionMs});
       let actionMs:number|undefined;
       if (route in primary) {
         const href=shellPath(locale,primary[route as keyof typeof primary]);
@@ -150,8 +153,6 @@ for (const locale of locales) {
         expect(actionMs).toBeLessThanOrEqual(limits.bookingActionMs);
       }
       await page.waitForLoadState('networkidle');
-      // The paint observer reports asynchronously and can trail network idle.
-      await page.waitForFunction(()=>(window as unknown as {editorialVitals:LabVitals}).editorialVitals.lcp>0);
       const stats=await page.evaluate(()=>{
         const entries=['navigation','resource'].flatMap(type=>performance.getEntriesByType(type) as PerformanceResourceTiming[]);
         const hero=(document.querySelector('[data-editorial-hero]') as HTMLImageElement|null)?.currentSrc;

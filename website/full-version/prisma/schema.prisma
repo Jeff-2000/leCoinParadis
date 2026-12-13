@@ -1,0 +1,183 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("CP_BOOKING_TEST_DATABASE_URL")
+}
+
+enum BookingServiceKind {
+  restaurant
+  beauty
+}
+
+enum ResourceKind {
+  covers
+  staff
+}
+
+enum PriceBasis {
+  per_cover
+  fixed
+}
+
+enum HoldState {
+  held
+  retryable
+  released
+  expired
+  confirmed
+}
+
+enum PaymentMethod {
+  card
+  wave
+  orange_money
+}
+
+enum PaymentState {
+  pending
+  declined
+  expired
+  settled
+}
+
+enum PaymentEventKind {
+  opened
+  declined
+  expired
+  confirmed
+  verification_unavailable
+  evidence_mismatch
+  late_settlement
+  duplicate_settlement
+  capacity_conflict
+}
+
+model BookingGuest {
+  id        String        @id @default(uuid()) @db.Uuid
+  tokenHash String        @unique @db.Char(64)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  holds     BookingHold[]
+}
+
+model BookingService {
+  id       String             @id @default(uuid()) @db.Uuid
+  key      String             @unique
+  kind     BookingServiceKind
+  variants BookingVariant[]
+}
+
+model BookingVariant {
+  id              String         @id @default(uuid()) @db.Uuid
+  serviceId       String         @db.Uuid
+  service         BookingService @relation(fields: [serviceId], references: [id])
+  key             String         @unique
+  resourceKind    ResourceKind
+  priceBasis      PriceBasis
+  priceXof        Int
+  durationMinutes Int?
+  bufferMinutes   Int            @default(0)
+  holds           BookingHold[]
+}
+
+model BookingResource {
+  id       String               @id @default(uuid()) @db.Uuid
+  key      String               @unique
+  kind     ResourceKind
+  capacity Int
+  windows  AvailabilityWindow[]
+}
+
+model AvailabilityWindow {
+  id         String          @id @default(uuid()) @db.Uuid
+  resourceId String          @db.Uuid
+  resource   BookingResource @relation(fields: [resourceId], references: [id])
+  startsAt   DateTime        @db.Timestamptz(3)
+  endsAt     DateTime        @db.Timestamptz(3)
+  holds      BookingHold[]
+
+  @@unique([resourceId, startsAt])
+}
+
+model BookingHold {
+  id             String             @id @default(uuid()) @db.Uuid
+  guestId        String             @db.Uuid
+  guest          BookingGuest       @relation(fields: [guestId], references: [id])
+  windowId       String             @db.Uuid
+  window         AvailabilityWindow @relation(fields: [windowId], references: [id])
+  variantId      String             @db.Uuid
+  variant        BookingVariant     @relation(fields: [variantId], references: [id])
+  requestKey     String
+  state          HoldState          @default(held)
+  requestedAt    DateTime           @db.Timestamptz(3)
+  expiresAt      DateTime           @db.Timestamptz(3)
+  startsAt       DateTime           @db.Timestamptz(3)
+  serviceEndsAt  DateTime           @db.Timestamptz(3)
+  occupiedUntil  DateTime           @db.Timestamptz(3)
+  units          Int
+  totalXof       Int
+  depositXof     Int
+  balanceXof     Int
+  currency       String             @db.Char(3)
+  depositPercent Int
+  rounding       String
+  holdMinutes    Int
+  policyVersion  String
+  attempts       PaymentAttempt[]
+  booking        Booking?
+
+  @@unique([guestId, requestKey])
+  @@index([windowId, startsAt, occupiedUntil])
+}
+
+model Booking {
+  id               String         @id @default(uuid()) @db.Uuid
+  holdId           String         @unique @db.Uuid
+  paymentAttemptId String         @unique @db.Uuid
+  reference        String         @unique
+  confirmedAt      DateTime       @db.Timestamptz(3)
+  hold             BookingHold    @relation(fields: [holdId], references: [id])
+  paymentAttempt   PaymentAttempt @relation(fields: [paymentAttemptId, holdId], references: [id, holdId])
+
+  @@unique([paymentAttemptId, holdId])
+}
+
+model PaymentAttempt {
+  id                String         @id @default(uuid()) @db.Uuid
+  holdId            String         @db.Uuid
+  hold              BookingHold    @relation(fields: [holdId], references: [id])
+  requestKey        String
+  method            PaymentMethod
+  state             PaymentState   @default(pending)
+  providerReference String         @unique
+  expectedXof       Int
+  currency          String         @db.Char(3)
+  createdAt         DateTime       @db.Timestamptz(3)
+  booking           Booking?
+  events            PaymentEvent[]
+
+  @@unique([holdId, requestKey])
+  @@unique([id, holdId])
+}
+
+model SimulatedPayment {
+  attemptId     String        @id
+  transactionId String        @unique
+  amountXof     Int
+  currency      String        @db.Char(3)
+  method        PaymentMethod
+  status        PaymentState  @default(pending)
+}
+
+model PaymentEvent {
+  id         String           @id @default(uuid()) @db.Uuid
+  attemptId  String           @db.Uuid
+  attempt    PaymentAttempt   @relation(fields: [attemptId], references: [id])
+  kind       PaymentEventKind
+  observedAt DateTime         @db.Timestamptz(3)
+  evidence   Json?
+
+  @@unique([attemptId, kind])
+}

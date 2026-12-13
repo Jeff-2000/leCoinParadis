@@ -3,7 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "packageManager": "pnpm@10.34.10",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "pnpm scripts:build && next build",
@@ -13,17 +15,34 @@
     "figma:generate": "node scripts/figma/generate.mjs",
     "figma:check": "node scripts/figma/generate.mjs --check",
     "test": "vitest run tests/unit",
+    "db:generate": "prisma generate",
+    "test:booking": "bash scripts/booking/verify.sh",
     "test:e2e": "playwright test",
     "budget": "node scripts/check-size.mjs",
     "lighthouse": "lhci autorun --config=lighthouserc.cjs",
     "scripts:build": "node scripts/client/build.mjs",
     "scripts:check": "node scripts/client/build.mjs --check",
-    "verify": "pnpm scripts:check && pnpm figma:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm budget && pnpm test:e2e && pnpm lighthouse"
+    "verify": "pnpm scripts:check && pnpm figma:check && pnpm db:generate && pnpm lint && pnpm typecheck && pnpm test && pnpm test:booking && pnpm build && pnpm budget && pnpm test:e2e && pnpm lighthouse"
   },
   "dependencies": {
-    "next":"16.5.1","next-intl":"^4","react":"^19.2","react-dom":"^19.2","zod":"^4"
+    "@prisma/client": "6.19.3",
+    "next": "16.5.1",
+    "next-intl": "^4",
+    "react": "^19.2",
+    "react-dom": "^19.2",
+    "zod": "^4"
   },
   "devDependencies": {
-    "@axe-core/playwright":"^4","@lhci/cli":"^0.15","@playwright/test":"1.66.0","@types/node":"^24","@types/react":"^19","@types/react-dom":"^19","eslint":"^9","eslint-config-next":"16.5.1","typescript":"~5.9.3","vitest":"^4"
+    "@axe-core/playwright": "^4",
+    "@lhci/cli": "^0.15",
+    "@playwright/test": "1.66.0",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.1",
+    "prisma": "6.19.3",
+    "typescript": "~5.9.3",
+    "vitest": "^4"
   }
 }

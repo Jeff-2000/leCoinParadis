@@ -132,11 +132,12 @@ for(const locale of locales){
         downloadThroughput:limits.downKbps*1000/8,uploadThroughput:limits.upKbps*1000/8});
       const start=performance.now();
       await page.goto(pathFor(locale,route),{waitUntil:'commit'});
+      // Capture a paint candidate before Playwright can scroll to test the primary action.
+      await page.waitForFunction(()=>(window as unknown as {vitals:Vitals}).vitals.lcp>0,undefined,{timeout:limits.bookingActionMs});
       const primary=page.getByRole('main').locator('a[href],button[type="submit"],form button').first();
       await primary.click({trial:true,timeout:limits.bookingActionMs});
       const action=Math.round(performance.now()-start);
       await page.waitForLoadState('networkidle');
-      await page.waitForFunction(()=>(window as unknown as {vitals:Vitals}).vitals.lcp>0);
       const stats=await page.evaluate(()=>{
         const vitals=(window as unknown as {vitals:Vitals}).vitals;
         const entries=['navigation','resource'].flatMap(type=>performance.getEntriesByType(type) as PerformanceResourceTiming[]);

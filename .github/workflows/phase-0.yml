@@ -11,6 +11,20 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: cp_phase4
+          POSTGRES_DB: coinparadis_phase4
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd="pg_isready -U cp_phase4 -d coinparadis_phase4"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
     defaults:
       run:
         working-directory: website/full-version
@@ -27,6 +41,8 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm verify
+        env:
+          CP_BOOKING_TEST_DATABASE_URL: postgresql://cp_phase4@127.0.0.1:${{ job.services.postgres.ports[5432] }}/coinparadis_phase4
       - uses: actions/upload-artifact@v4
         if: always()
         with:
