@@ -17,6 +17,7 @@ export const shellRoutes = {
   book: {fr:'reserver',en:'book',label:'t/279'},
   table: {fr:'restaurant/reserver',en:'restaurant/book',label:'t/282'},
   treatment: {fr:'esthetique-coiffure/prestations',en:'beauty-hair/treatments',label:'t/057'},
+  treatmentRequest: {fr:'esthetique-coiffure/creneau',en:'beauty-hair/choose-a-time',label:'t/059'},
   spa: {fr:'bien-etre/prestations',en:'wellness/treatments',label:'t/204'},
   massage: {fr:'bien-etre/prestations/massage-anti-stress',en:'wellness/treatments/anti-stress-massage',label:'t/201'},
   jacuzzi: {fr:'bien-etre/prestations/acces-jacuzzi',en:'wellness/treatments/jacuzzi',label:'t/420'},

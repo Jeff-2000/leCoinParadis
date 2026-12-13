@@ -9,13 +9,13 @@ import {venueShell} from '@/config/venue-shell';
 import {ShellHeader,ShellLanguage} from './ShellHeader';
 import styles from './shell.module.css';
 
-export function Shell({locale,route,children}: {locale:Locale; route?:ShellRoute; children:React.ReactNode}) {
+export function Shell({locale,route,children,languageHref}: {locale:Locale; route?:ShellRoute; children:React.ReactNode; languageHref?:string}) {
   const other=locale==='fr' ? 'en' : 'fr';
   const t=copy(locale);
   const french=locale==='fr';
   const links=headerRoutes.map(key=>({label:shellRoutes[key].label,href:shellPath(locale,key),active:key===route}));
   const legal=legalRoutes.map(key=>({label:shellRoutes[key].label,href:shellPath(locale,key)}));
-  const shared={locale,languageHref:shellPath(other,route??'home')};
+  const shared={locale,languageHref:languageHref??shellPath(other,route??'home')};
   const actions=bookingRoutes.slice(0,2).map((key,i)=>
     <ActionLink key={key} href={shellPath(locale,key)} kind={(['primary','secondary'] as const)[i]}>
       {t(shellRoutes[key].label)}

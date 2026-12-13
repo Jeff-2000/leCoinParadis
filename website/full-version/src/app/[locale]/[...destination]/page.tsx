@@ -1,6 +1,9 @@
 import {Shell} from '@/components/shell/Shell';
 import {BrandPage} from '@/components/brand-pages/BrandPage';
 import {isPublicPage} from '@/components/brand-pages/content';
+import {Catalogue,TreatmentPage} from '@/components/public-pages/catalogue';
+import {filterParams,treatmentAt,treatmentPath,type CatalogueKind} from '@/content/catalogue';
+import type {Locale} from '@/i18n/locales';
 import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {isLocale, translator} from '@/i18n/locales';
@@ -8,13 +11,30 @@ import {shellAlternates,shellKeys,shellPath,shellRouteAt,shellRoutes} from '@/i1
 import {ActionLink} from '@/components/controls/actions';
 import styles from '../smoke.module.css';
 
+const catalogueRoutes:readonly CatalogueKind[]=['treatment'];
+
+function catalogueAt(locale:Locale,path:string) {
+  for (const kind of catalogueRoutes) {
+    if (path===shellPath(locale,kind)) return {kind,item:undefined};
+    const item=treatmentAt(locale,path,kind);
+    if(item)return {kind,item};
+  }
+}
+
 type Props = PageProps<'/[locale]/[...destination]'>;
 export const dynamicParams = true;
 
 export async function generateMetadata({params}: Props): Promise<Metadata> {
   const {locale,destination}=await params;
   if(!isLocale(locale)) notFound();
-  const route=shellRouteAt(locale,'/'+locale+'/'+destination.join('/'));
+  const path='/'+locale+'/'+destination.join('/');
+  const match=catalogueAt(locale,path);
+  if(match?.item) {
+    const fr=treatmentPath('fr',match.kind,match.item.slug);
+    const en=treatmentPath('en',match.kind,match.item.slug);
+    return {title:match.item[locale]+' · Le Coin Paradis',alternates:{languages:{fr,en,'x-default':fr}}};
+  }
+  const route=shellRouteAt(locale,path);
   if(!route) return {title:locale==='fr'?'Page introuvable':'Page not found'};
   return {
     title:translator(locale)(shellRoutes[route].label)+' · Le Coin Paradis',
@@ -28,10 +48,22 @@ export function generateStaticParams({params}: {params:{locale:string}}) {
   return shellKeys.filter(key=>key!=='home').map(key=>({destination:shellRoutes[key][locale].split('/')}));
 }
 
-export default async function Destination({params}: Props) {
+export default async function Destination({params,searchParams}: Props) {
   const {locale,destination}=await params;
   if(!isLocale(locale)) notFound();
-  const route=shellRouteAt(locale,'/'+locale+'/'+destination.join('/'));
+  const path='/'+locale+'/'+destination.join('/');
+  const match=catalogueAt(locale,path);
+  if(match) {
+    const {kind,item}=match;
+    const search=await searchParams;
+    const other=locale==='fr'?'en':'fr';
+    const equivalent=item?treatmentPath(other,kind,item.slug):shellPath(other,kind);
+    return <Shell locale={locale} route={kind==='spa'?'wellness':'beauty'} languageHref={equivalent+filterParams(search)}>
+      {item?<TreatmentPage locale={locale} kind={kind} item={item} search={search}/>:
+        <Catalogue locale={locale} kind={kind} search={search}/>}
+    </Shell>;
+  }
+  const route=shellRouteAt(locale,path);
   if(!route) notFound();
   if(isPublicPage(route)) return <Shell locale={locale} route={route}><BrandPage locale={locale} route={route}/></Shell>;
   const t=translator(locale);
