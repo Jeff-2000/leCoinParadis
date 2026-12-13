@@ -1,5 +1,6 @@
 import { useId, useState, useRef, useLayoutEffect, type KeyboardEvent } from "react";
 import { Icon } from "@/components/Icon";
+import {calendarDays,shiftMonth} from "./calendar-dates";
 import messages from "./messages.json";
 import s from "./booking.module.css";
 
@@ -63,13 +64,6 @@ type CalendarProps = {
   times?: { id: string; label: string; unavailable?: string }[];
   onConfirm?: (range: Selection) => void;
 };
-
-function shiftMonth(date: string, delta: number) {
-  const month = new Date(date);
-  month.setUTCDate(1);
-  month.setUTCMonth(month.getUTCMonth() + delta);
-  return month.toISOString().slice(0,10);
-}
 
 export function DatePicker({ locale, mode, today, selection, onChange, unavailable = {}, times, onConfirm }: CalendarProps) {
   const [anchor, setAnchor] = useState(() => shiftMonth(selection.start ?? today, 0));
@@ -161,9 +155,6 @@ export function DatePicker({ locale, mode, today, selection, onChange, unavailab
 
   function calendar(offset: number) {
     const first = shiftMonth(anchor, offset);
-    const pad = (new Date(first).getUTCDay() + 6) % 7;
-    const last = new Date(shiftMonth(first, 1));
-    last.setUTCDate(0);
     const month = format(first, { month: "long", year: "numeric" });
     return <div data-master={offset === 0 ? "75:131" : undefined} className={s.month}>
       <div className={s.monthHead}>
@@ -175,11 +166,10 @@ export function DatePicker({ locale, mode, today, selection, onChange, unavailab
         <div role="row">{Array.from({length:7}, (_,i) => <span role="columnheader" aria-label={format(new Date(Date.UTC(2024,0,i+1)), {weekday:"long"})} className="cp-eyebrow" key={i}>
           {format(new Date(Date.UTC(2024,0,i+1)), {weekday:"narrow"})}
         </span>)}</div>
-        {Array.from({length:Math.ceil((pad+last.getUTCDate())/7)}, (_,week) =>
-          <div role="row" key={week}>{Array.from({length:7},(_,column)=>{
-            const day=week*7+column-pad+1;
-            if(day<1 || day>last.getUTCDate())return <span key={column} role="gridcell"/>;
-            const date=first.slice(0,8)+String(day).padStart(2,"0");
+        {calendarDays(first).map((week,index) =>
+          <div role="row" key={index}>{week.map((cell,column)=>{
+            if(!cell)return <span key={column} role="gridcell"/>;
+            const {date,day}=cell;
             const active=[cursor,start,today].find(d=>d?.slice(0,7)===first.slice(0,7)) ?? first;
             return <span key={date} role="gridcell" aria-selected={date === start || date === end || !!(start && end && date > start && date < end)}>
               <DateCell date={date} tabIndex={active===date?0:-1} label={format(date,{dateStyle:"full"})}
