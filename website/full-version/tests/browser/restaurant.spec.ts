@@ -189,6 +189,8 @@ test.describe('native form fallback',()=>{
 
 test('checkout switches preserve the hold, selected method and pending reference',async ({page})=>{
   await page.setViewportSize({width:1440,height:960});
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
   const holdId = await table(page,11);
   await expect(page.getByRole('timer')).toHaveText(/^\d+:\d{2}$/);
   const deadline = await page.locator('[data-deadline]').getAttribute('data-deadline');
@@ -219,6 +221,7 @@ test('checkout switches preserve the hold, selected method and pending reference
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   await page.goBack();
   await state(page,'pending');
+  expect(errors).toEqual([]);
   await expect(page.getByRole('main')).toContainText(attempt.providerReference);
   expect(await db.paymentAttempt.count({where:{holdId}})).toBe(1);
 });

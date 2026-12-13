@@ -125,7 +125,8 @@ function Deadline({locale, hold}:Pick<CheckoutProps,'locale'|'hold'>) {
   return <p className={`cp-small ${s.deadline}`}>
     <Icon name="clock" size={16}/>
     {locale === 'fr' ? 'Créneau retenu jusqu’à' : 'Table held until'} {time(hold.expiresAt,locale)} (Abidjan)
-    <span role="timer" aria-label={locale === 'fr' ? 'Temps restant' : 'Time remaining'} data-deadline={hold.expiresAt.toISOString()}/>
+    {/* The clock can tick before hydration. Keep its single text node stable. */}
+    <span role="timer" suppressHydrationWarning aria-label={locale === 'fr' ? 'Temps restant' : 'Time remaining'} data-deadline={hold.expiresAt.toISOString()}>{'\u00a0'}</span>
   </p>;
 }
 

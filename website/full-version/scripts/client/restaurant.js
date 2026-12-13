@@ -1,6 +1,7 @@
 function initReservation(){
   const main=document.querySelector('main[data-stage]');
   if(!main)return;
+  main.querySelector('#checkout-error')?.focus();
   const timer=main.querySelector('[data-deadline]');
   if(timer){
     const deadline=Date.parse(timer.dataset.deadline);
