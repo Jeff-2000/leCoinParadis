@@ -1,3 +1,4 @@
+import {LegalPage} from '@/components/public-pages/legal';
 import {Lesson,StayRequest} from '@/components/public-pages/requests';
 import {experienceCategory} from '@/components/brand-pages/discovery';
 import {Shell} from '@/components/shell/Shell';
@@ -67,6 +68,7 @@ export default async function Destination({params,searchParams}: Props) {
   }
   const route=shellRouteAt(locale,path);
   if(!route) notFound();
+  if(route==='legal'||route==='privacy'||route==='terms'||route==='cookies')return <Shell locale={locale} route={route}><LegalPage locale={locale} route={route}/></Shell>;
   if(route==='nights') {
     const search=await searchParams;
     const query=new URLSearchParams();

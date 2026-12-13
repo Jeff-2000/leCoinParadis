@@ -19,3 +19,12 @@ test('beauty index and restaurant dessert menu use the approved selection',async
   await expect(page.locator('#carte li')).toHaveCount(4);
   await expect(page.locator('#carte').getByText('Tarif à valider')).toHaveCount(4);
 });
+
+test('legal pages provide contents and a readable print layout',async({page})=>{
+  await page.goto('/en/cookies');
+  await expect(page.getByRole('navigation',{name:'Contents'}).getByRole('link')).toHaveCount(2);
+  await expect(page.getByRole('main')).toContainText('This site stores only your appearance preference in the current browser tab.');
+  await page.emulateMedia({media:'print'});
+  await expect(page.locator('[data-shell-header]')).toBeHidden();
+  await expect(page.getByRole('heading',{level:1})).toBeVisible();
+});
