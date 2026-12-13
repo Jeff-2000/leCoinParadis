@@ -95,6 +95,10 @@ for (const [index,method] of (['card','wave','orange_money'] as const).entries()
     await page.reload();
     await expect(summary).toContainText(receipt.reference);
     expect(await db.paymentAttempt.count({where:{holdId}})).toBe(1);
+    const receiptLink = summary.getByRole('link',{name:locale==='fr'?'Voir le récapitulatif':'View booking summary'});
+    await receiptLink.click();
+    await expect(page).toHaveURL(/#booking-summary$/);
+    await expect(summary.locator('#booking-summary')).toBeFocused();
     if(index===0) {
       await audit(page);
       const other = await browser.newContext();

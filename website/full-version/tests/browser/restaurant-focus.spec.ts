@@ -42,7 +42,7 @@ for (const [width, locale] of [[320, 'fr'], [390, 'en'], [768, 'fr'], [1440, 'en
       await other.focus();
       await page.keyboard.press('Enter');
       await expect(page.locator('html')).toHaveAttribute('lang', french ? 'en' : 'fr');
-      await expect(page).toHaveURL(french ? '/en/restaurant/book' : '/fr/restaurant/reserver');
+      await expect(page).toHaveURL(french ? '/en/restaurant/book#main-content' : '/fr/restaurant/reserver#main-content');
     }
   });
 }

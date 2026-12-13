@@ -24,7 +24,7 @@
 .intro > :is(button,a) {width:min(100%,22rem);}
 .deadline {display:flex;align-items:center;gap:var(--cp-space-8);flex-wrap:wrap;}
 .deadline span[role=timer] {color:var(--cp-fg-primary);font-variant-numeric:tabular-nums;}
-.receipt {grid-area:receipt;justify-items:start;}
+.receipt {grid-area:receipt;justify-items:start;scroll-margin-block-start:var(--cp-space-128);}
 .options {grid-area:options;gap:var(--cp-space-12);}
 .options > div,.options > .choice,.receipt > div,.intro > div {max-inline-size:none;}
 .options .choice {

@@ -52,6 +52,8 @@ The retry window can outlast the released seating after a verified terminal paym
 
 On compact payment layouts the receipt comes before payment options. The selection-change link follows the payment controls in both reading and tab order. The booking skip link scrolls below the sticky header. The language menu displays the active language as a status label and links to the alternate language.
 
+Confirmation opens the real receipt on the same page. This intentional change from the prototype keeps the success action useful while the account route is still a navigation sample.
+
 The independent script trace attributed the declared-to-requested difference to a Next.js `nomodule` polyfill. Chrome skipped all 39,473 gzip bytes of that script on Home, the booking chooser and the calendar. The existing caps apply to measured initial JavaScript. See the private Phase 5 evidence for the browser and CI runs.
 
 Phase 6 requires Jeff’s separate approval.

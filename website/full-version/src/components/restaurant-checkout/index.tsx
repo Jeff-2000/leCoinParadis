@@ -134,8 +134,8 @@ function Deadline({locale, hold, retry}:Pick<CheckoutProps,'locale'|'hold'> & {r
 
 function StatusActions({locale, state}: {locale:Locale; state:Outcome}) {
   const fr = locale === 'fr';
-  if(state === 'confirmed') return <ActionLink href={shellPath(locale,'bookings')}>
-    {fr ? 'Mes réservations' : 'My bookings'}<Icon name="arrow-right" />
+  if(state === 'confirmed') return <ActionLink href="#booking-summary">
+    {fr ? 'Voir le récapitulatif' : 'View booking summary'}<Icon name="arrow-right" />
   </ActionLink>;
   if(state === 'expired') return <ActionLink href={shellPath(locale,'table')}>
     {fr ? 'Choisir un autre créneau' : 'Choose another time'}<Icon name="arrow-right" />
@@ -200,7 +200,7 @@ export function RestaurantCheckout(props:CheckoutProps) {
     : state === 'decline' ? (fr ? 'Refusé' : 'Declined')
     : state === 'expired' ? (fr ? 'Expiré' : 'Expired')
     : (fr ? 'En vérification' : 'Under review');
-  const receipt = <div className={s.receipt}>
+  const receipt = <div className={s.receipt} id={confirmed ? "booking-summary" : undefined} tabIndex={confirmed ? -1 : undefined}>
         <Ticket locale={locale} venue="Le Coin Paradis" service="Restaurant"
           status={ticketStatus} statusLabel={ticketLabel} rows={rows} amounts={amounts}
           depositLabel={(fr ? 'Acompte' : 'Deposit')+' ('+percent+')'+(booked ? (fr ? ' · versé' : ' · paid') : '')}
