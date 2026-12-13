@@ -36,7 +36,7 @@ The fixture policy is `sample-v1`, with a configurable 30% deposit, whole XOF, h
 | --- | --- |
 | Attempt created or provider reports pending | Attempt stays pending. There is no booking reference. |
 | Decline or provider expiry | Attempt is terminal for retry purposes. The hold releases capacity. The same obligation may retry before the original deadline only after a fresh capacity check. The retry has its own provider reference. |
-| Hold expires while payment is unresolved | Capacity becomes available. The attempt remains unresolved until the provider provides evidence. |
+| Hold expires while payment is unresolved | Capacity becomes available. A guest who reselects the same service, resource and time cannot open a second payment before the original is resolved. |
 | Matching settlement and valid hold | After verification, resample the clock and check capacity. Confirm once with the booking reference and attempt update in the same transaction. |
 | Missing verification | Preserve state and register the verification failure. |
 | Conflicting identity, amount, currency or method | Quarantine the attempt. Later matching settlement still requires reconciliation when a conflict was previously observed. |

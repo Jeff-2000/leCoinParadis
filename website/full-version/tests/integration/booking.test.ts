@@ -164,6 +164,21 @@ describe('simulated payment and confirmation', () => {
     expect(await db.bookingHold.findUnique({ where: { id: replacement.id } })).toMatchObject({ state: 'held' });
   });
 
+  it('does not open a second payment when the same guest reselects a slot with unresolved payment', async () => {
+    const token = await engine.createGuest();
+    const hold = await engine.hold(token, diningInput(4));
+    const attempt = await engine.startPayment(token, hold.id, { method: 'wave', requestKey: 'first' });
+    now = hold.expiresAt;
+    const replacement = await competitor.hold(token, diningInput(4));
+    await expect(competitor.startPayment(token, replacement.id, { method: 'card', requestKey: 'retry' }))
+      .rejects.toMatchObject({ code: 'payment_unresolved' });
+    expect(await db.paymentAttempt.count({ where: { holdId: replacement.id } })).toBe(0);
+    await changeEvidence(attempt.id, { status: 'expired' });
+    await engine.refreshPayment(token, hold.id, attempt.id);
+    await expect(competitor.startPayment(token, replacement.id, { method: 'card', requestKey: 'retry' }))
+      .resolves.toMatchObject({ holdId: replacement.id, state: 'pending', method: 'card' });
+  });
+
   it('rechecks the clock after provider verification and rejects a hold that expired in the interim', async () => {
     const token = await engine.createGuest();
     const hold = await engine.hold(token, diningInput());

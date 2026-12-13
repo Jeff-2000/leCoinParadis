@@ -140,7 +140,17 @@ export class BookingEngine {
         return previous;
       }
       if (hold.state !== 'held' && hold.state !== 'retryable') throw new BookingError('hold_inactive');
-      if (await tx.paymentAttempt.findFirst({ where: { holdId: hold.id, state: { in: ['pending', 'settled'] } } })) {
+      const unresolved = await tx.paymentAttempt.findFirst({ where: { OR: [
+        { holdId: hold.id, state: 'settled' },
+        {
+          state: 'pending',
+          hold: {
+            guestId: hold.guestId, variantId: hold.variantId, startsAt: hold.startsAt,
+            window: { resourceId: resource.id },
+          },
+        },
+      ] } });
+      if (unresolved) {
         throw new BookingError('payment_unresolved');
       }
       if (!await hasCapacity(tx, resource, hold, now, hold.id)) throw new BookingError('unavailable');
