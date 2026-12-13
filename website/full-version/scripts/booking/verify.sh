@@ -44,6 +44,10 @@ if (url.protocol !== 'postgresql:' || !['localhost', '127.0.0.1', '[::1]'].inclu
 NODE
 
 export CP_RESTAURANT_REVIEW=1
+# The review command binds to loopback. Tests opt in on their isolated server.
+if [[ "$mode" != review ]]; then
+  export CP_WELLNESS_REVIEW=1
+fi
 # CI shares one transient PostgreSQL service. Each suite gets its own fresh
 # schema so integration and browser tests never share reservations.
 if [[ -z "${test_db_dir:-}" ]]; then

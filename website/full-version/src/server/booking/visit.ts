@@ -5,7 +5,7 @@ import {BookingError} from './policy';
 import {restaurantDb,restaurantEngine,restaurantEnabled} from './restaurant';
 
 export const sessionKey='cp-visit';
-export const contactKey = (kind:ServiceKind) => kind==='beauty'?'cp-beauty-contact':'cp-contact';
+export const contactKey = (kind:ServiceKind) => kind==='restaurant'?'cp-contact':'cp-'+kind+'-contact';
 
 export async function visit(kind:ServiceKind='restaurant') {
   if(!restaurantEnabled()) return null;

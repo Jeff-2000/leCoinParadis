@@ -1,0 +1,5 @@
+[
+  {"slug":"massage-relaxant","durationMinutes":30,"bufferMinutes":15,"priceXof":18000},
+  {"slug":"massage-tonique","durationMinutes":40,"bufferMinutes":20,"priceXof":26000},
+  {"slug":"massage-anti-stress","durationMinutes":60,"bufferMinutes":15,"priceXof":32000}
+]

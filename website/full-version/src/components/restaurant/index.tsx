@@ -1,10 +1,10 @@
 import {cookies} from 'next/headers';
-import {redirect} from 'next/navigation';
+import {notFound,redirect} from 'next/navigation';
 import {Shell} from '../shell/Shell';
 import {ActionLink} from '../controls/actions';
 import {Icon} from '../Icon';
 import {RestaurantCheckout, type CheckoutState} from '../restaurant-checkout';
-import {stagePath,bookingPath,bookingSelection,type Stage} from '@/i18n/restaurant-routes';
+import {stagePath,bookingEntry,bookingPath,bookingSelection,serviceKind,type Stage} from '@/i18n/restaurant-routes';
 import {shellPath} from '@/i18n/shell-routes';
 import type {Locale} from '@/i18n/locales';
 import {restaurantEnabled} from '@/server/booking/restaurant';
@@ -13,7 +13,9 @@ import {Visual} from '../brand-pages/editorial';
 import {art,images} from '../brand-pages/content';
 import {business} from '@/config/business';
 import {Table} from './Table';
-import {Salon} from './Salon';
+import {Appointment} from './Salon';
+import {wellnessEnabled,wellnessSelection} from '@/server/booking/wellness';
+import {wellnessPilotOffer} from '@/content/wellness-booking';
 import {beautySelection} from '@/server/booking/beauty';
 import {beautyLength,beautyOffer,isCustomBeauty} from '@/content/beauty-booking';
 import {treatmentPath} from '@/content/catalogue';
@@ -45,40 +47,44 @@ export async function RestaurantFlow({locale,stage,search}:Props){
   const fr=locale==='fr';
   const other=fr?'en':'fr';
   const action='/'+locale+'/reservation-action';
-  const appointment=stage==='salon';
+  const appointment=stage==='salon'||stage==='wellness';
   const shared=stage!=='table' && stage!=='group' && stage!=='book';
-  const kind=appointment || (shared && search.service==='beauty')?'beauty':'restaurant';
+  const kind=stage==='wellness'?'wellness':stage==='salon'?'beauty':serviceKind(shared?search.service:null);
+  if(kind==='wellness'&&!wellnessEnabled())notFound();
   const query=bookingSelection(search);
   const path=(target:Stage,params?:URLSearchParams)=>bookingPath(locale,target,kind,params);
-  const entry=kind==='beauty'?'salon':'table';
-  const item=appointment?beautyOffer(query.get('treatment')??''):undefined;
-  if(item && isCustomBeauty(item,query.get('length')??'')){
+  const entry=bookingEntry(kind);
+  const item=stage==='salon'?beautyOffer(query.get('treatment')??''):stage==='wellness'?wellnessPilotOffer(query.get('treatment')??''):undefined;
+  if(stage==='salon' && item && isCustomBeauty(item,query.get('length')??'')){
     const quote=new URLSearchParams({treatment:item.slug});
     if(query.has('length'))quote.set('length',query.get('length')!);
     redirect(shellPath(locale,'quote')+'?'+quote);
   }
   const session=stage==='book'?null:await visit(kind);
   const record=session?.record;
-  let back=kind==='beauty'?(item?treatmentPath(locale,'treatment',item.slug):shellPath(locale,'treatment')):shellPath(locale,'restaurant');
+  const catalogue=kind==='wellness'?'spa':'treatment';
+  const selectedAppointment=kind==='wellness'?wellnessSelection:beautySelection;
+  let back=kind==='restaurant'?shellPath(locale,'restaurant'):
+    item?treatmentPath(locale,catalogue,item.slug):shellPath(locale,catalogue);
   let content;
   let state:CheckoutState|undefined;
   if(stage==='book')content=<Chooser locale={locale}/>;
   else if(!restaurantEnabled())content=<h1>{fr?'Réservations de démonstration indisponibles':'Demo bookings unavailable'}</h1>;
   else if(!session){
-    if(kind==='beauty')query.set('service','beauty');
+    if(kind!=='restaurant')query.set('service',kind);
     redirect(action+(query.size?'?'+query:''));
   }else if(appointment){
     if(record && blocked(record))redirect(path('status'));
     const current=record && ['held','retryable'].includes(record.hold.state)?record.hold.id:undefined;
-    if(record && !query.has('treatment') && (current || outcome(record)==='expired')){
-      const chosen=await beautySelection(record.hold.variantId);
+    if(record && !query.has('treatment') && !query.has('choose') && (current || outcome(record)==='expired')){
+      const chosen=await selectedAppointment(record.hold.variantId);
       query.set('treatment',chosen.item.slug);
       if(chosen.length)query.set('length',chosen.length);
       query.set('date',record.hold.startsAt.toISOString().slice(0,10));
       if(current)query.set('time',record.hold.startsAt.toISOString().slice(11,16));
-      redirect(path('salon',query));
+      redirect(path(entry,query));
     }
-    content=<Salon locale={locale} current={current} query={query}/>;
+    if(kind!=='restaurant')content=<Appointment kind={kind} locale={locale} current={current} query={query}/>;
   }else if(stage==='table'||stage==='group'){
     if(record && blocked(record))redirect(path('status'));
     const current=record && ['held','retryable'].includes(record.hold.state)?record.hold.id:undefined;
@@ -111,32 +117,32 @@ export async function RestaurantFlow({locale,stage,search}:Props){
     else state=search.invalid==='1'?'emailError':search.edit==='1'?'edit':profile??'checkout';
     if(state==='edit'||state==='emailError')query.set(state==='edit'?'edit':'invalid','1');
     let appointmentDetails;
-    if(kind==='beauty'){
-      const {item:booked,length}=await beautySelection(hold.variantId);
+    if(kind!=='restaurant'){
+      const {item:booked,length}=await selectedAppointment(hold.variantId);
       const start=hold.startsAt.toISOString();
       const params=new URLSearchParams({treatment:booked.slug,date:start.slice(0,10),time:start.slice(11,16)});
       if(length)params.set('length',length);
-      const edit=path('salon',params);
+      const edit=path(entry,params);
       params.delete('time');
       appointmentDetails={
         title:booked[locale],length:beautyLength(locale,length),
         minutes:(+hold.serviceEndsAt-+hold.startsAt)/60_000,
-        editHref:edit,reselectHref:path('salon',params),
+        editHref:edit,reselectHref:path(entry,params),
       };
       back=appointmentDetails.reselectHref;
     }
     if(state==='confirmed')back=shellPath(locale,'home');
     else if(stage==='payment'||state==='edit'||state==='emailError')back=path('checkout');
     else if(stage==='checkout')back=appointmentDetails?.editHref??path('table');
-    content=<RestaurantCheckout appointment={appointmentDetails} locale={locale} hold={hold} state={state} action={action}
+    content=<RestaurantCheckout kind={kind} appointment={appointmentDetails} locale={locale} hold={hold} state={state} action={action}
       contact={{name:'Alex',email:'alex@example.com'}} method={tracked?.method} providerExpired={last?.state==='expired'} retryUnavailable={stage==='status' && search.issue==='1'} bookingReference={booking?.reference}
       lastAttemptId={last?.id} reference={state==='confirmed'?booking?.reference:tracked?.providerReference}/>;
   }
-  return <Shell locale={locale} route={stage==='book'?'book':appointment?'beauty':'table'} languageHref={bookingPath(other,stage,kind,query)}>
+  return <Shell locale={locale} route={stage==='book'?'book':kind==='wellness'?'wellness':appointment?'beauty':'table'} languageHref={bookingPath(other,stage,kind,query)}>
     <main id="main-content" tabIndex={-1} className={s.main} data-stage={state??stage} data-task={record?.hold.id}>
       <div className={s.top}>
         <ActionLink href={back} kind="secondary"><Icon name="chevron-left" size={16}/>{state==='confirmed'?(fr?'Accueil':'Home'):(fr?'Retour':'Back')}</ActionLink>
-        <div className="cp-small">Données fictives / Sample data{state&&<><br/>Paiement simulé / Simulated payment</>}</div>
+        <div className="cp-small">Données fictives / Sample data{kind==='wellness'&&<><br/>{fr?'Aperçu privé · Bien-être':'Private preview · Wellness'}</>}{state&&<><br/>Paiement simulé / Simulated payment</>}</div>
       </div>
       {content}
       <script defer src="/restaurant.js"/>
