@@ -1,6 +1,6 @@
 import items from './catalogue.gen.json';
 import type {Locale} from '@/i18n/locales';
-import {shellPath} from '@/i18n/shell-routes';
+import {shellPath} from '../i18n/shell-routes';
 
 export type Treatment=typeof items[number];
 export type CatalogueKind='treatment'|'spa';

@@ -159,31 +159,3 @@ export function Upcoming({locale}: {locale:Locale}) {
     </section>
   </>;
 }
-
-export function Contact({locale}: {locale:Locale}) {
-  const t=translator(locale);
-  const l=bilingual(locale);
-  return <>
-    <Hero label={t('t/015')} title={t('t/350')} signature={l('Accès','Visit')}
-      description={business.location}
-      actions={<>
-        <ActionLink href={venueShell.directionsHref}>{t('t/363')}</ActionLink>
-        <ActionLink href={venueShell.phoneHref} kind="secondary">{t('t/032')}</ActionLink>
-      </>}
-      media={<MapCard locale={locale}/>}/>
-    <section className={[s.container,s.listSection].join(' ')}>
-      <SectionTitle title={l('Préparer votre visite','Plan your visit')}/>
-      <VenueFacts locale={locale} showDress/>
-    </section>
-    <section className={[s.container,s.section,s.visitGrid].join(' ')}>
-      <SectionTitle label={t('t/382')} title={l('Une question, une demande ?', 'A question or a request?')}>
-        {l('Pour préparer une visite ou découvrir les prestations, écrivez à l’équipe.', 'For help planning a visit or exploring the services, write to the team.')}
-      </SectionTitle>
-      <div className={s.catalogueCard}>
-        <Icon name="message"/>
-        <p className="cp-body">{l('Découvrez l’aperçu du formulaire de contact.', 'Preview the enquiry form.')}</p>
-        <RouteAction locale={locale} route="enquiry">{t('t/382')}</RouteAction>
-      </div>
-    </section>
-  </>;
-}

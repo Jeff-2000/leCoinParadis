@@ -1,0 +1,41 @@
+import {ActionLink,Link} from '@/components/controls/actions';
+import {Hero,MapCard,SectionTitle,VenueFacts} from '@/components/brand-pages/editorial';
+import {bilingual} from '@/components/brand-pages/content';
+import {business} from '@/config/business';
+import {venueShell} from '@/config/venue-shell';
+import {translator,type Locale} from '@/i18n/locales';
+import {shellPath} from '@/i18n/shell-routes';
+import {ReviewSection} from './ReviewSection';
+import s from '@/components/brand-pages/brand.module.css';
+
+export function Contact({locale,entry='contact'}: {locale:Locale;entry?:'contact'|'enquiry'|'quote'}) {
+  const t=translator(locale);
+  const l=bilingual(locale);
+  return <>
+    <Hero label={t('t/015')} title={t('t/350')} signature={l('Accès','Visit')}
+      description={business.location}
+      actions={<>
+        <ActionLink href={venueShell.directionsHref}>{t('t/363')}</ActionLink>
+        <ActionLink href={venueShell.phoneHref} kind="secondary">{t('t/032')}</ActionLink>
+      </>}
+      media={<MapCard locale={locale}/>}/>
+    <section className={[s.container,s.listSection].join(' ')}>
+      <SectionTitle title={l('Préparer votre visite','Plan your visit')}/>
+      <VenueFacts locale={locale} showDress/>
+    </section>
+    <section id="demande" className={[s.container,s.section,s.visitGrid].join(' ')}>
+      <div><SectionTitle label={t('t/382')} title={entry==='quote'?l('Demander un devis','Request a quote'):l('Une question, une demande ?', 'A question or a request?')}>
+        {l('Pour préparer une visite ou découvrir les prestations, écrivez à l’équipe.', 'For help planning a visit or exploring the services, write to the team.')}
+      </SectionTitle>
+        <div className={s.actions}>
+          <Link href={venueShell.phoneHref} icon="phone">{venueShell.phone}</Link>
+          <Link href={venueShell.directionsHref} icon="arrow-up-right">{t('t/363')}</Link>
+        </div>
+      </div>
+      <div>
+        <p className="cp-small">{l('Formulaire de démonstration. Utilisez des coordonnées fictives.','Preview form. Use fictional contact details.')}</p>
+        <ReviewSection kind="contact" locale={locale} permalink={shellPath(locale,entry)}/>
+      </div>
+    </section>
+  </>;
+}
