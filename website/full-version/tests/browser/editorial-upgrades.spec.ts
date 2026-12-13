@@ -22,8 +22,10 @@ test('beauty index and restaurant dessert menu use the approved selection',async
 
 test('legal pages provide contents and a readable print layout',async({page})=>{
   await page.goto('/en/cookies');
-  await expect(page.getByRole('navigation',{name:'Contents'}).getByRole('link')).toHaveCount(2);
-  await expect(page.getByRole('main')).toContainText('This site stores only your appearance preference in the current browser tab.');
+  await expect(page.getByRole('navigation',{name:'Contents'}).getByRole('link')).toHaveCount(3);
+  // The page lists the cookies the booking flow really sets; appearance stays in tab storage.
+  await expect(page.getByRole('main')).toContainText('cp-visit');
+  await expect(page.getByRole('main')).toContainText('Your appearance preference is kept only in the current tab’s storage, not in a cookie.');
   await page.emulateMedia({media:'print'});
   await expect(page.locator('[data-shell-header]')).toBeHidden();
   await expect(page.getByRole('heading',{level:1})).toBeVisible();

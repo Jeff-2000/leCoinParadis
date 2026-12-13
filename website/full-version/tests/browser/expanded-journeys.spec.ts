@@ -92,7 +92,7 @@ test('P9 lessons: recurring plan, flexible package paid with Wave, then one cred
   expect(await db.creditUse.count({where:{entitlementId:entitlement.id}})).toBe(2);
 });
 
-async function requestAndIssue(page:Page,browser:Browser,summary:string,email:string,offset=6) {
+async function requestAndIssue(page:Page,browser:Browser,summary:string,email:string,offset=6,room?:string) {
   await page.goto('/fr/devis/demande?service=beauty');
   await page.locator('textarea[name=summary]').fill(summary);
   await page.locator('input[name=email]').fill(email);
@@ -106,6 +106,11 @@ async function requestAndIssue(page:Page,browser:Browser,summary:string,email:st
   const form=desk.locator('section').filter({hasText:summary}).first();
   await form.locator('input[name=total]').fill('120000');
   await form.locator('input[name=date]').fill(day(offset));
+  if(room){
+    await form.locator('select[name=items]').selectOption('room');
+    await form.locator('select[name=room]').selectOption(room);
+    await form.locator('input[name=nights]').fill('1');
+  }
   await form.locator('button[type=submit]').click();
   await expect(desk).toHaveURL(/issued=/);
   await desk.close();
@@ -156,7 +161,7 @@ test('P10 quote: request, revision, superseded acceptance, Orange Money and gues
 test('P11 account: one-time link, association and policy-gated requests',async({page,browser})=>{
   const email='owner-'+Date.now()+'@example.test';
   const summary='Soin duo '+Date.now();
-  const quoteId=await requestAndIssue(page,browser,summary,email,9);
+  const quoteId=await requestAndIssue(page,browser,summary,email,48,'room-suite');
   await page.reload();
   await click(page,'quote-accept');
   const holdId=await guestPay(page,'card',email);
