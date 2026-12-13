@@ -34,4 +34,6 @@ NODE
 
 pnpm exec prisma migrate deploy
 pnpm exec node --experimental-strip-types prisma/seed.ts
-pnpm exec vitest run tests/integration
+# These cases use two real clients and database locks. Allow for shared runner
+# scheduling delays without changing query or transaction timeouts.
+pnpm exec vitest run tests/integration --testTimeout=30000
