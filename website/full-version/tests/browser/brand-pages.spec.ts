@@ -92,6 +92,7 @@ test('editorial reveals follow scroll and retain a static reduced-motion view',a
   await expect(page.locator('.cp-cursor')).toHaveCount(0);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.reload();
+  await expect(page.getByRole('heading',{level:1})).toHaveCSS('animation-name','none');
   await expect(page.locator('#carte [data-watermark]')).toHaveAttribute('aria-hidden','true');
   await expect(page.locator('.cp-cursor')).toHaveCount(1);
   await expect.poll(opacity).toBeLessThan(.05);

@@ -25,7 +25,6 @@
   display: inline-block;
   transform: translateY(calc((1 - var(--l)) * 105%));
   opacity: calc(.2 + var(--l) * .8);
-  will-change: transform;
 }
 
 /* Service heroes: top right, partly behind the photograph. */

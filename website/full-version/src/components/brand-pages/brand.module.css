@@ -373,10 +373,11 @@
   :is(.question,.valueCard) summary > [data-icon] { transition: transform var(--cp-duration-fast) var(--cp-ease-out); }
   .valueCard[open] > p { animation: value-reveal var(--cp-duration-flip) var(--cp-ease-out) both; }
   .homeHero::before { animation: glow 12s ease-in-out infinite alternate; }
-  .heroCopy > *, .introCopy > :not([data-kind]) { animation: arrive var(--cp-duration-signature) var(--cp-ease-out) backwards; }
-  .heroCopy > :nth-child(3) { animation-delay: 60ms; }
-  .heroCopy > :nth-child(4) { animation-delay: 120ms; }
-  .heroCopy > :nth-child(n + 5) { animation-delay: 180ms; }
+  /* Paint the primary heading immediately. Animate the surrounding details. */
+  .heroCopy > :not(h1), .introCopy > :not(h1, [data-kind]) { animation: arrive var(--cp-duration-signature) var(--cp-ease-out) backwards; }
+  .heroCopy > :nth-child(3):not(h1) { animation-delay: 60ms; }
+  .heroCopy > :nth-child(4):not(h1) { animation-delay: 120ms; }
+  .heroCopy > :nth-child(n + 5):not(h1) { animation-delay: 180ms; }
   @media (hover: hover) {
     :is(.experienceCard,.upcomingCard,.catalogueCard,.menuList li):hover { translate: 0 calc(-1 * var(--cp-space-4)); }
     :is(.experienceCard,.upcomingCard):hover .media img { scale: 1.1; }

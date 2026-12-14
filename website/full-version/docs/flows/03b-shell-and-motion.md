@@ -40,6 +40,7 @@ The footer closes on the house line « Au Coin Paradis, vivez l’Exceptionnel !
 - `data-reveal`: blocks follow the scroll as they enter. Cards on the same row arrive one after the other. Scrolling back up reverses it.
 - `shell-controls.js` drives both with paused Web Animations of the registered properties `--p` and `--r` (`src/styles/base.css`). No attribute is written, so React hydration is untouched. Without the script, with reduced motion (system or the site setting) and in print, everything is in place.
 - Photographs still open and travel in their frames, story rules draw in, panels settle. These use CSS scroll-driven animations where supported.
+- Public hero headings are visible on the first paint. The supporting text and decorative watermarks retain their reveals, and letters avoid permanent compositor layer hints. This addresses the cold French homepage Lighthouse result from the first synchronized build.
 
 ## Star cursor
 
