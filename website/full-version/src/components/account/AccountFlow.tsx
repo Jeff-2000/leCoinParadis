@@ -57,7 +57,7 @@ export async function AccountFlow({locale,view,query}:{locale:Locale;view:Accoun
   const keep=new URLSearchParams([...query].filter(([key])=>['id','entitlement','date','month','time'].includes(key)));
   return <Shell locale={locale} route="bookings" languageHref={accountPath(other,view,keep)}>
     <main id="main-content" tabIndex={-1} className={r.main}>
-      <div className={r.top}><ActionLink href={accountPath(locale,'home')} kind="secondary"><Icon name="chevron-left" size={16}/>{locale==='fr'?'Mon espace':'My bookings'}</ActionLink>
+      <div className={r.top+' '+s.top}><ActionLink href={accountPath(locale,'home')} kind="secondary"><Icon name="chevron-left" size={16}/>{locale==='fr'?'Mon espace':'My bookings'}</ActionLink>
         <SampleBadge detail={locale==='fr'?'Aperçu privé · aucun message réel':'Private preview · no real messages'}/></div>
       <View locale={locale} view={view} query={query} owner={owner}/>
     </main>

@@ -19,8 +19,9 @@
 .notice[data-tone=success]{border-color:var(--cp-status-success,var(--cp-fg-accent))}
 .notice strong{display:block}
 .facts{margin:0;gap:var(--cp-space-12)}
-.facts>div{display:grid;gap:var(--cp-space-4)}
-.facts dt{display:flex;gap:var(--cp-space-8);align-items:center;color:var(--cp-fg-secondary)}
+.facts>div{display:grid;gap:var(--cp-space-2);position:relative;padding-inline-start:52px;min-block-size:40px;align-content:center}
+.facts dt{color:var(--cp-fg-secondary)}
+.factDisk{position:absolute;inset-inline-start:0;inset-block-start:0;inline-size:40px;block-size:40px;min-inline-size:40px}
 .facts dd{margin:0}
 .sample{margin:0;text-align:end;color:var(--cp-fg-secondary)}
 .form label{display:grid;gap:var(--cp-space-8)}
@@ -36,7 +37,12 @@
 .lines li[data-state=unavailable]{color:var(--cp-status-error)}
 .lines li[data-state=unavailable] span:first-child{text-decoration:line-through}
 .lines li strong{font-variant-numeric:tabular-nums}
-.tiles{display:grid;gap:var(--cp-space-12);grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
+.lines a{color:inherit;display:inline-flex;align-items:center;min-block-size:44px;text-decoration-color:var(--cp-fg-accent);text-underline-offset:4px}
+.lines li:has(a){align-items:center}
+.tiles{display:grid;gap:var(--cp-space-12);grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+.tiles>*{inline-size:auto;max-inline-size:none;min-inline-size:0}
+.top{flex-wrap:wrap}
+.top>a{white-space:nowrap}
 .segmented{display:flex;flex-wrap:wrap;gap:var(--cp-space-8)}
 .segmented a{display:inline-flex;align-items:center;min-block-size:44px;padding:0 var(--cp-space-16);border-radius:999px;
   border:1px solid var(--cp-border-strong);color:inherit;text-decoration:none}
@@ -53,3 +59,4 @@
 .calendar a[aria-current]{background:var(--cp-action-primary-bg);color:var(--cp-action-primary-fg);border-radius:999px}
 .calendar a[data-range]{background:var(--cp-bg-sunken)}
 .stack>.choice,.stack>form>.choice{max-inline-size:none;inline-size:100%}
+.calendar [data-closed]{text-decoration:none;opacity:.45}

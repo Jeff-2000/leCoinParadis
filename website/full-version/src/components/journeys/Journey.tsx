@@ -58,7 +58,7 @@ export function Notice({tone='info',title,children,id,focus}:{
 
 export function Facts({rows}:{rows:{label:string;value:ReactNode;icon?:IconName}[]}) {
   return <dl className={s.facts}>{rows.map((row,i)=><div key={i}>
-    <dt className="cp-eyebrow">{row.icon && <Icon name={row.icon} size={16}/>}{row.label}</dt>
+    <dt className="cp-eyebrow">{row.icon && <span className={b.disk+' '+s.factDisk}><Icon name={row.icon} size={18}/></span>}{row.label}</dt>
     <dd className="cp-body">{row.value}</dd>
   </div>)}</dl>;
 }

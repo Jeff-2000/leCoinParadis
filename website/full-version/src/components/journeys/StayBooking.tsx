@@ -62,7 +62,7 @@ export async function StayBooking({locale,query,current,record}:{
         {calendarDays(first).flat().map((cell,i)=>{
           if(!cell)return <span key={i} aria-hidden="true"/>;
           const night=nightly.get(cell.date);
-          if(cell.date<=today||!night?.windowId)return <span key={i} aria-disabled="true"
+          if(cell.date<=today||!night?.windowId)return <span key={i} aria-disabled="true" data-closed=""
             aria-label={dayLabel(locale,cell.date)+l(' · indisponible',' · unavailable')}>{cell.day}</span>;
           const startNew=!arrival||Boolean(departure)||cell.date<=arrival;
           const selected=cell.date===arrival||cell.date===departure;

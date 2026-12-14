@@ -126,7 +126,7 @@ export async function LessonBooking({locale,query,current}:{locale:Locale;query:
     lead={<p>{conflict?l('Gardez les autres dates. Choisissez un remplacement ou gardez ce cours en crédit.',
       'Keep your other dates. Choose a replacement or keep this lesson as a credit.'):
       l('45 min par cours · valable '+pack.validityDays+' jours après paiement','45 min per lesson · valid '+pack.validityDays+' days after payment')}</p>}
-    aside={<CreditMeter locale={locale} remaining={Math.min(4,Math.max(0,pack.sessions-scheduled.length)) as 0|1|2|3|4}
+    aside={mode==='flexible'&&<CreditMeter locale={locale} remaining={Math.min(4,Math.max(0,pack.sessions-scheduled.length)) as 0|1|2|3|4}
       title={l('Forfait ','Package · ')+name.toLowerCase()+' · '+pack.sessions+l(' cours',' lessons')}
       validity={l('Cours restants à planifier après paiement','Lessons left to schedule after payment')}/>}>
     {notices}
