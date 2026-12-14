@@ -56,7 +56,7 @@ export function Venue({locale}: {locale:Locale}) {
     </Intro>
     <nav className={v.rail} aria-label={l('Chapitres du lieu','Venue chapters')} data-chapter-rail>
       <div className={s.container}>{rail.map(([id,label],i)=>
-        <Link key={id} href={'#'+id} icon={null} aria-current={i===0?'location':undefined}>{label}</Link>)}</div>
+        <Link key={id} href={'#'+id} icon={null} aria-current={i===0?'location':undefined} suppressHydrationWarning>{label}</Link>)}</div>
     </nav>
     <section id="video" className={s.container+' '+s.section}>
       <SectionTitle label={l('Le concept en vidéo','The concept on film')} title={l('Comprendre le lieu','Get to know the venue')}/>
@@ -74,15 +74,15 @@ export function Venue({locale}: {locale:Locale}) {
         </>}
       </div>
     </section>
-    <section id="histoire" className={s.container+' '+s.section} data-story>
+    <section id="histoire" className={s.container+' '+s.section} data-story suppressHydrationWarning>
       <div className={v.storyHeader}>
         <SectionTitle label={l('Paradis · Le récit en cinq chapitres','Paradis · The story in five chapters')} title={l('Une maison qui se raconte','The story of a house')}/>
         <p className={v.storyWord+' cp-display-l'} aria-hidden="true">{[...l('Histoire','Story')].map((letter,i,letters)=>
-          <span key={i} data-story-letter={Math.floor(i*history.length/letters.length)+1}>{letter}</span>)}</p>
+          <span key={i} data-story-letter={Math.floor(i*history.length/letters.length)+1} suppressHydrationWarning>{letter}</span>)}</p>
       </div>
       <div className={v.storyLayout}>
         <Visual image={art.dining} className={v.storyStill}/>
-        <ol className={v.chapters}>{history.map(([title,body],i)=><li data-story-step key={title} className={v.chapter}>
+        <ol className={v.chapters}>{history.map(([title,body],i)=><li data-story-step key={title} className={v.chapter} suppressHydrationWarning>
           <p className={'cp-eyebrow '+v.chapterNumber}>{l('Chapitre','Chapter')} {String(i+1).padStart(2,'0')}</p>
           <h3 id={'chapitre-'+(i+1)} className="cp-heading-2">{title}</h3><p className="cp-body">{body}</p>
         </li>)}</ol>

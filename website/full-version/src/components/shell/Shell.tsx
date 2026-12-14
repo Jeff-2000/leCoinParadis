@@ -33,7 +33,7 @@ export function Shell({locale,route,children,languageHref}: {locale:Locale; rout
   </div>;
   return <>
     <a href="#main-content" className={'cp-label '+styles.skip}>{french?'Aller au contenu':'Skip to content'}</a>
-    <header data-shell-header className={styles.shellHeader}>
+    <header data-shell-header className={styles.shellHeader} suppressHydrationWarning>
       <ShellHeader {...shared} home={shellPath(locale,'home')} links={links} bookingHref={shellPath(locale,'book')}
         glass={route==='home'} booking={<div className={styles.menuActions}>{actions}</div>} visit={visit}
         choices={<div className={styles.choices}>{choices.map(choice=>
