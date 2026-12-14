@@ -26,7 +26,8 @@ function Body({icon,eyebrow,title,detail}:ChoiceBody) {
   return <>
     <span className={b.disk}><Icon name={icon}/></span>
     <span className={b.details}>
-      {eyebrow && <span className="cp-eyebrow">{eyebrow}</span>}
+      {/* The brand eyebrow is decoration; screen readers start with the action. */}
+      {eyebrow && <span className="cp-eyebrow" aria-hidden={eyebrow==='Le Coin Paradis'||undefined}>{eyebrow}</span>}
       <span className="cp-heading-3">{title}</span>
       {detail && <span className="cp-small">{detail}</span>}
     </span>

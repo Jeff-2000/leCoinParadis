@@ -113,3 +113,9 @@
   .intro [role=status] h1 {font-size:var(--cp-size-h2);line-height:var(--cp-line-h2);}
   .intro [role=status] {padding:min(10%,var(--cp-space-40));}
 }
+/* On phones the countdown always takes its own line, so a late web font can
+   never move it from one line to two and shift the options below. */
+@media (max-width: 29.99rem) {
+  .deadline::after {content:"";flex-basis:100%;order:1;}
+  .deadline [role=timer]:not(:empty) {order:2;margin-inline-start:calc(16px + var(--cp-space-8));}
+}

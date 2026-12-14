@@ -71,7 +71,7 @@ export async function QuoteView({locale,query}:{locale:Locale;query:URLSearchPar
         ...(current?[
           {icon:'calendar' as const,label:l('Réservé à l’acceptation','Held on acceptance'),value:<ul className={s.lines}>{items.map((item,i)=><li key={i}>
             <span>{item.label.replace(/ · \d{4}-.*$/,'')}</span><span>{when(locale,item.startsAt)}{item.units>1?' · ×'+item.units:''}</span></li>)}</ul>},
-          {icon:'receipt' as const,label:money(locale,current.totalXof),value:l('Acompte de 30 % · ','30% deposit · ')+money(locale,deposit)},
+          {icon:'receipt' as const,label:l('Total','Total'),value:money(locale,current.totalXof)+l(' · acompte de 30 % ',' · 30% deposit ')+money(locale,deposit)},
           {icon:'clock' as const,label:l('Validité du devis','Quote validity'),value:fullDate(locale,current.validUntil)+' · '+timeLabel(locale,current.validUntil)+', Abidjan'},
         ]:[]),
       ]}/>

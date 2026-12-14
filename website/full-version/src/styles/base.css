@@ -12,6 +12,8 @@ body { color: var(--cp-fg-primary); background: var(--cp-bg-page); }
   outline-offset: var(--focus-offset);
 }
 
+/* Out-ranks the generated :root tokens to append the metric-matched fallbacks. */
+html:root { --cp-font-text: "DM Sans", "DM Sans Fallback"; --cp-font-display: "Cormorant Garamond", "Cormorant Garamond Fallback"; }
 body { font-family: var(--cp-font-text), sans-serif; font-synthesis: none; }
 :root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before,
 :root[data-motion="reduced"] *::after {

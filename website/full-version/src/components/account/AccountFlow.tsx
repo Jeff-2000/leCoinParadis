@@ -29,7 +29,7 @@ const names:Record<string,[string,string]>={restaurant:['Restaurant','Restaurant
 const outcomes:Record<string,[string,string]>={confirmed:['Confirmée','Confirmed'],pending:['Paiement en cours','Payment pending'],
   uncertain:['À vérifier','Being checked'],late:['Paiement tardif · vérification','Late payment · under review'],
   staff:['Vérification par l’équipe','Staff review'],expired:['Expirée','Expired'],decline:['Paiement refusé','Payment declined']};
-const methods:Record<string,string>={card:'Carte (simulée)',wave:'Wave (simulé)',orange_money:'Orange Money (simulé)'};
+const methods:Record<string,[string,string]>={card:['Carte (simulée)','Card (simulated)'],wave:['Wave (simulé)','Wave (simulated)'],orange_money:['Orange Money (simulé)','Orange Money (simulated)']};
 const requestNames:Record<string,[string,string]>={change:['Modification','Change'],cancel:['Annulation','Cancellation'],
   refund_review:['Examen de remboursement','Refund review']};
 const reasons:Record<string,[string,string]>={within_policy:['Demande enregistrée. L’équipe vous répond.','Request recorded. The team will reply.'],
@@ -211,7 +211,7 @@ async function View({locale,view,query,owner}:{locale:Locale;view:AccountView;qu
     <Panel id="paiements" title={l('Paiements','Payments')}>
       {attempts.length?<div className={s.scroll}><table className={'cp-small '+s.table}><thead><tr>
         <th scope="col">{l('Date','Date')}</th><th scope="col">{l('Moyen','Method')}</th><th scope="col">{l('Montant','Amount')}</th><th scope="col">{l('État','State')}</th></tr></thead>
-        <tbody>{attempts.map(({attempt,hold})=><tr key={attempt.id}><td>{fullDate(locale,attempt.createdAt)}</td><td>{methods[attempt.method]??attempt.method}</td>
+        <tbody>{attempts.map(({attempt,hold})=><tr key={attempt.id}><td>{fullDate(locale,attempt.createdAt)}</td><td>{methods[attempt.method]?.[locale==='fr'?0:1]??attempt.method}</td>
           <td>{money(locale,attempt.expectedXof)}</td><td>{attempt.state==='settled'&&hold.booking?l('Acompte vérifié','Deposit verified'):
             ({pending:l('En attente','Pending'),failed:l('Refusé','Declined'),settled:l('Reçu · vérification','Received · review'),
               expired:l('Expiré','Expired')} as Record<string,string>)[attempt.state]??attempt.state}</td></tr>)}</tbody></table></div>:

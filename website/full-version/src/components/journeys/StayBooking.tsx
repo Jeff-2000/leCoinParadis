@@ -69,8 +69,8 @@ export async function StayBooking({locale,query,current,record}:{
           const inRange=Boolean(departure&&cell.date>arrival&&cell.date<departure);
           return <a key={i} className={b.day} href={state(startNew?{arrival:cell.date,departure:undefined}:{departure:cell.date})+'#sejour'}
             data-date={cell.date} data-full={!night.available||undefined} data-range={inRange||undefined}
-            aria-current={selected?'date':undefined}
-            aria-label={dayLabel(locale,cell.date)+(night.available?'':l(' · nuit complète',' · night full'))}>{cell.day}</a>;
+            aria-current={selected?'true':undefined}
+            aria-label={dayLabel(locale,cell.date)+(cell.date===arrival?l(' · arrivée choisie',' · chosen arrival'):cell.date===departure?l(' · départ choisi',' · chosen departure'):inRange?l(' · dans votre séjour',' · in your stay'):'')+(night.available?'':l(' · nuit complète',' · night full'))}>{cell.day}</a>;
         })}
       </div>
     </section>;
