@@ -4,6 +4,7 @@ import {HeaderBrand} from '@/components/controls/chrome';
 import {Brand} from '@/components/controls/Brand';
 import {ActionLink,NavLink} from '@/components/controls/actions';
 import {Icon} from '@/components/Icon';
+import {accountPath} from '@/i18n/account-routes';
 import {copy,type Label} from '@/components/controls/labels';
 import chrome from '@/components/controls/controls.module.css';
 import styles from './shell.module.css';
@@ -39,6 +40,18 @@ export function ShellHeader({locale,home,links,languageHref,bookingHref,glass,bo
   const fr=locale==='fr';
   const theme=fr?'Thème':'Theme';
   const language=fr?'Langue':'Language';
+  const bookings=t('t/490');
+  const bookingOptions=[
+    {view:'signIn',icon:'user',title:fr?'Se connecter':'Sign in',note:fr?'Lien par e-mail, sans mot de passe':'Email link, no password'},
+    {view:'guest',icon:'ticket',title:fr?'Retrouver une réservation':'Find a booking',note:fr?'Référence et e-mail':'Booking reference and email'},
+    {view:'lessons',icon:'piano',title:fr?'Mes cours':'My lessons',note:fr?'Séances et crédits':'Sessions and credits'},
+  ] as const;
+  const bookingLinks=<div className={[styles.choices,styles.bookingLinks].join(' ')}>{bookingOptions.map(({view,icon,title,note})=>
+    <a key={view} href={accountPath(locale,view)}>
+      <span className={styles.choiceIcon}><Icon name={icon} size={20}/></span>
+      <span><span className="cp-body-strong">{title}</span><span className="cp-small">{note}</span></span>
+      <Icon name="arrow-right" size={18}/>
+    </a>)}</div>;
   const close=<button className={chrome.iconButton} type="button" data-dialog-close aria-label={t('t/447')}><Icon name="close"/></button>;
   const modeButtons=(check:boolean)=>modes.map(mode=><button key={mode.key} type="button" className="cp-label"
     data-shell-mode={mode.key} aria-pressed={mode.key==='system'} suppressHydrationWarning>
@@ -49,7 +62,17 @@ export function ShellHeader({locale,home,links,languageHref,bookingHref,glass,bo
       <div className={chrome.bar}>
         <HeaderBrand home={home} label={t('t/597')}/>
         <nav className={chrome.desktop} aria-label={fr?'Navigation principale':'Main navigation'}>
-          {links.filter(({label})=>label!=='t/013').map(link=><NavLink key={link.href} {...link}>{t(link.label)}</NavLink>)}
+          {links.filter(({label})=>label!=='t/013').map(link=>link.label==='t/490'?
+            <div key={link.href} className={styles.anchor}>
+              <NavLink href={link.href} active={link.active} data-shell-dialog="bookings-dialog" data-bookings-trigger
+                aria-controls="bookings-dialog" aria-expanded={false} aria-haspopup="dialog" suppressHydrationWarning>
+                {bookings}<Icon name="chevron-down" size={14}/>
+              </NavLink>
+              <dialog id="bookings-dialog" data-panel className={[styles.panel,styles.chooser,styles.bookingsPanel].join(' ')} aria-label={bookings}>
+                <p className="cp-eyebrow">{fr?'Votre espace':'Your account'}</p>
+                {bookingLinks}
+              </dialog>
+            </div>:<NavLink key={link.href} {...link}>{t(link.label)}</NavLink>)}
         </nav>
         <div className={chrome.actions}>
           <div className={[chrome.full,styles.anchor].join(' ')}>
@@ -98,9 +121,19 @@ export function ShellHeader({locale,home,links,languageHref,bookingHref,glass,bo
                 {close}
               </div>
               <nav className={chrome.pages} aria-label={fr?'Navigation mobile':'Mobile navigation'}>
-                {links.map(link=><a key={link.href} className="cp-heading-3" href={link.href} aria-current={link.active?'page':undefined}>
-                  {t(link.label)}<Icon name={link.active?'minus':'chevron-right'} size={20}/>
-                </a>)}
+                {links.map(link=>link.label==='t/490'?
+                  <div key={link.href} className={styles.mobileBookings}>
+                    <a className="cp-heading-3" href={link.href} aria-current={link.active?'page':undefined} data-bookings-fallback>
+                      {bookings}<Icon name={link.active?'minus':'chevron-right'} size={20}/>
+                    </a>
+                    <details data-bookings-details data-current={link.active||undefined} hidden suppressHydrationWarning>
+                      <summary className="cp-heading-3">{bookings}<Icon name="chevron-down" size={18}/></summary>
+                      {bookingLinks}
+                    </details>
+                  </div>:
+                  <a key={link.href} className="cp-heading-3" href={link.href} aria-current={link.active?'page':undefined}>
+                    {t(link.label)}<Icon name={link.active?'minus':'chevron-right'} size={20}/>
+                  </a>)}
               </nav>
               <div className={styles.menuAside}>
                 {booking}{visit}

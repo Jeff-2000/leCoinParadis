@@ -115,6 +115,24 @@
 .choices a > span:nth-child(2) > :last-child { color:var(--cp-fg-secondary); }
 .choices a > [data-icon] { color:var(--cp-fg-accent);transition:translate var(--cp-duration-fast) var(--cp-ease-out); }
 .choices a:hover > [data-icon] { translate:var(--cp-space-4); }
+.bookingsPanel > p { margin:0; padding:var(--cp-space-4) var(--cp-space-12) var(--cp-space-8); color:var(--cp-fg-accent); }
+.bookingLinks a { min-block-size:var(--target); }
+.mobileBookings [hidden] { display:none; }
+.mobileBookings summary {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  min-block-size:var(--target);
+  padding:var(--cp-space-12);
+  border-radius:var(--cp-radius-md);
+  list-style:none;
+  cursor:pointer;
+}
+.mobileBookings summary::-webkit-details-marker { display:none; }
+.mobileBookings :is(details[open],details[data-current]) summary { background:var(--cp-bg-sunken); }
+.mobileBookings details[open] summary > svg { transform:rotate(180deg); }
+.mobileBookings .bookingLinks { padding:var(--cp-space-4); }
+.mobileBookings .bookingLinks a { display:grid; gap:var(--cp-space-12); border-radius:var(--cp-radius-md); }
 .choiceIcon {
   display:grid;
   place-items:center;
@@ -130,6 +148,7 @@
 .menuPanel nav a { padding:var(--cp-space-12);border:0;border-radius:var(--cp-radius-md); }
 .menuPanel nav a:is(:hover,[aria-current=page]) { background:var(--cp-bg-sunken);text-decoration:none; }
 .menuPanel nav a [data-icon] { color:var(--cp-fg-accent); }
+.menuPanel .bookingLinks .choiceIcon [data-icon] { color:inherit; }
 .menuAside { display:grid;align-content:start;gap:var(--cp-space-24);padding:var(--cp-space-20); }
 .sheetTools { display:flex;flex-wrap:wrap;align-items:center;gap:var(--cp-space-12); }
 

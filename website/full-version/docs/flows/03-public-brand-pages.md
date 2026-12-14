@@ -98,3 +98,16 @@ The layouts prioritize the verified content and existing inquiry behavior where 
 - Approve prices, technical English treatment labels and ambiguous length tiers. Existing rates carry the validation label. Unpriced services and lesson options use an enquiry.
 - Supply the final booking terms, privacy wording and legal clauses. Only verified identity and actual preference storage are filled.
 - Confirm the entrance map pin for Cocody, Riviera Bonoumin, Abidjan. The preview links to the supplied pin.
+
+### Private launch refinements · first review group
+
+Jeff authorized this group for private review against the synchronized `105c399` baseline in [draft PR #10](https://github.com/Jeff-2000/leCoinParadis/pull/10).
+
+| Review area | Implementation and acceptance |
+|---|---|
+| Le lieu | The split hero and five chapter links reference [117:80](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=117-80). The full-width [Vision band](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=117-389), numbered [values](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=117-400) and two-image [gallery](https://www.figma.com/design/XDsvOkKO5p01VnQn01GS1S?node-id=117-576) use existing tokens. The gallery omits the empty reference slot. An existing labelled still accompanies the story. Compare FR and EN in both themes at 1440, 768, 390 and 320 px. Verify anchor clearance, keyboard and touch access, reduced motion and the native gallery link. |
+| Contact map | OpenStreetMap uses the supplied `5.355662, -3.972913` pin. The map has a labelled load control and fixed space. It contacts its provider only on request and only when WebGL2 is available. Call and directions stay available independently. The preview Privacy and Cookies pages describe this behavior. Public map provider and content review remain release prerequisites. [Map embed reference](https://wiki.openstreetmap.org/wiki/Export#Embeddable_HTML) |
+| Stay enquiry | Valid selections seed editable localized message text. Reversed and invalid date ranges are ignored. The date-range language link also works with JavaScript disabled. Test the December 16 to January 19 handoff, localized dates, reload and validation, and failure followed by a simulated retry. Message and contact fields never become URL query parameters. |
+| My bookings | The desktop popover and the mobile disclosure reuse the existing account, guest and lesson destinations. Test keyboard entry, focus return, outside click, fit and 44 px targets. The existing landing link is the fallback when scripting or the private feature is unavailable. |
+
+`tests/browser/launch-refinements.spec.ts` exercises the group. Local captures are under `.evidence/private-refinements/`. All transactions remain simulated, and the release and P14 gates remain pending.

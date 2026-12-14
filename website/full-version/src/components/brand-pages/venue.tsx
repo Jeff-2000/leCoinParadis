@@ -1,10 +1,10 @@
-import {Link} from '@/components/controls/actions';
+import {ActionLink,Link} from '@/components/controls/actions';
 import {Icon} from '@/components/Icon';
 import {business} from '@/config/business';
 import {visibleTeam} from '@/config/team';
 import {approvedConceptVideo} from '@/config/concept-video';
 import {translator,type Locale} from '@/i18n/locales';
-import {bilingual,images} from './content';
+import {art,bilingual,images} from './content';
 import {ActionBand,Intro,RouteAction,SectionTitle,Visual} from './editorial';
 import s from './brand.module.css';
 import v from './venue.module.css';
@@ -41,8 +41,18 @@ export function Venue({locale}: {locale:Locale}) {
     <script src="/venue.js" defer/>
     <Intro label={l('Le lieu · ','The venue · ')+business.location} title={l('Un refuge urbain où chaque détail apaise.','An urban retreat with room to slow down.')}
       description={l('Un lieu de repos, de convivialité, de rencontres et d’échanges.','A place for rest, good company and time together.')}
-      signature="Paradis" inverse>
-      <Link href="#video" tone="footer" icon="chevron-down">{l('Découvrir le concept','Discover the concept')}</Link>
+      signature="Paradis" inverse copyClassName={v.heroCopy} aside={
+        <nav className={v.heroChapters} aria-label={l('Les cinq chapitres de l’histoire','The five story chapters')}>
+          <p className="cp-eyebrow">{l('Le récit en cinq chapitres','The story in five chapters')}</p>
+          <ol>{history.map(([title],i)=><li key={title}>
+            <a href={'#chapitre-'+(i+1)} className="cp-label">
+              <span aria-hidden="true">0{i+1}</span>{title}<Icon name="arrow-right" size={16}/>
+            </a>
+          </li>)}</ol>
+        </nav>
+      }>
+      <ActionLink href="#video" kind="secondary">{l('Découvrir le concept','Discover the concept')}</ActionLink>
+      <ActionLink href="#histoire" kind="outline">{l('Lire notre histoire','Read our story')}</ActionLink>
     </Intro>
     <nav className={v.rail} aria-label={l('Chapitres du lieu','Venue chapters')} data-chapter-rail>
       <div className={s.container}>{rail.map(([id,label],i)=>
@@ -70,13 +80,16 @@ export function Venue({locale}: {locale:Locale}) {
         <p className={v.storyWord+' cp-display-l'} aria-hidden="true">{[...l('Histoire','Story')].map((letter,i,letters)=>
           <span key={i} data-story-letter={Math.floor(i*history.length/letters.length)+1}>{letter}</span>)}</p>
       </div>
-      <ol className={v.chapters}>{history.map(([title,body],i)=><li data-story-step key={title} className={v.chapter}>
-        <p className={'cp-eyebrow '+v.chapterNumber}>{l('Chapitre','Chapter')} {String(i+1).padStart(2,'0')}</p>
-        <h3 className="cp-heading-2">{title}</h3><p className="cp-body">{body}</p>
-      </li>)}</ol>
+      <div className={v.storyLayout}>
+        <Visual image={art.dining} className={v.storyStill}/>
+        <ol className={v.chapters}>{history.map(([title,body],i)=><li data-story-step key={title} className={v.chapter}>
+          <p className={'cp-eyebrow '+v.chapterNumber}>{l('Chapitre','Chapter')} {String(i+1).padStart(2,'0')}</p>
+          <h3 id={'chapitre-'+(i+1)} className="cp-heading-2">{title}</h3><p className="cp-body">{body}</p>
+        </li>)}</ol>
+      </div>
     </section>
-    <section id="vision" className={s.container+' '+s.section}>
-      <div className={s.vision}>
+    <section id="vision" className={s.section+' '+v.visionBand}>
+      <div className={s.container+' '+v.visionInner}>
         <p aria-hidden="true" className={v.visionWord+' cp-display-xl'}>Vision</p>
         <SectionTitle label={l('Notre vision','Our vision')} title={l('Faire d’un rendez-vous une parenthèse','Turn an appointment into time for yourself')}>
           {l('Un lieu où l’on vient prendre soin de soi, se ressourcer et s’inspirer.','A place to take care of yourself, recharge and find inspiration.')}
@@ -153,10 +166,6 @@ function VenueGallery({locale}:{locale:Locale}) {
             data-gallery-target={'venue-image-'+((i+1)%gallery.length)} icon="chevron-right">{l('Suivant','Next')}</Link>
         </div>
       </dialog>
-    </div>)}
-      <div className={v.galleryPending}><Icon name="image" size={28}/>
-        <p className="cp-small">{l('Photographies du lieu en attente de validation','Venue photography pending approval')}</p>
-      </div>
-    </div>
+    </div>)}</div>
   </section>;
 }

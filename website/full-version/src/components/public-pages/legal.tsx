@@ -43,6 +43,7 @@ export function LegalPage({locale,route,from}:{locale:Locale;route:LegalRoute;fr
       ['identite',l('Identité','Identity')],
       ['donnees',l('Données et finalités','Data and purposes')],
       ['conservation',l('Conservation et destinataires','Retention and recipients')],
+      ['carte',l('Carte interactive','Interactive map')],
       ['contact',l('Contact','Contact')],
     ]},
     legal:{title:l('Mentions légales','Legal notice'),sections:[
@@ -54,15 +55,18 @@ export function LegalPage({locale,route,from}:{locale:Locale;route:LegalRoute;fr
       ['necessaires',l('Cookies nécessaires','Necessary cookies')],
       ['apparence',l('Préférence d’apparence','Appearance preference')],
       ['gestion',l('Modifier la préférence','Change the preference')],
+      ['carte',l('Carte interactive','Interactive map')],
     ]},
   };
   const page=pages[route];
+  const mapNotice=route==='privacy'||route==='cookies';
   return <main id="main-content" className={b.container+' '+s.page} tabIndex={-1}>
     {back && <Link href={back} icon="arrow-left">{l('Revenir à ma démarche','Back to where I was')}</Link>}
     <header className={s.header}>
       <p className="cp-eyebrow">Le Coin Paradis</p>
       <h1 className="cp-display-l">{page.title}</h1>
-      <p className="cp-small">{l('Dernière mise à jour de cette page','Page last updated')} · <time dateTime="2026-12-13">{l('13 décembre 2026','13 December 2026')}</time></p>
+      <p className="cp-small">{l('Dernière mise à jour de cette page','Page last updated')} · <time dateTime={mapNotice?'2026-12-14':'2026-12-13'}>{mapNotice?
+        l('14 décembre 2026','14 December 2026'):l('13 décembre 2026','13 December 2026')}</time></p>
     </header>
     <div className={s.body}>
       <nav className={s.contents} aria-label={l('Sommaire','Contents')}>
@@ -82,6 +86,8 @@ export function LegalPage({locale,route,from}:{locale:Locale;route:LegalRoute;fr
               <p className={s.open}>{l('Finalités et durées définitives à compléter par le client','Final purposes and retention to be completed by the client')}</p></div>:
             id==='apparence'?<p className="cp-body">{l('La préférence d’apparence est conservée uniquement dans le stockage de l’onglet en cours, pas dans un cookie.',
               'Your appearance preference is kept only in the current tab’s storage, not in a cookie.')}</p>:
+            id==='carte'?<p className="cp-body">{l('Sur la page Contact, la carte OpenStreetMap charge un contenu externe quand vous choisissez de l’ouvrir sur un appareil compatible. La carte n’utilise ni le message ni les coordonnées saisis dans le formulaire.',
+              'On Contact, the OpenStreetMap map loads external content when you choose to open it on a supported device. The map does not use the message or contact details entered in the form.')}</p>:
             id==='gestion'?<p className="cp-body">{l('Utilisez le bouton d’apparence pour choisir Clair, Sombre ou Système. Le choix Système efface la préférence de l’onglet.',
               'Use the appearance control to choose Light, Dark or System. Choosing System clears the tab preference.')}</p>:
             <p className={s.open+' cp-body'}>À compléter par le client / To be completed by the client</p>}

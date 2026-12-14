@@ -5,9 +5,10 @@ import {submitReview} from './review-actions';
 import {ReviewForm} from './ReviewForm';
 import s from './review-form.module.css';
 
-export function ReviewSection({kind,locale,permalink,id=kind}:{
-  kind:ReviewKind; locale:Locale; permalink:string; id?:string;
+export function ReviewSection({kind,locale,permalink,id=kind,initialMessage}:{
+  kind:ReviewKind; locale:Locale; permalink:string; id?:string; initialMessage?:string;
 }) {
-  return <ReviewForm className={s.form!} id={id} copy={reviewCopy(locale,kind)} permalink={permalink} initial={initialReviewState}
+  const initial=initialMessage ? {...initialReviewState,values:{message:initialMessage}} : initialReviewState;
+  return <ReviewForm className={s.form!} id={id} copy={reviewCopy(locale,kind)} permalink={permalink} initial={initial}
     action={submitReview.bind(null,kind)}/>;
 }

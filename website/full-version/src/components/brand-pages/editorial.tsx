@@ -55,15 +55,17 @@ export function Hero({label,title,description,signature,actions,media,context,ch
   </div>;
 }
 
-export function Intro({label,title,description,signature,children,inverse=false}: {
-  label:string; title:string; description:string; signature:string; children?:ReactNode; inverse?:boolean;
+export function Intro({label,title,description,signature,children,aside,copyClassName,inverse=false}: {
+  label:string; title:string; description:string; signature:string; children?:ReactNode; aside?:ReactNode;
+  copyClassName?:string; inverse?:boolean;
 }) {
   return <section data-inverse={inverse||undefined} className={[s.intro,inverse?s.inverse:''].join(' ')}>
-    <div className={[s.container,s.introCopy].join(' ')}>
+    <div className={[s.container,s.introCopy,copyClassName].filter(Boolean).join(' ')}>
       <p className="cp-eyebrow">{label}</p>
       <h1 className="cp-display-xl">{title}</h1>
       <p className="cp-body-l">{description}</p>
       {children && <div className={s.actions}>{children}</div>}
+      {aside}
       <Signature word={signature} kind="intro"/>
     </div>
   </section>;

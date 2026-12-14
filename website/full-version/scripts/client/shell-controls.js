@@ -4,7 +4,31 @@
   const doc = document, root = doc.documentElement, key = 'cp-shell-appearance';
   const sheet = matchMedia('(max-width:599px)');
   const header = doc.querySelector('[data-shell-header]');
-  let panel, opener;
+  let panel, opener, bookingsAvailable;
+  const hasBookings = () => bookingsAvailable ??= fetch('/booking-preview').then(response => response.status === 204, () => false);
+
+  const map = doc.querySelector('[data-contact-map]');
+  if (map) {
+    const button = map.querySelector('[data-map-load]'), frame = map.querySelector('#contact-map-live');
+    const unavailable = map.querySelector('[data-map-unavailable]');
+    map.querySelector('[data-map-toolbar]').hidden = false;
+    button.onclick = () => {
+      const show = frame.hidden;
+      if (show) {
+        const context = doc.createElement('canvas').getContext('webgl2');
+        if (!context) return void (unavailable.hidden = false);
+        context.getExtension('WEBGL_lose_context')?.loseContext();
+        frame.append(Object.assign(doc.createElement('iframe'), {
+          src: map.dataset.contactMap, title: map.dataset.mapTitle, referrerPolicy: 'no-referrer'
+        }));
+      } else frame.replaceChildren();
+      unavailable.hidden = true;
+      frame.hidden = !show;
+      button.setAttribute('aria-expanded', show);
+      button.querySelector('[data-map-show]').hidden = show;
+      button.querySelector('[data-map-hide]').hidden = !show;
+    };
+  }
 
   const paint = () => doc.querySelectorAll('[data-shell-mode]').forEach(el =>
     el.setAttribute('aria-pressed', el.dataset.shellMode === (root.dataset.theme || 'system')));
@@ -26,6 +50,17 @@
     panel = null;
   }
 
+  function openPanel(trigger) {
+    const dialog = doc.getElementById(trigger.dataset.shellDialog), open = panel === dialog;
+    dismiss();
+    if (open) return;
+    if (sheet.matches || !('panel' in dialog.dataset)) return dialog.showModal();
+    panel = dialog;
+    opener = trigger;
+    opener.setAttribute('aria-expanded', true);
+    dialog.show();
+  }
+
   doc.addEventListener('click', event => {
     const {target} = event, find = selector => target.closest(selector);
     const trigger = find('[data-shell-dialog]'), mode = find('[data-shell-mode]');
@@ -43,14 +78,15 @@
     if (!trigger) return panel?.contains(target) || dismiss();
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    const dialog = doc.getElementById(trigger.dataset.shellDialog), open = panel === dialog;
-    dismiss();
-    if (open) return;
-    if (sheet.matches || !('panel' in dialog.dataset)) return dialog.showModal();
-    panel = dialog;
-    opener = trigger;
-    opener.setAttribute('aria-expanded', true);
-    dialog.show();
+    if (trigger.hasAttribute('data-bookings-trigger')) {
+      return hasBookings().then(enabled => enabled ? openPanel(trigger) : location.assign(trigger.href));
+    }
+    openPanel(trigger);
+    if (trigger.dataset.shellDialog === 'mobile-dialog') hasBookings().then(enabled => {
+      if (!enabled) return;
+      doc.querySelector('[data-bookings-fallback]').hidden = true;
+      doc.querySelector('[data-bookings-details]').hidden = false;
+    });
   });
   doc.addEventListener('keydown', event => event.key === 'Escape' && dismiss());
   doc.addEventListener('focusin', ({target}) => panel?.contains(target) || target === opener || dismiss());
