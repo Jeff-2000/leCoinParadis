@@ -186,14 +186,15 @@ test('P10 quote: request, revision, superseded acceptance, Orange Money and gues
 
 test('P10 resumes the selected quote after another is paid and after scoped recovery in a new browser',async({page,browser,request})=>{
   const email='two-quotes@example.test';
-  const first=await requestAndIssue(page,browser,'Première option de réservation',email,14,undefined,91_300);
+  // Use later salon dates so the earlier Beauty regressions cannot claim these slots.
+  const first=await requestAndIssue(page,browser,'Première option de réservation',email,35,undefined,91_300);
   await page.reload();
   await click(page,'quote-accept');
   await stage(page,'checkout');
   const firstHold=await page.locator('input[name=holdId]').inputValue();
   const firstCheckout=page.url();
   expect((await request.get(firstCheckout)).status()).toBe(404);
-  const second=await requestAndIssue(page,browser,'Deuxième option de réservation',email,15,undefined,127_400);
+  const second=await requestAndIssue(page,browser,'Deuxième option de réservation',email,36,undefined,127_400);
   await page.reload();
   await click(page,'quote-accept');
   const secondHold=await guestPay(page,'wave',email);
