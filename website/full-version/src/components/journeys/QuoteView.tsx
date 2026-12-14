@@ -21,7 +21,7 @@ const issues={
   unresolved:['Paiement en vérification','Payment under review','Un paiement précédent doit être vérifié. Ne payez pas à nouveau.','An earlier payment needs review. Don’t pay again.'],
 } as const;
 
-export async function QuoteView({locale,query}:{locale:Locale;query:URLSearchParams;token:string}) {
+export async function QuoteView({locale,query}:{locale:Locale;query:URLSearchParams}) {
   const fr=locale==='fr';
   const l=(a:string,c:string)=>fr?a:c;
   const owner=await currentOwner();
@@ -39,7 +39,12 @@ export async function QuoteView({locale,query}:{locale:Locale;query:URLSearchPar
   const items=(current?.items??[]) as QuoteItem[];
   const holds=current?.holds??[];
   const active=holds.find(hold=>hold.state==='confirmed'||(['held','retryable'].includes(hold.state)&&hold.expiresAt>new Date()));
-  const paidHold=holds.find(hold=>hold.booking);
+  const allHolds=quote.revisions.flatMap(revision=>revision.holds);
+  const paidHold=allHolds.find(hold=>hold.booking);
+  const underReview=allHolds.find(hold=>hold.attempts.length>0&&['late','staff','uncertain','pending'].includes(
+    outcome({hold,booking:hold.booking,attempts:hold.attempts})??''));
+  const checkout=(stage:'checkout'|'status',holdId:string)=>bookingPath(locale,stage,'quote',
+    new URLSearchParams({quote:quote.id,hold:holdId}));
   const status=paidHold?'paid':active?'accepted':expired?'expired':quote.status;
   const issue=query.get('issue') as keyof typeof issues|null;
   const action='/'+locale+'/journey-action';
@@ -58,6 +63,8 @@ export async function QuoteView({locale,query}:{locale:Locale;query:URLSearchPar
   ];
   return <JourneyLayout eyebrow="Le Coin Paradis" title={title}
     lead={<p>{status==='paid'?l('L’acompte est vérifié. Retrouvez la réservation dans votre espace.','The deposit is verified. Find the booking in your account.'):
+      status==='accepted'?l('Consultez le délai de réservation et le statut de l’acompte.','Check the hold deadline and deposit status.'):
+      underReview?l('Un paiement précédent doit être vérifié.','An earlier payment needs review.'):
       l('Aucun créneau bloqué. La disponibilité sera vérifiée à l’acceptation.','Nothing is held. Availability is checked when you accept.')}</p>}
     aside={<Timeline locale={locale} steps={steps}/>}>
     {issue && issues[issue] && <Notice tone={issue==='unresolved'?'warning':'error'} title={issues[issue][fr?0:1]} focus>{issues[issue][fr?2:3]}</Notice>}
@@ -78,13 +85,16 @@ export async function QuoteView({locale,query}:{locale:Locale;query:URLSearchPar
       {lines.length>0 && <ul className={s.lines}>{lines.map((line,i)=><li key={i}><span>{line.label}</span><strong>{money(locale,line.amountXof)}</strong></li>)}</ul>}
       {current?.note && <p className="cp-small">{current.note}</p>}
     </Panel>
-    {status==='sent' && current && <form className={s.stack} action={action} method="post">
+    {underReview && status!=='accepted' && <ChoiceLink icon="wallet" href={checkout('status',underReview.id)}
+      eyebrow={l('Paiement en vérification','Payment under review')} title={l('Vérifier le paiement précédent','Check the earlier payment')}
+      detail={l('Conservez votre référence. Ne payez pas à nouveau.','Keep your reference. Do not pay again.')}/>}
+    {status==='sent' && current && !underReview && <form className={s.stack} action={action} method="post">
       {hidden}<input type="hidden" name="revision" value={current.number}/><input type="hidden" name="requestKey" value={randomUUID()}/>
       <ChoiceSubmit value="quote-accept" icon="check-circle" eyebrow={l('Version ','Version ')+String(current.number).padStart(2,'0')}
         title={l('Accepter et payer l’acompte','Accept and pay the deposit')} detail={l('Vérifie la disponibilité, puis retient pendant 15 min','Checks availability, then holds for 15 min')}/>
       <ChoiceSubmit value="quote-decline" icon="calendar-x" eyebrow="Le Coin Paradis" title={l('Refuser ce devis','Decline this quote')}/>
     </form>}
-    {status==='accepted' && active && <ChoiceLink icon="wallet" href={bookingPath(locale,outcome({hold:active,booking:active.booking,attempts:active.attempts})?'status':'checkout','quote')}
+    {status==='accepted' && active && <ChoiceLink icon="wallet" href={checkout(outcome({hold:active,booking:active.booking,attempts:active.attempts})?'status':'checkout',active.id)}
       eyebrow={l('Devis accepté','Quote accepted')} title={l('Reprendre le paiement','Resume payment')}
       detail={l('Même référence, aucun nouveau paiement','Same reference, no new payment')}/>}
     {status==='paid' && <ChoiceLink icon="ticket" href={accountPath(locale,'home')} eyebrow={paidHold?.booking?.reference??''} title={l('Voir dans mon espace','View in my account')}/>}

@@ -10,7 +10,7 @@ export type JourneySummary={
   held:{fr:string;en:string};
 };
 type StayDetails={kind:'stay';room:string;arrival:string;departure:string;guests:number;nights:{date:string;priceXof:number}[]};
-type LessonDetails={kind:'lesson';format:'package'|'credit';discipline:Discipline;mode?:string;sessions?:number;scheduled?:string[]};
+type LessonDetails={kind:'lesson';format:'package'|'credit'|'single';discipline:Discipline;minutes?:number;mode?:string;sessions?:number;scheduled?:string[]};
 type QuoteDetails={kind:'quote';quoteId:string;reference:string;revision:number;lines:{label:string;amountXof:number}[];
   items:{label:string;startsAt:string;units:number}[]};
 export type HoldDetails=StayDetails|LessonDetails|QuoteDetails;
@@ -20,7 +20,7 @@ export function holdDetails(hold:Pick<BookingHold,'details'>) {
 }
 
 // Server-built rows for the shared checkout and receipts. Amounts come from the hold snapshot.
-export function expandedSummary(locale:Locale,kind:ServiceKind,hold:BookingHold):JourneySummary {
+export function expandedSummary(locale:Locale,kind:ServiceKind,hold:BookingHold,variantKey?:string):JourneySummary {
   const fr=locale==='fr';
   const details=holdDetails(hold);
   if(kind==='stay' && details?.kind==='stay'){
@@ -41,7 +41,7 @@ export function expandedSummary(locale:Locale,kind:ServiceKind,hold:BookingHold)
   }
   if(kind==='lesson'){
     const lesson=details?.kind==='lesson'?details:null;
-    const discipline=lesson?.discipline??'piano';
+    const discipline=lesson?.discipline??(variantKey==='lesson-singing-single'?'singing':'piano');
     const name=lessonFixtures[discipline][locale];
     if(lesson?.format==='package'){
       const scheduled=lesson.scheduled??[];
@@ -63,7 +63,7 @@ export function expandedSummary(locale:Locale,kind:ServiceKind,hold:BookingHold)
     return {
       title:name+(fr?' · cours individuel':' · single lesson'),held:{fr:'Cours retenu',en:'Lesson held'},
       rows:[{icon:'calendar',label:fr?'Date et heure':'Date and time',value:fullDate(locale,hold.startsAt)+' · '+timeLabel(locale,hold.startsAt)},
-        {icon:'clock',label:fr?'Durée':'Duration',value:'45 min'}],
+        {icon:'clock',label:fr?'Durée':'Duration',value:(lesson?.minutes??(+hold.serviceEndsAt-+hold.startsAt)/60_000)+' min'}],
       editHref:bookingPath(locale,'lesson','lesson',params),reselectHref:bookingPath(locale,'lesson','lesson',reselect),
     };
   }

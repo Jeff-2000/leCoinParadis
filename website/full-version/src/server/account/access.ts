@@ -1,3 +1,7 @@
+import {accountViewAt,accountPath} from '../../i18n/account-routes';
+import {stageAt,stagePath} from '../../i18n/restaurant-routes';
+import {shellPath,shellRouteAt} from '../../i18n/shell-routes';
+import {isLocale,type Locale} from '../../i18n/locales';
 import {createHash,createHmac,randomBytes} from 'node:crypto';
 import type {Prisma} from '@prisma/client';
 import {z} from 'zod';
@@ -42,6 +46,23 @@ export async function deliver(tx:Prisma.TransactionClient,message:{
 export function safeNext(value:unknown,fallback:string) {
   return typeof value==='string' && /^\/(fr|en)(\/[a-z0-9\-/]*)?(\?[a-zA-Z0-9=&%_.:-]*)?$/.test(value) && !value.startsWith('//')
     ?value:fallback;
+}
+
+export function localizedNext(value:unknown,locale:Locale,fallback:string) {
+  const safe=safeNext(value,'');
+  if(!safe)return fallback;
+  const [path,query='']=safe.split('?');
+  const [,source,...segments]=path!.split('/');
+  if(!source||!isLocale(source))return fallback;
+  if(source===locale)return safe;
+  if(segments[0]===(source==='fr'?'mon-espace':'my-bookings')){
+    const view=accountViewAt(source,segments.slice(1));
+    if(view)return accountPath(locale,view,new URLSearchParams(query));
+  }
+  const stage=stageAt(source,path!);
+  const shell=shellRouteAt(source,path!);
+  const target=stage?stagePath(locale,stage):shell?shellPath(locale,shell):null;
+  return target?target+(query?'?'+query:''):fallback;
 }
 
 async function issue(tx:Prisma.TransactionClient,data:{purpose:'sign_in'|'guest_access';emailHash:string;

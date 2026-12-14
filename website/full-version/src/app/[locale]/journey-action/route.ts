@@ -10,9 +10,9 @@ import {restaurantEngine} from '@/server/booking/restaurant';
 import {sessionKey} from '@/server/booking/visit';
 import {acceptQuote,declineQuote,issueRevision,quoteServices,requestAlternative,requestQuote,roomItems,salonItems} from '@/server/booking/quote';
 import {bookWithCredit} from '@/server/booking/lesson';
-import {accountCookie,consumeLink,draftCookie,fictionalEmail,grantCookie,requestGuestAccess,requestSignIn,safeNext,signOut} from '@/server/account/access';
+import {accountCookie,consumeLink,draftCookie,fictionalEmail,grantCookie,requestGuestAccess,requestSignIn,localizedNext,signOut} from '@/server/account/access';
 import {linkGrantToAccount,submitRequest,type RequestKind} from '@/server/account/customer';
-import {currentOwner,holdOwner,quoteOwner} from '@/server/account/owner';
+import {creditOwner,currentOwner,holdOwner,quoteOwner} from '@/server/account/owner';
 import {accessMinutes} from '@/content/expanded-fixtures';
 
 type Context={params:Promise<{locale:string}>};
@@ -76,9 +76,9 @@ export async function POST(request:NextRequest,{params}:Context) {
 
   if(intent==='quote-accept'){
     try {
-      await acceptQuote(await token(),quoteOwner(owner),{quoteId,revision:Number(form.get('revision')),
+      const {hold}=await acceptQuote(await token(),quoteOwner(owner),{quoteId,revision:Number(form.get('revision')),
         requestKey:text(form,'requestKey',80)||randomUUID()});
-      return finish(go(bookingPath(locale,'checkout','quote')));
+      return finish(go(bookingPath(locale,'checkout','quote',new URLSearchParams({quote:quoteId,hold:hold.id}))));
     } catch(error){ return finish(go(quoteHref({issue:issueOf[code(error)]??'closed'}))); }
   }
   if(intent==='quote-decline'||intent==='quote-alternative'){
@@ -93,7 +93,7 @@ export async function POST(request:NextRequest,{params}:Context) {
     const entitlementId=text(form,'entitlementId',40);
     const back=(extra:Record<string,string>)=>go(accountPath(locale,'lessons',{entitlement:entitlementId,...extra}));
     try {
-      const {use}=await bookWithCredit({guestId:owner.guestId,accountId:owner.account?.id},{entitlementId,
+      const {use}=await bookWithCredit(creditOwner(owner),{entitlementId,
         windowId:text(form,'windowId',40),startsAt:text(form,'startsAt',40),requestKey:text(form,'requestKey',80)});
       return back({booked:use.reference});
     } catch(error){ return back({issue:code(error)}); }
@@ -101,7 +101,7 @@ export async function POST(request:NextRequest,{params}:Context) {
 
   if(intent==='sign-in'){
     const email=fictionalEmail(form.get('email'));
-    const next=safeNext(form.get('next'),accountPath(locale,'home'));
+    const next=localizedNext(form.get('next'),locale,accountPath(locale,'home'));
     if(!email)return go(accountPath(locale,'signIn',{issue:'email',next}));
     await requestSignIn(email,locale,next);
     return go(accountPath(locale,'signIn',{sent:'1'}));
@@ -117,7 +117,7 @@ export async function POST(request:NextRequest,{params}:Context) {
   if(intent==='consume-link'){
     const result=await consumeLink(form.get('token'));
     if(result.kind==='session'){
-      const response=go(safeNext(result.next,accountPath(locale,'home')));
+      const response=go(localizedNext(result.next,locale,accountPath(locale,'home')));
       response.cookies.set(accountCookie,result.token,{...cookie,maxAge:accessMinutes.session*60});
       return response;
     }

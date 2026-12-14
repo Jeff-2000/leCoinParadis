@@ -48,6 +48,8 @@ type CheckoutProps = {
   bookingReference?: string;
   appointment?: {title:string;length:string;minutes:number;editHref:string;reselectHref:string};
   summary?: JourneySummary;
+  quoteId?: string | null;
+  scopedHold?: boolean;
 };
 
 type Intent = 'guest'|'member'|'edit'|'details'|'payment'|'pay'|'retry'|'refresh';
@@ -61,7 +63,7 @@ function Submit({ intent, children }: { intent:Intent; children:ReactNode }) {
 // Native form and anchor variants of the Choice card. Both work without hydration.
 function Choice({ locale, icon, title, detail, ...target }: {
   locale:Locale; icon:IconName; title:string; detail:string;
-} & ({intent:'member'|'edit'} | {href:string; external?:boolean})) {
+} & ({intent:'member'|'edit'|'terms'|'privacy'} | {href:string; external?:boolean})) {
   const className = `${b.choice} ${s.choice}`;
   const body = <>
     <span className={b.disk}><Icon name={icon} /></span>
@@ -107,8 +109,8 @@ function Payment({locale, method, lastAttemptId, deposit}: Pick<CheckoutProps,'l
   const fr = locale === 'fr';
   return <>
     <input type="hidden" name="lastAttemptId" value={lastAttemptId ?? ''} />
-    <Choice locale={locale} icon="document" title={fr ? 'Conditions de réservation' : 'Booking terms'}
-      detail={fr ? 'Ouvrir dans un nouvel onglet' : 'Open in a new tab'} href={shellPath(locale,'terms')} external />
+    <Choice locale={locale} intent="terms" icon="document" title={fr ? 'Conditions de réservation' : 'Booking terms'}
+      detail={fr ? 'Revenir à votre acompte après lecture' : 'Return to your deposit after reading'} />
     <fieldset className={b.stack}>
       <legend className={s.hidden}>{fr ? 'Mode de paiement' : 'Payment method'}</legend>
       {methods.map(key=><PaymentOption key={key} locale={locale} name="method" value={key}
@@ -230,6 +232,10 @@ export function RestaurantCheckout(props:CheckoutProps) {
     {!exception && <BookingSteps locale={locale} current={confirmed ? 4 : payment || result ? 3 : 2}/>}
     <form className={s.layout} data-exception={exception || undefined} action={action} method="post" noValidate autoComplete="off">
       <input type="hidden" name="holdId" value={hold.id}/>
+      {props.quoteId && <input type="hidden" name="quote" value={props.quoteId}/>}
+      {props.scopedHold && <input type="hidden" name="scopedHold" value="1"/>}
+      <input type="hidden" name="returnStage" value={payment?'payment':'checkout'}/>
+      {editing && <input type="hidden" name="returnEdit" value="1"/>}
       {props.kind!=='restaurant' && <input type="hidden" name="service" value={props.kind}/>}
       <div className={s.intro}>
         <span className="cp-eyebrow">{fr ? 'Réservation' : 'Booking'}</span>
@@ -264,8 +270,8 @@ export function RestaurantCheckout(props:CheckoutProps) {
         {(state === 'guest' || state === 'member') && <Choice locale={locale} intent="edit"
           icon="sparkle" title={fr ? 'Modifier' : 'Edit details'} detail={contact.name}/>}
         {payment && <Payment {...props} deposit={amounts.deposit}/>}
-        {!result && state !== 'checkout' && <Choice locale={locale} icon="shield-check" href={shellPath(locale,'privacy')} external
-          title={fr ? 'Confidentialité' : 'Privacy'} detail={fr ? 'Ouvrir dans un nouvel onglet' : 'Open in a new tab'} />}
+        {!result && state !== 'checkout' && <Choice locale={locale} intent="privacy" icon="shield-check"
+          title={fr ? 'Confidentialité' : 'Privacy'} detail={fr ? 'Revenir à votre réservation après lecture' : 'Return to your booking after reading'} />}
         {payment && changeSelection}
         {result && <>
           <Choice locale={locale} icon="ticket" href={shellPath(locale,'contact')}

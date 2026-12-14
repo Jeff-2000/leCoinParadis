@@ -1,4 +1,4 @@
-import type {BookingVariant} from '@prisma/client';
+import type {BookingVariant,Prisma} from '@prisma/client';
 import {BookingError} from './policy';
 import {restaurantDb,restaurantEngine} from './restaurant';
 import {occupancy} from './inventory';
@@ -36,7 +36,7 @@ export async function appointmentAvailability(variant:AppointmentVariant, startM
 }
 
 export async function reserveAppointment(token:string,details:AppointmentRequest,variant:AppointmentVariant,startMinutes:readonly number[],
-  currentHoldId?:string,resourceKey:string=appointmentResource) {
+  currentHoldId?:string,resourceKey:string=appointmentResource, snapshot?:Prisma.InputJsonValue) {
   const window=await restaurantDb().availabilityWindow.findFirst({
     where:{id:details.windowId,resource:{key:resourceKey,kind:'staff',capacity:1}},
   });
@@ -46,5 +46,5 @@ export async function reserveAppointment(token:string,details:AppointmentRequest
     throw new BookingError('unavailable');
   return restaurantEngine().hold(token,{
     windowId:window.id,variantId:variant.id,startsAt,quantity:1,requestKey:details.requestKey,
-  },{currentHoldId});
+  },{currentHoldId,details:snapshot});
 }

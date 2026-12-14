@@ -1,3 +1,6 @@
+import {z} from 'zod';
+import {restaurantEngine} from '../booking/restaurant';
+import {BookingError} from '../booking/policy';
 import {createHash} from 'node:crypto';
 import {cookies} from 'next/headers';
 import {sessionKey} from '../booking/visit';
@@ -21,3 +24,20 @@ export type CurrentOwner=NonNullable<Awaited<ReturnType<typeof currentOwner>>>;
 export const quoteOwner=(owner:CurrentOwner)=>({guestId:owner.guestId,accountId:owner.account?.id??null,
   grantQuoteId:owner.grant?.quoteId??null});
 export const holdOwner=(owner:CurrentOwner)=>({accountId:owner.account?.id??null,grant:owner.grant});
+
+export const creditOwner=(owner:CurrentOwner)=>({guestId:owner.guestId,accountId:owner.account?.id,sourceHoldId:owner.grant?.holdId});
+
+
+export async function quoteCheckout(quoteId:unknown,holdId:unknown) {
+  if(typeof quoteId!=='string'||typeof holdId!=='string'||!z.uuid().safeParse(quoteId).success||
+    !z.uuid().safeParse(holdId).success)return null;
+  const owner=await currentOwner();
+  if(!owner)return null;
+  const access={...quoteOwner(owner),quoteId,grantHoldId:owner.grant?.holdId};
+  try {
+    return {access,record:await restaurantEngine().read(access,holdId)};
+  } catch(error) {
+    if(error instanceof BookingError && error.code==='not_found')return null;
+    throw error;
+  }
+}

@@ -34,7 +34,9 @@
     const language = find('[data-shell-language]');
     if (language) {
       const url = new URL(language.href);
-      url.search = location.search;
+      for (const [key, value] of new URLSearchParams(location.search)) {
+        if (!url.searchParams.has(key)) url.searchParams.set(key, value);
+      }
       url.hash = location.hash;
       language.href = url;
     }

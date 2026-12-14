@@ -1,3 +1,4 @@
+import {localizedNext} from '@/server/account/access';
 import {randomUUID} from 'node:crypto';
 import {headers} from 'next/headers';
 import {notFound} from 'next/navigation';
@@ -12,7 +13,7 @@ import type {Locale} from '@/i18n/locales';
 import {bookingPath,isExpandedKind,type ServiceKind} from '@/i18n/restaurant-routes';
 import {shellPath} from '@/i18n/shell-routes';
 import {customerHold,customerRecords,outbox,type CustomerHold} from '@/server/account/customer';
-import {currentOwner,holdOwner,type CurrentOwner} from '@/server/account/owner';
+import {creditOwner,currentOwner,holdOwner,type CurrentOwner} from '@/server/account/owner';
 import {expandedDb} from '@/server/booking/expanded';
 import {entitlementsFor,lessonAvailability} from '@/server/booking/lesson';
 import {pickDate,SlotPicker} from '@/components/journeys/SlotPicker';
@@ -40,7 +41,7 @@ const reasons:Record<string,[string,string]>={within_policy:['Demande enregistr�
 
 export function describe(locale:Locale,hold:CustomerHold) {
   const kind=hold.variant.service.kind as ServiceKind;
-  const title=isExpandedKind(kind)&&hold.details?expandedSummary(locale,kind,hold).title:
+  const title=isExpandedKind(kind)?expandedSummary(locale,kind,hold,hold.variant.key).title:
     (names[kind]?.[locale==='fr'?0:1]??kind)+' · '+hold.variant.key.replace(/-/g,' ');
   const reference=hold.booking?.reference??hold.creditUse?.reference??'';
   return {kind,title,reference};
@@ -55,6 +56,8 @@ export async function AccountFlow({locale,view,query}:{locale:Locale;view:Accoun
   if(!owner)notFound();
   const other=locale==='fr'?'en':'fr';
   const keep=new URLSearchParams([...query].filter(([key])=>['id','entitlement','date','month','time'].includes(key)));
+  if(view==='signIn'&&query.has('next'))keep.set('next',localizedNext(query.get('next'),other,accountPath(other,'home')));
+  if(view==='link'&&/^[a-f0-9]{64}$/.test(query.get('token')??''))keep.set('token',query.get('token')!);
   return <Shell locale={locale} route="bookings" languageHref={accountPath(other,view,keep)}>
     <main id="main-content" tabIndex={-1} className={r.main}>
       <div className={r.top+' '+s.top}><ActionLink href={accountPath(locale,'home')} kind="secondary"><Icon name="chevron-left" size={16}/>{locale==='fr'?'Mon espace':'My bookings'}</ActionLink>
@@ -232,7 +235,7 @@ function Booking({locale,l,hold,query,action}:{locale:Locale;l:L;hold:CustomerHo
   const fr=locale==='fr';
   const d=describe(locale,hold);
   const result=query.get('result'),reason=query.get('reason'),kind=query.get('request');
-  const summary=isExpandedKind(d.kind)&&hold.details?expandedSummary(locale,d.kind,hold):null;
+  const summary=isExpandedKind(d.kind)?expandedSummary(locale,d.kind,hold,hold.variant.key):null;
   const status=hold.outcome??'expired';
   return <JourneyLayout eyebrow={names[d.kind]?.[fr?0:1]??''} title={d.title}
     lead={<p>{when(locale,hold.startsAt)} · {outcomes[status]?.[fr?0:1]}</p>}
@@ -272,7 +275,7 @@ function Booking({locale,l,hold,query,action}:{locale:Locale;l:L;hold:CustomerHo
 }
 
 async function Lessons({locale,l,owner,query,action}:{locale:Locale;l:L;owner:CurrentOwner;query:URLSearchParams;action:string}) {
-  const list=await entitlementsFor({guestId:owner.guestId,accountId:owner.account?.id});
+  const list=await entitlementsFor(creditOwner(owner));
   const chosen=list.find(item=>item.id===query.get('entitlement'))??list.find(item=>!item.expired&&item.remaining>0)??list[0];
   const booked=query.get('booked'),issue=query.get('issue');
   const notices=<>

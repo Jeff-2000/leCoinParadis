@@ -47,6 +47,14 @@ export function bookingPath(locale:Locale,stage:Stage,kind:ServiceKind,search?:U
   return stagePath(locale,stage)+(params.size?'?'+params:'');
 }
 
+export function checkoutContext(search:URLSearchParams,stage:Stage,extra?:URLSearchParams) {
+  const params=new URLSearchParams(extra);
+  const quote=search.get('quote'), hold=search.get('hold');
+  if(quote)params.set('quote',quote);
+  if(hold && stage!=='quoteView')params.set('hold',hold);
+  return params;
+}
+
 export function bookingSelection(search:Record<string,string|string[]|undefined>) {
   const params=new URLSearchParams(selection(search));
   if(typeof search.treatment==='string' && /^[a-z0-9-]{1,100}$/.test(search.treatment))
@@ -57,7 +65,7 @@ export function bookingSelection(search:Record<string,string|string[]|undefined>
   const keep:[string,RegExp][]=[['room',/^room-[a-z]{1,20}$/],['arrival',/^\d{4}-\d{2}-\d{2}$/],
     ['departure',/^\d{4}-\d{2}-\d{2}$/],['guests',/^\d{1,2}$/],['discipline',/^(piano|singing)$/],
     ['format',/^(single|package)$/],['mode',/^(recurring|flexible)$/],['first',/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/],
-    ['swap',/^[0-9T:,=-]{1,200}$/],['quote',/^[0-9a-f-]{36}$/],['price',/^1$/]];
+    ['swap',/^[0-9T:,=-]{1,200}$/],['quote',/^[0-9a-f-]{36}$/],['hold',/^[0-9a-f-]{36}$/],['method',/^(card|wave|orange_money)$/],['price',/^1$/]];
   for(const [key,pattern] of keep){
     const value=search[key];
     if(typeof value==='string' && pattern.test(value))params.set(key,value);

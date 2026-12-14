@@ -4,8 +4,10 @@ import {Shell} from '../shell/Shell';
 import {ActionLink} from '../controls/actions';
 import {Icon} from '../Icon';
 import {RestaurantCheckout, type CheckoutState} from '../restaurant-checkout';
-import {stagePath,bookingEntry,bookingPath,bookingSelection,isExpandedKind,serviceKind,type ServiceKind,type Stage} from '@/i18n/restaurant-routes';
-import {expandedEnabled} from '@/server/booking/expanded';
+import {stagePath,bookingEntry,bookingPath,bookingSelection,checkoutContext,isExpandedKind,serviceKind,type ServiceKind,type Stage} from '@/i18n/restaurant-routes';
+import {quoteCheckout} from '@/server/account/owner';
+import {paymentMethods} from '@/server/payments/provider';
+import {expandedDb,expandedEnabled} from '@/server/booking/expanded';
 import {expandedSummary} from '../journeys/summary';
 import {StayBooking} from '../journeys/StayBooking';
 import {LessonBooking} from '../journeys/LessonBooking';
@@ -56,12 +58,14 @@ export async function RestaurantFlow({locale,stage,search}:Props){
   const shared=stage!=='table' && stage!=='group' && stage!=='book';
   const entries:Partial<Record<Stage,ServiceKind>>={wellness:'wellness',salon:'beauty',stay:'stay',lesson:'lesson',quoteView:'quote'};
   const kind=entries[stage]??serviceKind(shared?search.service:null);
-  const journey=stage==='stay'||stage==='lesson'||stage==='quoteView';
+  const journey=stage==='stay'||stage==='lesson';
   if(kind==='wellness'&&!wellnessEnabled())notFound();
   // Private expanded journeys and their checkout stages do not exist without the review flag.
   if(isExpandedKind(kind)&&!expandedEnabled())notFound();
   const query=bookingSelection(search);
-  const path=(target:Stage,params?:URLSearchParams)=>bookingPath(locale,target,kind,params);
+  const path=(target:Stage,params?:URLSearchParams)=>bookingPath(locale,target,kind,checkoutContext(query,target,params));
+  const quoteId=kind==='quote'?query.get('quote'):null;
+  const holdId=query.get('hold');
   const entry=bookingEntry(kind);
   const item=stage==='salon'?beautyOffer(query.get('treatment')??''):stage==='wellness'?wellnessPilotOffer(query.get('treatment')??''):undefined;
   if(stage==='salon' && item && isCustomBeauty(item,query.get('length')??'')){
@@ -69,8 +73,11 @@ export async function RestaurantFlow({locale,stage,search}:Props){
     if(query.has('length'))quote.set('length',query.get('length')!);
     redirect(shellPath(locale,'quote')+'?'+quote);
   }
-  const session=stage==='book'?null:await visit(kind);
-  const record=session?.record;
+  const session=kind==='quote'||stage==='book'?null:await visit(kind,holdId);
+  const quoteSession=kind==='quote'&&stage!=='quoteView'?await quoteCheckout(quoteId,holdId):null;
+  if(kind==='quote'&&stage!=='quoteView'&&!quoteSession)notFound();
+  const record=quoteSession?.record??session?.record;
+  if(holdId&&!record)notFound();
   const catalogue=kind==='wellness'?'spa':'treatment';
   const selectedAppointment=kind==='wellness'?wellnessSelection:beautySelection;
   let back=kind==='restaurant'?shellPath(locale,'restaurant'):kind==='stay'?shellPath(locale,'stays'):
@@ -80,15 +87,15 @@ export async function RestaurantFlow({locale,stage,search}:Props){
   let state:CheckoutState|undefined;
   if(stage==='book')content=<Chooser locale={locale}/>;
   else if(!restaurantEnabled())content=<h1>{fr?'Réservations de démonstration indisponibles':'Demo bookings unavailable'}</h1>;
-  else if(!session){
+  else if(stage==='quoteView')content=<QuoteView locale={locale} query={query}/>;
+  else if(kind!=='quote'&&!session){
     if(kind!=='restaurant')query.set('service',kind);
     redirect(action+(query.size?'?'+query:''));
   }else if(journey){
     const current=record && ['held','retryable'].includes(record.hold.state)?record.hold.id:undefined;
-    if(stage!=='quoteView' && record && blocked(record) && !query.has('choose'))redirect(path('status'));
+    if(record && blocked(record) && !query.has('choose'))redirect(path('status'));
     content=stage==='stay'?<StayBooking locale={locale} query={query} current={current} record={record}/>:
-      stage==='lesson'?<LessonBooking locale={locale} query={query} current={current} token={session.token}/>:
-      <QuoteView locale={locale} query={query} token={session.token}/>;
+      <LessonBooking locale={locale} query={query} current={current} token={session!.token}/>;
   }else if(appointment){
     if(record && blocked(record))redirect(path('status'));
     const current=record && ['held','retryable'].includes(record.hold.state)?record.hold.id:undefined;
@@ -116,14 +123,14 @@ export async function RestaurantFlow({locale,stage,search}:Props){
       query.set('time',date.slice(11,16));
       if(!query.has('party'))query.set('party',String(record.hold.units));
     }
-    content=<Table locale={locale} token={session.token} current={current} query={query} group={stage==='group'}/>;
+    content=<Table locale={locale} token={session!.token} current={current} query={query} group={stage==='group'}/>;
   }else{
     if(!record)redirect(path(entry));
     const {hold,attempts,booking}=record;
     const last=attempts.at(-1);
     const result=outcome(record);
     const tracked=attempts.find(a=>a.events.some(e=>['late_settlement','duplicate_settlement','capacity_conflict','evidence_mismatch'].includes(e.kind)))??last;
-    const contact=(await cookies()).get(contactKey(kind))?.value;
+    const contact=(await cookies()).get(contactKey(kind,quoteId))?.value;
     const profile=contact===hold.id+'-member'?'member':contact===hold.id+'-guest'?'guest':null;
     if(result==='confirmed'&&stage!=='confirmed')redirect(path('confirmed'));
     if(result && result!=='confirmed' && result!=='decline' && stage!=='status')redirect(path('status'));
@@ -133,7 +140,9 @@ export async function RestaurantFlow({locale,stage,search}:Props){
     else state=search.invalid==='1'?'emailError':search.edit==='1'?'edit':profile??'checkout';
     if(state==='edit'||state==='emailError')query.set(state==='edit'?'edit':'invalid','1');
     let appointmentDetails;
-    const summary=isExpandedKind(kind)?expandedSummary(locale,kind,hold):undefined;
+    const variantKey=kind==='lesson'&&!hold.details
+      ?(await expandedDb().bookingVariant.findUniqueOrThrow({where:{id:hold.variantId},select:{key:true}})).key:undefined;
+    const summary=isExpandedKind(kind)?expandedSummary(locale,kind,hold,variantKey):undefined;
     if(summary)back=summary.reselectHref;
     if(kind==='beauty'||kind==='wellness'){
       const {item:booked,length}=await selectedAppointment(hold.variantId);
@@ -152,10 +161,10 @@ export async function RestaurantFlow({locale,stage,search}:Props){
     if(state==='confirmed')back=shellPath(locale,'home');
     else if(stage==='payment'||state==='edit'||state==='emailError')back=path('checkout');
     else if(stage==='checkout')back=summary?.editHref??appointmentDetails?.editHref??path('table');
-    const mask=decodeURIComponent((await cookies()).get(contactKey(kind)+'-mask')?.value??'').split('|');
+    const mask=decodeURIComponent((await cookies()).get(contactKey(kind,quoteId)+'-mask')?.value??'').split('|');
     const shown=profile==='guest'&&mask.length===2?{name:mask[0]!,email:mask[1]!}:{name:'Alex',email:'alex@example.com'};
-    content=<RestaurantCheckout kind={kind} appointment={appointmentDetails} summary={summary} locale={locale} hold={hold} state={state} action={action}
-      contact={shown} method={tracked?.method} providerExpired={last?.state==='expired'} retryUnavailable={stage==='status' && search.issue==='1'} bookingReference={booking?.reference}
+    content=<RestaurantCheckout kind={kind} quoteId={quoteId} scopedHold={Boolean(holdId)} appointment={appointmentDetails} summary={summary} locale={locale} hold={hold} state={state} action={action}
+      contact={shown} method={(state==='payment'?paymentMethods.find(method=>method===query.get('method')):undefined)??tracked?.method} providerExpired={last?.state==='expired'} retryUnavailable={stage==='status' && search.issue==='1'} bookingReference={booking?.reference}
       lastAttemptId={last?.id} reference={state==='confirmed'?booking?.reference:tracked?.providerReference}/>;
   }
   const shellRoute=stage==='book'?'book':kind==='wellness'?'wellness':kind==='stay'?'stays':kind==='lesson'?'music':

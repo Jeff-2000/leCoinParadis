@@ -21,12 +21,36 @@ const paymentInput = z.strictObject({ method: z.enum(paymentMethods), requestKey
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 const providerAttemptId = (id: string) => 'demo-' + id;
 
+// IDs in this context come from a verified visit, account session or guest grant.
+export type QuoteCheckoutAccess = {
+  quoteId: string;
+  guestId?: string | null;
+  accountId?: string | null;
+  grantQuoteId?: string | null;
+  grantHoldId?: string | null;
+};
+type HoldAccess = string | QuoteCheckoutAccess;
+
+export async function lockQuote(tx: Prisma.TransactionClient, id: string) {
+  if (!idInput.safeParse(id).success) throw new BookingError('not_found');
+  const [row] = await tx.$queryRaw<{id:string}[]>`SELECT "id" FROM "Quote" WHERE "id" = ${id}::uuid FOR UPDATE`;
+  if (!row) throw new BookingError('not_found');
+}
+
+export const unresolvedPayment: Prisma.PaymentAttemptWhereInput = { OR: [
+  { state: 'pending' },
+  { events: { some: { kind: { in: [
+    'late_settlement', 'duplicate_settlement', 'capacity_conflict', 'evidence_mismatch',
+  ] } } } },
+] };
+
 type LockedHold = {
   tx: Prisma.TransactionClient;
   hold: BookingHold;
   resource: BookingResource;
   resources: BookingResource[];
   now: Date;
+  quoteId: string | null;
 };
 
 const claimInput = z.strictObject({
@@ -138,7 +162,7 @@ export class BookingEngine {
     return token;
   }
 
-  async hold(token: string, input: unknown, edit?: { currentHoldId?: string }) {
+  async hold(token: string, input: unknown, edit?: { currentHoldId?: string; details?: Prisma.InputJsonValue }) {
     const request = parseInput(holdInput, input);
     return this.db.$transaction(async tx => {
       const guestId = await guestFor(tx, token);
@@ -201,7 +225,7 @@ export class BookingEngine {
         ...slot, guestId, windowId: window.id, variantId: variant.id, requestKey: request.requestKey,
         requestedAt: now, expiresAt, totalXof, depositXof, balanceXof: totalXof - depositXof,
         currency: this.policy.currency, depositPercent: this.policy.depositPercent, rounding: this.policy.rounding,
-        holdMinutes: this.policy.holdMinutes, policyVersion: this.policy.version,
+        holdMinutes: this.policy.holdMinutes, policyVersion: this.policy.version, details: edit?.details,
       } });
     }, { isolationLevel: 'ReadCommitted' });
   }
@@ -285,7 +309,7 @@ export class BookingEngine {
     }
   }
 
-  async read(token: string, holdId: string) {
+  async read(token: HoldAccess, holdId: string) {
     return this.withHold(token, holdId, async ({ tx, hold }) => {
       const booking = await tx.booking.findUnique({ where: { holdId: hold.id } });
       const attempts = await tx.paymentAttempt.findMany({ where: { holdId: hold.id }, include: { events: { select: { kind: true } } }, orderBy: { createdAt: 'asc' } });
@@ -301,7 +325,7 @@ export class BookingEngine {
     });
   }
 
-  async startPayment(token: string, holdId: string, input: unknown) {
+  async startPayment(token: HoldAccess, holdId: string, input: unknown) {
     const request = parseInput(paymentInput, input);
     return this.withHold(token, holdId, async context => {
       const { tx, hold, resource, now } = context;
@@ -313,22 +337,15 @@ export class BookingEngine {
         return previous;
       }
       if (hold.state !== 'held' && hold.state !== 'retryable') throw new BookingError('hold_inactive');
+      const obligation: Prisma.BookingHoldWhereInput = context.quoteId
+        ? { quoteRevision: { quoteId: context.quoteId } }
+        : { guestId: hold.guestId, variantId: hold.variantId, startsAt: hold.startsAt,
+          window: { resourceId: resource.id } };
       const unresolved = await tx.paymentAttempt.findFirst({ where: { OR: [
         { holdId: hold.id, state: 'settled' },
-        {
-          // A settled payment can still need reconciliation after the hold expires.
-          // A normally confirmed booking carries no exception and stays independent.
-          OR: [
-            { state: 'pending' },
-            { events: { some: { kind: { in: [
-              'late_settlement', 'duplicate_settlement', 'capacity_conflict', 'evidence_mismatch',
-            ] } } } },
-          ],
-          hold: {
-            guestId: hold.guestId, variantId: hold.variantId, startsAt: hold.startsAt,
-            window: { resourceId: resource.id },
-          },
-        },
+        { ...unresolvedPayment, hold: obligation },
+        // A completed deposit closes the quote even if it is later reissued.
+        ...(context.quoteId ? [{ state: 'settled' as const, hold: obligation }] : []),
       ] } });
       if (unresolved) {
         throw new BookingError('payment_unresolved');
@@ -358,7 +375,7 @@ export class BookingEngine {
 
   // A return page, timer or notification can request a refresh. Evidence is looked up
   // on the server using the stored provider reference and the caller's verified hold.
-  async refreshPayment(token: string, holdId: string, attemptId: string) {
+  async refreshPayment(token: HoldAccess, holdId: string, attemptId: string) {
     return this.withHold(token, holdId, async context => {
       const { tx, hold, now } = context;
       if (!idInput.safeParse(attemptId).success) throw new BookingError('not_found');
@@ -415,23 +432,37 @@ export class BookingEngine {
     return tx.paymentAttempt.update({ where: { id: attempt.id }, data: { state: 'settled' } });
   }
 
-  private withHold<T>(token: string, id: string, operation: (context: LockedHold) => Promise<T>) {
+  private withHold<T>(token: HoldAccess, id: string, operation: (context: LockedHold) => Promise<T>) {
     return this.db.$transaction(async tx => {
       if (!idInput.safeParse(id).success) throw new BookingError('not_found');
-      const guestId = await guestFor(tx, token);
+      let scope: Prisma.BookingHoldWhereInput;
+      if (typeof token === 'string') {
+        scope = { guestId: await guestFor(tx, token) };
+      } else {
+        const owners: Prisma.BookingHoldWhereInput[] = [];
+        if (token.guestId) owners.push({ quoteRevision: { quote: { guestId: token.guestId } } });
+        if (token.accountId) owners.push({ accountId: token.accountId },
+          { quoteRevision: { quote: { accountId: token.accountId } } });
+        if (token.grantQuoteId === token.quoteId || token.grantHoldId === id) owners.push({ id });
+        scope = { quoteRevision: { quoteId: token.quoteId }, OR: owners };
+      }
       const claim = await tx.bookingHold.findFirst({
-        where: { id, guestId }, select: {
+        where: { id, ...scope }, select: {
           window: { select: { resourceId: true } },
           claims: { select: { window: { select: { resourceId: true } } } },
+          quoteRevision: { select: { quoteId: true } },
         },
       });
       if (!claim) throw new BookingError('not_found');
+      // Accepting, revising and paying all take the quote lock before resources.
+      const quoteId = claim.quoteRevision?.quoteId ?? null;
+      if (quoteId) await lockQuote(tx, quoteId);
       const resources = await lockResources(tx, [claim.window.resourceId, ...claim.claims.map(item => item.window.resourceId)]);
       const resource = resources.find(item => item.id === claim.window.resourceId)!;
       const now = this.clock();
       for (const locked of resources) await expireHolds(tx, locked.id, now);
       const hold = await tx.bookingHold.findUniqueOrThrow({ where: { id } });
-      return operation({ tx, hold, resource, resources, now });
+      return operation({ tx, hold, resource, resources, now, quoteId });
     }, { isolationLevel: 'ReadCommitted' });
   }
 }

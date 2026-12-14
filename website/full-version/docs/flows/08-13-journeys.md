@@ -86,6 +86,14 @@ Screens follow the Édition 08 layout: editorial intro and generated visual on t
 | Customer request | received (stored) / refused (shown only) | Change and cancel need a confirmed booking more than 48 h ahead. Refund review needs a payment exception or a received cancellation. Staff act; nothing is refunded or moved automatically. |
 | Alert subscription | stored once per list and fingerprint | Studio and Vehicles are separate lists. A repeat on the same list reports "already subscribed". |
 
+## Independent review corrections
+
+- Each quote has one payment obligation across revisions, guest grants and accounts. Payment and settlement take the quote lock before resource locks. An unresolved or previously settled deposit blocks another attempt on the same quote. The quote page links back to the original payment status for reconciliation.
+- Quote checkout and its form actions carry both the quote and hold IDs. The server verifies the browser visit, matching account or scoped guest grant before loading that exact hold. Separate accepted quotes keep separate checkout state.
+- Individual lessons record discipline and duration when held. Existing single lessons read the variant and held duration. Verified guest access to a package grants access to its credits only.
+- Sign-in language switches localize the validated checkout destination. Terms and Privacy use ordinary form submissions and show an explicit return to the same hold, step and selected method. The return does not start payment or extend the hold.
+- Delayed-font verification uses Chromium at 390 px on the existing 4G profile with an added 350 ms font delay. The layout keeps the translated labels and hold timer stable while fonts load.
+
 ## Data and privacy
 
 - Contact emails are stored only as an HMAC fingerprint keyed by `CP_ACCESS_KEY`. Names live in a browser cookie mask, never in the database.

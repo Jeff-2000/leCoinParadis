@@ -1,11 +1,11 @@
 import {randomBytes} from 'node:crypto';
-import type {Prisma} from '@prisma/client';
 import {z} from 'zod';
 import {quoteDefaults,stayRoom} from '../../content/expanded-fixtures';
 import {deliver,emailHash,issueQuoteLink,linkPath} from '../account/access';
 import {day,expandedDb} from './expanded';
 import {BookingError,parseInput} from './policy';
 import {restaurantEngine} from './restaurant';
+import {lockQuote,unresolvedPayment} from './engine';
 
 export const quoteServices=['beauty','wellness','stay','restaurant','lesson','other'] as const;
 export type QuoteService=typeof quoteServices[number];
@@ -80,12 +80,6 @@ export async function issueRevision(quoteId:string,input:unknown,email?:string) 
   },{isolationLevel:'ReadCommitted'});
 }
 
-async function lockQuote(tx:Prisma.TransactionClient,id:string) {
-  if(!z.uuid().safeParse(id).success)throw new BookingError('not_found');
-  const [row]=await tx.$queryRaw<{id:string}[]>`SELECT "id" FROM "Quote" WHERE "id" = ${id}::uuid FOR UPDATE`;
-  if(!row)throw new BookingError('not_found');
-}
-
 const accept=z.strictObject({quoteId:z.uuid(),revision:z.number().int().positive(),requestKey:z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/)});
 
 // Lock order: quote, guest, resources. Only the current, valid revision can be accepted.
@@ -102,12 +96,12 @@ export async function acceptQuote(token:string,owner:QuoteOwner,input:unknown) {
     if(details.revision!==quote.currentRevision)throw new BookingError('quote_superseded');
     const revision=quote.revisions.find(item=>item.number===details.revision)!;
     const now=engine.clockNow;
-    const holds=await tx.bookingHold.findMany({where:{quoteRevisionId:revision.id},include:{attempts:{include:{events:true}}}});
+    const holds=await tx.bookingHold.findMany({where:{quoteRevisionId:revision.id}});
     const active=holds.find(hold=>hold.state==='confirmed'||(['held','retryable'].includes(hold.state)&&hold.expiresAt>now));
     if(active)return {hold:active,created:false};
-    // Reopening never starts a second payment while an earlier one is unresolved.
-    if(holds.some(hold=>hold.attempts.some(attempt=>attempt.state==='pending'||attempt.state==='settled'||
-      attempt.events.some(event=>event.kind==='evidence_mismatch'))))throw new BookingError('payment_unresolved');
+    // A change in time, revision or accepting browser does not create a new obligation.
+    if(await tx.paymentAttempt.findFirst({where:{hold:{quoteRevision:{quoteId:quote.id}},
+      OR:[{state:'settled'},unresolvedPayment]}}))throw new BookingError('payment_unresolved');
     if(revision.validUntil<=now){
       await tx.quote.update({where:{id:quote.id},data:{status:'expired'}});
       return {expired:true as const};

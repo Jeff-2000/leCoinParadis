@@ -24,8 +24,9 @@ export async function lessonAvailability(discipline:Discipline,excludeId?:string
 const single=z.strictObject({discipline:z.enum(disciplines),windowId:z.uuid(),startsAt:z.iso.datetime(),requestKey:key});
 export async function reserveLesson(token:string,input:unknown,currentHoldId?:string) {
   const details=parseInput(single,input);
-  return reserveAppointment(token,details,await variant(details.discipline,'single'),lessonStartMinutes,currentHoldId,
-    lessonFixtures[details.discipline].resource);
+  const lesson=await variant(details.discipline,'single');
+  return reserveAppointment(token,details,lesson,lessonStartMinutes,currentHoldId,
+    lessonFixtures[details.discipline].resource,{kind:'lesson',format:'single',discipline:details.discipline,minutes:lesson.durationMinutes});
 }
 
 export type PlannedLesson={original:string;startsAt:string|null;available:boolean;windowId:string|null;
@@ -90,7 +91,14 @@ export async function reservePackage(token:string,input:unknown,currentHoldId?:s
   },{currentHoldId});
 }
 
-export type CreditOwner={guestId?:string|null;accountId?:string|null};
+export type CreditOwner={guestId?:string|null;accountId?:string|null;sourceHoldId?:string|null};
+function creditScope(owner:CreditOwner) {
+  return [
+    ...(owner.guestId?[{guestId:owner.guestId}]:[]),
+    ...(owner.accountId?[{accountId:owner.accountId}]:[]),
+    ...(owner.sourceHoldId?[{sourceHoldId:owner.sourceHoldId}]:[]),
+  ];
+}
 const credit=z.strictObject({entitlementId:z.uuid(),windowId:z.uuid(),startsAt:z.iso.datetime(),requestKey:key});
 
 // Locks the entitlement first. Retries with the same key return the same lesson, and
@@ -102,11 +110,10 @@ export async function bookWithCredit(owner:CreditOwner,input:unknown) {
     const [locked]=await tx.$queryRaw<{id:string}[]>`
       SELECT "id" FROM "LessonEntitlement" WHERE "id" = ${details.entitlementId}::uuid FOR UPDATE`;
     if(!locked)throw new BookingError('not_found');
-    const entitlement=await tx.lessonEntitlement.findUniqueOrThrow({
-      where:{id:details.entitlementId},include:{uses:{include:{hold:true}}},
+    const entitlement=await tx.lessonEntitlement.findFirst({
+      where:{id:details.entitlementId,OR:creditScope(owner)},include:{uses:{include:{hold:true}}},
     });
-    const owns=(owner.guestId && entitlement.guestId===owner.guestId)||(owner.accountId && entitlement.accountId===owner.accountId);
-    if(!owns)throw new BookingError('not_found');
+    if(!entitlement)throw new BookingError('not_found');
     const previous=entitlement.uses.find(use=>use.requestKey===details.requestKey);
     if(previous){
       if(!previous.hold || previous.hold.windowId!==details.windowId || +previous.hold.startsAt!==Date.parse(details.startsAt))
@@ -140,8 +147,7 @@ export async function bookWithCredit(owner:CreditOwner,input:unknown) {
 }
 
 export async function entitlementsFor(owner:CreditOwner) {
-  const where=[owner.guestId?{guestId:owner.guestId}:null,owner.accountId?{accountId:owner.accountId}:null]
-    .filter((item):item is NonNullable<typeof item>=>Boolean(item));
+  const where=creditScope(owner);
   if(!where.length)return [];
   const list=await expandedDb().lessonEntitlement.findMany({
     where:{OR:where},orderBy:{createdAt:'desc'},

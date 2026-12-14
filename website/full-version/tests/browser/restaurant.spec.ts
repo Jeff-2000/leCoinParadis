@@ -42,7 +42,7 @@ async function pay(page: Page, method: PaymentMethod, member = false) {
     expect((await edit.boundingBox())!.y).toBeGreaterThan((await intent(page,'pay').boundingBox())!.y);
     await intent(page,'pay').focus();
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('link',{name:/Confidentialité/}).first()).toBeFocused();
+    await expect(page.getByRole('button',{name:/Confidentialité/}).first()).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(edit).toBeFocused();
   }

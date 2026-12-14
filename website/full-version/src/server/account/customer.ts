@@ -3,6 +3,7 @@ import {requestPolicy} from '../../content/expanded-fixtures';
 import {expandedDb} from '../booking/expanded';
 import {BookingError} from '../booking/policy';
 import {outcome} from '../booking/visit';
+import {lockQuote} from '../booking/engine';
 
 const holdInclude={
   booking:true,claims:{orderBy:{startsAt:'asc' as const}},requests:{orderBy:{createdAt:'asc' as const}},
@@ -22,7 +23,10 @@ export async function customerRecords(owner:Owner) {
     holdWhere?db.bookingHold.findMany({where:{...holdWhere,OR:[{booking:{isNot:null}},{creditUse:{isNot:null}},
       {attempts:{some:{}}}]},include:holdInclude,orderBy:{startsAt:'asc'}}):[],
     quoteWhere?db.quote.findMany({where:quoteWhere,include:{revisions:{orderBy:{number:'desc'}}},orderBy:{createdAt:'desc'}}):[],
-    owner.accountId?db.lessonEntitlement.findMany({where:{accountId:owner.accountId},include:{uses:true}}):[],
+    owner.accountId||owner.grant?.holdId?db.lessonEntitlement.findMany({where:{OR:[
+      ...(owner.accountId?[{accountId:owner.accountId}]:[]),
+      ...(owner.grant?.holdId?[{sourceHoldId:owner.grant.holdId}]:[]),
+    ]},include:{uses:true}}):[],
   ]);
   return {
     holds:holds.map(hold=>({...hold,outcome:hold.creditUse?'confirmed' as const:outcome({hold,booking:hold.booking,attempts:hold.attempts})})),
@@ -83,6 +87,12 @@ export async function linkGrantToAccount(accountId:string,grant:{holdId:string|n
   return db.$transaction(async tx=>{
     const account=await tx.customerAccount.findUniqueOrThrow({where:{id:accountId}});
     if(account.emailHash!==grant.emailHash)return 'mismatch' as const;
+    const holdQuoteId=grant.holdId?(await tx.bookingHold.findUniqueOrThrow({where:{id:grant.holdId},
+      select:{quoteRevision:{select:{quoteId:true}}}})).quoteRevision?.quoteId:undefined;
+    if(holdQuoteId&&grant.quoteId&&holdQuoteId!==grant.quoteId)return 'other' as const;
+    const quoteId=holdQuoteId??grant.quoteId;
+    // Match the ordering used by quote payment before locking any hold row.
+    if(quoteId)await lockQuote(tx,quoteId);
     if(grant.holdId){
       await tx.$queryRaw`SELECT "id" FROM "BookingHold" WHERE "id" = ${grant.holdId}::uuid FOR UPDATE`;
       const hold=await tx.bookingHold.findUniqueOrThrow({where:{id:grant.holdId}});
@@ -91,13 +101,9 @@ export async function linkGrantToAccount(accountId:string,grant:{holdId:string|n
       const linked=await tx.bookingHold.updateMany({where:{id:hold.id,accountId:null,contactHash:grant.emailHash},data:{accountId}});
       if(linked.count!==1)return 'other' as const;
       await tx.lessonEntitlement.updateMany({where:{sourceHoldId:hold.id,accountId:null},data:{accountId}});
-      if(hold.quoteRevisionId){
-        const revision=await tx.quoteRevision.findUniqueOrThrow({where:{id:hold.quoteRevisionId}});
-        await tx.quote.updateMany({where:{id:revision.quoteId,accountId:null},data:{accountId}});
-      }
+      if(holdQuoteId)await tx.quote.updateMany({where:{id:holdQuoteId,accountId:null},data:{accountId}});
     }
     if(grant.quoteId){
-      await tx.$queryRaw`SELECT "id" FROM "Quote" WHERE "id" = ${grant.quoteId}::uuid FOR UPDATE`;
       const quote=await tx.quote.findUniqueOrThrow({where:{id:grant.quoteId}});
       if(quote.accountId&&quote.accountId!==accountId)return 'other' as const;
       if(quote.accountId===accountId&&!grant.holdId)return 'already' as const;

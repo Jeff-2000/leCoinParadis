@@ -154,7 +154,7 @@ describe('P9 lessons and credits',()=>{
     expect(entitlement.uses).toHaveLength(1);
     const slots=[open[10]!,open[11]!,open[12]!,open[13]!,open[14]!];
     const retryKey=key();
-    const first=await bookWithCredit(owner,{entitlementId:entitlement.id,windowId:slots[0]!.windowId,startsAt:slots[0]!.startsAt,requestKey:retryKey});
+    const first=await bookWithCredit({sourceHoldId:hold.id},{entitlementId:entitlement.id,windowId:slots[0]!.windowId,startsAt:slots[0]!.startsAt,requestKey:retryKey});
     const again=await bookWithCredit(owner,{entitlementId:entitlement.id,windowId:slots[0]!.windowId,startsAt:slots[0]!.startsAt,requestKey:retryKey});
     expect(again.use.id).toBe(first.use.id);
     const race=await Promise.allSettled(slots.slice(1).map(s=>bookWithCredit(owner,{entitlementId:entitlement.id,windowId:s.windowId,startsAt:s.startsAt,requestKey:key()})));
@@ -203,6 +203,46 @@ describe('P10 quotations',()=>{
     const stranger=await engine.createGuest();
     await expect(acceptQuote(stranger,{guestId:await guestId(stranger)},{quoteId:quote.id,revision:2,requestKey:key()}))
       .rejects.toMatchObject({code:'not_found'});
+  });
+
+  it('blocks concurrent deposits on a revised quote when an earlier revision settles late',async()=>{
+    const {token,owner,quote}=await sent();
+    await issueRevision(quote.id,{totalXof:91_000,lines:[{label:'Original',amountXof:91_000}],
+      items:await roomItems('room-jardin',iso(34),1,1)});
+    const first=(await acceptQuote(token,owner,{quoteId:quote.id,revision:1,requestKey:key()})).hold;
+    const started=await engine.startPayment(token,first.id,{method:'wave',requestKey:key()});
+    const later=new BookingEngine(db,()=>new Date(+first.expiresAt+1));
+    await later.read(token,first.id);
+    await issueRevision(quote.id,{totalXof:97_000,lines:[{label:'Alternative',amountXof:97_000}],
+      items:await roomItems('room-suite',iso(35),1,1)});
+    const other=await engine.createGuest();
+    const guestGrant={grantQuoteId:quote.id};
+    const accept=()=>acceptQuote(other,guestGrant,{quoteId:quote.id,revision:2,requestKey:key()});
+    await expect(accept()).rejects.toMatchObject({code:'payment_unresolved'});
+
+    // The provider initially reports an unpaid decline, so a new hold can be
+    // accepted. A subsequent late settlement must block payment on that hold.
+    await db.simulatedPayment.update({where:{transactionId:started.providerReference},data:{status:'declined'}});
+    await later.refreshPayment(token,first.id,started.id);
+    const revised=(await accept()).hold;
+    await db.simulatedPayment.update({where:{transactionId:started.providerReference},data:{status:'settled'}});
+    await later.refreshPayment(token,first.id,started.id);
+    const before=await snapshot();
+    const race=await Promise.allSettled([
+      engine.startPayment(other,revised.id,{method:'card',requestKey:key()}),
+      engine.startPayment({quoteId:quote.id,...guestGrant},revised.id,{method:'orange_money',requestKey:key()}),
+    ]);
+    expect(race.map(result=>result.status==='rejected'&&result.reason.code)).toEqual(['payment_unresolved','payment_unresolved']);
+    expect(await snapshot()).toEqual(before);
+    expect(await db.paymentAttempt.findMany({where:{hold:{quoteRevision:{quoteId:quote.id}}},select:{providerReference:true}}))
+      .toEqual([{providerReference:started.providerReference}]);
+    expect(await db.paymentEvent.count({where:{attemptId:started.id,kind:'late_settlement'}})).toBe(1);
+
+    const independent=await requestQuote(owner.guestId,{service:'stay',locale:'en',summary:'Independent stay'},'quote@example.test');
+    await issueRevision(independent.id,{totalXof:51_000,lines:[{label:'Independent',amountXof:51_000}],
+      items:await roomItems('room-jardin',iso(34),1,1)});
+    const separate=(await acceptQuote(token,owner,{quoteId:independent.id,revision:1,requestKey:key()})).hold;
+    await expect(engine.startPayment(token,separate.id,{method:'card',requestKey:key()})).resolves.toMatchObject({state:'pending'});
   });
 
   it('reports inventory loss with zero holds and refuses an expired quote',async()=>{

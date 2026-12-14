@@ -1,3 +1,4 @@
+import {localizedNext,safeNext} from '@/server/account/access';
 import {LegalPage} from '@/components/public-pages/legal';
 import {Lesson,StayRequest} from '@/components/public-pages/requests';
 import {experienceCategory} from '@/components/brand-pages/discovery';
@@ -94,9 +95,11 @@ export default async function Destination({params,searchParams}: Props) {
   if(!route) notFound();
   if(route==='legal'||route==='privacy'||route==='terms'||route==='cookies'){
     // A validated same-site return path restores the exact checkout or account step.
-    const from=firstValue(await searchParams,'from')||undefined;
+    const from=safeNext(firstValue(await searchParams,'from'),'');
     const other=locale==='fr'?'en':'fr';
-    return <Shell locale={locale} route={route} languageHref={shellPath(other,route)}><LegalPage locale={locale} route={route} from={from}/></Shell>;
+    const alternate=localizedNext(from,other,'');
+    const languageHref=shellPath(other,route)+(alternate?'?'+new URLSearchParams({from:alternate}):'');
+    return <Shell locale={locale} route={route} languageHref={languageHref}><LegalPage locale={locale} route={route} from={from}/></Shell>;
   }
   if(route==='nights') {
     const search=await searchParams;
