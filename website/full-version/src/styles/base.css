@@ -5,6 +5,9 @@
   --focus-offset: var(--cp-space-2);
 }
 * { box-sizing: border-box; }
+/* Scroll progress, driven by paused animations in shell-controls.js. Without the script both stay at 1. */
+@property --p { syntax: '<number>'; inherits: true; initial-value: 1; }
+@property --r { syntax: '<number>'; inherits: false; initial-value: 1; }
 body, h1, p { margin: 0; }
 body { color: var(--cp-fg-primary); background: var(--cp-bg-page); }
 :focus-visible {

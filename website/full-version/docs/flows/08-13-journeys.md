@@ -88,6 +88,7 @@ Screens follow the Édition 08 layout: editorial intro and generated visual on t
 
 ## Independent review corrections
 
+- The shared draft includes the public-page motion and visual work from Claude’s `f5337ff` alongside the private journeys and checkout fixes verified at `79ea440`. The shell keeps the locale-aware checkout links and the delayed-font fallback alongside the scroll reveals. The star cursor is limited to public brand pages with an eligible pointer and motion preference.
 - Each quote has one payment obligation across revisions, guest grants and accounts. Payment and settlement take the quote lock before resource locks. An unresolved or previously settled deposit blocks another attempt on the same quote. The quote page links back to the original payment status for reconciliation.
 - Quote checkout and its form actions carry both the quote and hold IDs. The server verifies the browser visit, matching account or scoped guest grant before loading that exact hold. Separate accepted quotes keep separate checkout state.
 - Individual lessons record discipline and duration when held. Existing single lessons read the variant and held duration. Verified guest access to a package grants access to its credits only.

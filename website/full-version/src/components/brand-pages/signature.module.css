@@ -1,104 +1,45 @@
-/* Motion sheet 118:5083. One word per page, solid, lit from bronze to gold. */
+/* Pass 2 (112:2): the page word is a watermark. Faint, behind everything, never under a paragraph's ink. */
 .word {
-  --from: var(--cp-fg-accent);
-  --to: var(--cp-light-glow-deep);
-  display: block;
-  pointer-events: none;
-  user-select: none;
-  font-family: var(--cp-font-display), serif;
-  font-style: italic;
-  font-weight: 500;
-  line-height: .8;
-  letter-spacing: -.02em;
-  white-space: nowrap;
-}
-.track, .letter { display: inline-block; }
-.letter { color: color-mix(in oklab, var(--from), var(--to) calc(var(--i) * 100% / (var(--letters) - 1))); }
-
-/* Home. The word crosses the photograph and passes behind the glass. */
-.word[data-kind=home] {
-  position: relative;
-  z-index: 1;
-  font-size: 33vw;
-  margin-block-end: -.36em;
-  margin-inline-start: -.02em;
-}
-/* Service pages. Sized to its column by the number of letters. */
-.word[data-kind=hero] { font-size: min(100cqi / (var(--letters) * .44), 12rem); padding-block: .08em .2em; }
-/* Nos univers, Le lieu, À venir. The word fills the page width. */
-.word[data-kind=intro] {
-  font-size: min(100cqi / (var(--letters) * .42), 26rem, 36svh);
-  margin-block: var(--cp-space-24) -.04em;
-  padding-block: .1em;
-}
-.word[data-kind=band] {
-  --from: currentColor;
-  --to: currentColor;
+  --p: 1;
   position: absolute;
   z-index: -1;
-  inset: auto 0 -.06em auto;
-  font-size: min(100cqi / (var(--letters) * .66), 20rem);
-  opacity: .1;
+  pointer-events: none;
+  user-select: none;
+  display: block;
+  font-family: var(--cp-font-display), serif;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -.02em;
+  white-space: nowrap;
+  color: color-mix(in oklab, currentColor 8%, transparent);
 }
-.word[data-kind=closing] {
-  --from: var(--cp-light-glow-deep);
-  --to: var(--cp-light-glow);
-  font-size: min(100cqi / (var(--letters) * .4), 34rem);
-  padding-block-start: .1em;
-  margin-block-end: -.1em;
-  text-align: center;
+.letter {
+  display: inline-block;
+  /* Only the baseline cuts: the letter rises out of it. */
+  clip-path: inset(-60% -40% 0 -40%);
 }
-/* The inverse ground flips with the theme, so the light end follows its text colour. */
-:global([data-inverse]) .word[data-kind=intro] {
-  --from: var(--cp-light-glow-deep);
-  --to: color-mix(in oklab, var(--cp-light-glow-deep) 55%, currentColor);
-}
-
-@media (width >= 1024px) {
-  .word[data-kind=home] {
-    position: absolute;
-    inset-block-start: 0;
-    /* Starts on the copy margin: the copy column is 15/16 of the visual, plus the gap. */
-    inset-inline-start: calc(-93.75% - var(--cp-layout-block-gap));
-    margin: 0;
-    font-size: min(23.5vw, 21.5rem);
-  }
+.letter > span::before { content: attr(data-letter); }
+.letter > span {
+  --l: clamp(0, calc((var(--p) * (var(--n) + 2) - var(--i)) / 3), 1);
+  display: inline-block;
+  transform: translateY(calc((1 - var(--l)) * 105%));
+  opacity: calc(.2 + var(--l) * .8);
+  will-change: transform;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .letter {
-    animation: rise var(--cp-duration-signature) var(--cp-ease-out) both;
-    animation-delay: calc(var(--i) * 70ms + 80ms);
-  }
-  @supports (animation-timeline: view()) {
-    /* Out of the first viewport the letters follow the scroll instead of the clock. */
-    .word:is([data-kind=band],[data-kind=closing]) { view-timeline: --word block; }
-    .word:is([data-kind=band],[data-kind=closing]) .letter {
-      animation: rise linear both;
-      animation-timeline: --word;
-      animation-range: entry calc(var(--i) * 6%) entry calc(50% + var(--i) * 6%);
-    }
-    .word[data-kind=band] .track { animation: drift-in linear both; animation-timeline: --word; }
-    .word:is([data-kind=home],[data-kind=hero],[data-kind=intro]) .track {
-      animation: drift linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 100vh;
-    }
-  }
-}
-@keyframes rise { from { translate: 0 .42em; rotate: 6deg; opacity: 0; } }
-@keyframes drift { to { translate: 14% 0; } }
-@keyframes drift-in { from { translate: 12% 0; } to { translate: -8% 0; } }
+/* Service heroes: top right, partly behind the photograph. */
+.word[data-kind=hero] { inset: calc(-1 * var(--cp-space-8)) auto auto -.06em; font-size: clamp(6rem, 15vw, 15rem); }
+/* Home: across the top of the hero, behind the photograph. */
+.word[data-kind=home] { inset: calc(-1 * var(--cp-space-24)) auto auto -.06em; font-size: clamp(7rem, 21vw, 20rem); color: color-mix(in oklab, var(--cp-fg-accent) 11%, transparent); }
+/* Nos univers, Le lieu, À venir: beside the title. */
+.word[data-kind=intro] { inset: calc(-1 * var(--cp-space-16)) -.04em auto auto; font-size: clamp(5.5rem, 14vw, 14rem); }
+/* Dark call-to-action bands: on the right, lighter than the ground. */
+.word[data-kind=band] { inset: auto -.04em -.12em auto; font-size: clamp(5rem, 13vw, 13rem); color: color-mix(in oklab, currentColor 7%, transparent); }
+/* Inside a section of the page body. */
+.word[data-kind=section] { inset: calc(-1 * var(--cp-space-32)) auto auto -.04em; font-size: clamp(5rem, 13vw, 13rem); }
 
-@media (hover:hover) and (prefers-reduced-motion: no-preference) {
-  :global([data-bientot]) .word[data-kind=intro] .letter:nth-child(n+5) {
-    animation: none;
-    opacity: 0;
-    transform: translateY(.3em);
-    transition: transform var(--cp-duration-base) var(--cp-ease-out), opacity var(--cp-duration-base);
-  }
-  :global([data-bientot]:has(form button:is(:hover,:focus-visible))) .word[data-kind=intro] .letter {
-    opacity: 1;
-    transform: none;
-  }
+@media (width < 768px) {
+  .word[data-kind=hero], .word[data-kind=home], .word[data-kind=intro] { inset-block-start: calc(-1 * var(--cp-space-8)); }
 }
+@media print { .word { display: none; } }

@@ -170,13 +170,100 @@
   }
 }
 
-/* The footer closes on the signature, across the whole page. */
-.closing {
-  container-type:inline-size;
+/* The footer watermark: « Au Coin Paradis, vivez l’Exceptionnel ! », travelling left to right. */
+.slogan {
   overflow:clip;
-  padding-inline:var(--cp-layout-margin);
+  padding-block:var(--cp-space-16) var(--cp-space-32);
   background:var(--cp-bg-footer);
+  color:color-mix(in oklab, var(--cp-fg-on-footer) 9%, transparent);
+  font-family:var(--cp-font-display),serif;
+  font-style:italic;
+  font-size:clamp(3.5rem, 9vw, 8.5rem);
+  line-height:1.15;
+  white-space:nowrap;
+  pointer-events:none;
+  user-select:none;
 }
+.sloganTrack { display:flex; inline-size:max-content; }
+.sloganTrack > span { display:flex; }
+/* Drawn by CSS: decoration only. */
+.sloganTrack [data-text]::before { content:attr(data-text); }
+.sloganStar::before { content:'✦'; }
+.sloganStar { display:inline-block; margin-inline:.5em; font-style:normal; font-size:.4em; vertical-align:middle; translate:0 -.5em; color:color-mix(in oklab, var(--cp-light-glow) 30%, transparent); }
+@media (prefers-reduced-motion:no-preference) {
+  .sloganTrack { animation:slogan 60s linear infinite; }
+}
+@keyframes slogan { from { transform:translateX(-50%); } to { transform:translateX(0); } }
+@media print { .slogan { display:none; } }
+
+/* Scroll-linked arrival: shell-controls.js writes --r on each [data-reveal] block. */
+:global(html[data-scroll-motion]) :global([data-reveal]) {
+  opacity:var(--r, 1);
+  transform:translateY(calc((1 - var(--r, 1)) * 72px)) scale(calc(.965 + var(--r, 1) * .035));
+}
+:global(html[data-scroll-motion]) :global([data-reveal]:focus-within) {
+  opacity:1;
+  transform:none;
+}
+
+/* The star cursor (fine pointers only, created by shell-controls.js). */
+:global(html[data-cursor]), :global(html[data-cursor] *) { cursor:none; }
+:global(html[data-cursor]) :is(input:not([type=checkbox],[type=radio],[type=submit],[type=button]),textarea,[contenteditable]) { cursor:text; }
+:global(.cp-cursor) {
+  position:fixed;
+  z-index:2147483000;
+  inset:0 auto auto 0;
+  pointer-events:none;
+  display:flex;
+  align-items:center;
+  gap:var(--cp-space-8);
+  translate:-100px -100px;
+  will-change:translate;
+}
+:global(.cp-cursor) > svg {
+  inline-size:22px;
+  block-size:22px;
+  margin:-11px 0 0 -11px;
+  overflow:visible;
+  filter:drop-shadow(0 0 4px color-mix(in oklab, var(--cp-light-glow) 70%, transparent));
+  transition:scale var(--cp-duration-fast) var(--cp-ease-out), rotate var(--cp-duration-base) var(--cp-ease-out), opacity var(--cp-duration-fast);
+}
+:global(.cp-cursor) circle {
+  fill:none;
+  stroke:var(--cp-light-glow-deep);
+  stroke-width:.6;
+  opacity:0;
+  transform-origin:12px 12px;
+  scale:.4;
+  transition:opacity var(--cp-duration-fast), scale var(--cp-duration-base) var(--cp-ease-out);
+}
+:global(.cp-cursor) > span {
+  padding:var(--cp-space-4) var(--cp-space-12);
+  border-radius:var(--cp-radius-pill);
+  background:var(--cp-bg-inverse);
+  color:var(--cp-fg-on-inverse);
+  font:500 var(--cp-size-label)/1.4 var(--cp-font-text),sans-serif;
+  letter-spacing:.02em;
+  white-space:nowrap;
+  box-shadow:var(--cp-elevation-2);
+  opacity:0;
+  translate:-4px 0;
+  scale:.9;
+  transform-origin:left center;
+  transition:opacity var(--cp-duration-fast), translate var(--cp-duration-fast) var(--cp-ease-out), scale var(--cp-duration-fast) var(--cp-ease-out);
+}
+:global(.cp-cursor[data-state=link]) > svg { scale:1.5; rotate:90deg; }
+:global(.cp-cursor[data-state=link]) circle { opacity:.9; scale:1; }
+:global(.cp-cursor[data-label]) > span { opacity:1; translate:6px 0; scale:1; }
+:global(.cp-cursor[data-press]) > svg { scale:.8; }
+:global(.cp-cursor[data-state=text]), :global(.cp-cursor[data-away]) { opacity:0; }
+:global(.cp-cursor) path { fill:url(#cp-star); }
+@media (prefers-reduced-motion:no-preference) {
+  :global(.cp-cursor:not([data-state=link])) path { animation:twinkle 2.4s ease-in-out infinite; transform-origin:12px 12px; }
+  :global(.cp-cursor .cp-spark) { animation:spark 2.4s ease-in-out infinite; transform-origin:center; transform-box:fill-box; }
+}
+@keyframes twinkle { 0%,100% { scale:1; opacity:1; } 45% { scale:.78; opacity:.82; } 55% { scale:1.12; } }
+@keyframes spark { 0%,40%,100% { opacity:0; scale:.2; } 55% { opacity:1; scale:1; } 75% { opacity:0; scale:.4; } }
 
 @media (prefers-reduced-motion:no-preference) {
   .shellHeader [data-surface] > div {

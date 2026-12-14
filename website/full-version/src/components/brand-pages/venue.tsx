@@ -85,7 +85,7 @@ export function Venue({locale}: {locale:Locale}) {
     </section>
     <section id="valeurs" className={s.container+' '+s.section}>
       <SectionTitle label={l('Nos valeurs','Our values')} title={l('Quatre façons de vous accueillir','Four ways we welcome you')}/>
-      <div className={v.values}>{values.map(([icon,title,body],i)=><details className={v.flip} key={title} data-reveal>
+      <div className={v.values}>{values.map(([icon,title,body],i)=><details className={v.flip} key={title} data-reveal data-cursor={l('Retourner la carte','Turn the card')} data-cursor-back={l('Revenir au recto','Back to front')}>
         <summary><span className={v.front}>
           <span className={v.marker}><span className="cp-heading-3">0{i+1}</span><Icon name={icon}/></span>
           <span className="cp-heading-2">{title}</span>
@@ -137,7 +137,7 @@ function VenueGallery({locale}:{locale:Locale}) {
   return <section id="galerie" className={s.container+' '+s.section}>
     <SectionTitle label={l('Galerie','Gallery')} title={l('Le lieu en images','A visual introduction')}/>
     <div className={v.gallery}>{gallery.map((image,i)=><div key={image.name} data-reveal>
-      <a href={'/editorial/'+image.name+'.webp'} data-shell-dialog={'venue-image-'+i} aria-haspopup="dialog" aria-label={title(i)+' · Visuel généré / Generated visual'}>
+      <a href={'/editorial/'+image.name+'.webp'} data-shell-dialog={'venue-image-'+i} aria-haspopup="dialog" data-cursor={l('Agrandir','Enlarge')} aria-label={title(i)+' · Visuel généré / Generated visual'}>
         <Visual image={image} position={i===0?'center 55%':'center'}/>
         <span className={v.galleryAction} aria-hidden="true"><Icon name="image"/></span>
       </a>

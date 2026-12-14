@@ -4,7 +4,6 @@ import {FooterFrame,FooterHours,DesignerCredit} from '@/components/controls/chro
 import {ActionLink,Link} from '@/components/controls/actions';
 import {copy} from '@/components/controls/labels';
 import {Icon} from '@/components/Icon';
-import {Signature} from '@/components/brand-pages/Signature';
 import {venueShell} from '@/config/venue-shell';
 import {ShellHeader,ShellLanguage} from './ShellHeader';
 import styles from './shell.module.css';
@@ -58,9 +57,15 @@ export function Shell({locale,route,children,languageHref}: {locale:Locale; rout
           <ActionLink kind="outline" href={shellPath(locale,'treatment')}>{t('t/057')}</ActionLink></>}
         hours={hours} credit={<DesignerCredit locale={locale}/>}
         notice="© 2026 Le Coin Paradis" compact={usesCompactFooter(route)}/>
-      {!usesCompactFooter(route) && <div className={styles.closing}><Signature word="Paradis" kind="closing"/></div>}
+      {!usesCompactFooter(route) && <Slogan text={french?'Au Coin Paradis, vivez l’Exceptionnel\u202f!':'At Le Coin Paradis, live the Exceptional!'}/>}
     </footer>
   </>;
+}
+
+/** The footer watermark: the house line, travelling endlessly from left to right. Decorative. */
+function Slogan({text}: {text:string}) {
+  const run=<span>{[0,1,2].map(i=><span key={i} data-text={text}><span className={styles.sloganStar}/></span>)}</span>;
+  return <div className={styles.slogan} aria-hidden="true"><div className={styles.sloganTrack}>{run}{run}</div></div>;
 }
 
 function usesCompactFooter(route?: ShellRoute) {
