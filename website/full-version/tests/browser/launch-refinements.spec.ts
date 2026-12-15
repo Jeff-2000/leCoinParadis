@@ -162,7 +162,7 @@ test('Le lieu carries the complete story, gallery and chapter links across the r
     await expect(page.locator('main h1')).toBeVisible();
     await expect(page.locator('[data-story-step]')).toHaveCount(5);
     await expect(page.locator('#valeurs summary')).toHaveCount(4);
-    await expect(page.locator('#galerie figcaption:visible')).toHaveCount(2);
+    await expect(page.locator('#galerie [data-gallery-slide]')).toHaveCount(5);
     await expect(page.locator('#video video')).toHaveCount(0);
     await expect(page.locator('main')).not.toContainText('Riviera Palmeraie');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
@@ -170,8 +170,8 @@ test('Le lieu carries the complete story, gallery and chapter links across the r
       const chapter=page.locator('main a[href="#chapitre-3"]');
       await chapter.click();
       const title=await page.locator('#chapitre-3').boundingBox();
-      const rail=await page.locator('[data-chapter-rail]').boundingBox();
-      expect(title!.y).toBeGreaterThanOrEqual(rail!.y+rail!.height);
+      const header=await page.locator('[data-shell-header]').boundingBox();
+      expect(title!.y).toBeGreaterThanOrEqual(header!.y+header!.height);
       expect(title!.y).toBeLessThan(850);
     }
   }

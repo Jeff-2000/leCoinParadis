@@ -1,0 +1,49 @@
+.card { min-inline-size: 0; display: grid; gap: 12px; }
+.frame {
+  aspect-ratio: 16/10;
+  min-block-size: 240px;
+  position: relative;
+  overflow: clip;
+  border: 1px solid var(--cp-border-strong);
+  border-radius: var(--cp-radius-md);
+  background: var(--cp-bg-page);
+}
+.frame > :global(iframe), .frame > :global([data-google-surface]) { display: block; position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.placeholder {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  place-content: center;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+  color: var(--cp-fg-primary);
+  background:
+    linear-gradient(147deg, transparent 47%, var(--cp-border-subtle) 47.2% 48%, transparent 48.2%),
+    repeating-linear-gradient(28deg, transparent 0 16%, var(--cp-border-subtle) 16.2% 16.5%, transparent 16.7% 23%),
+    var(--cp-bg-raised);
+}
+.placeholder[hidden], .actions button[hidden], .distance[hidden] { display: none; }
+.placeholder > span:first-child { color: var(--cp-fg-accent); }
+.placeholder a, .actions > * {
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 10px;
+  border-radius: var(--cp-radius-pill);
+  border: 1px solid var(--cp-border-strong);
+  background: var(--cp-bg-page);
+  color: var(--cp-fg-primary);
+  cursor: pointer;
+}
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.distance { display: grid; grid-template-columns: auto minmax(14px,1fr) auto; align-items: center; gap: 5px; }
+.distance > :is(:first-child,:last-child) { display: grid; justify-items: center; text-align: center; color: var(--cp-fg-accent); }
+.distanceLine { display: grid; align-items: center; text-align: center; color: var(--cp-fg-accent); }
+.distanceLine::before, .distanceLine > span { grid-area: 1/1; }
+.distanceLine::before { content: ''; border-block-start: 1px dashed currentColor; }
+.distanceLine > span { justify-self: center; padding-inline: 4px; background: var(--cp-bg-sunken); }
+.card > [role=status]:empty { display: none; }

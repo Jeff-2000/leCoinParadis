@@ -1,18 +1,23 @@
+import {existsSync} from 'node:fs';
 import {ActionLink,Link} from '@/components/controls/actions';
 import {Icon} from '@/components/Icon';
+import {VenueVisitMap} from './VenueVisitMap';
 import {business} from '@/config/business';
 import {visibleTeam} from '@/config/team';
 import {approvedConceptVideo} from '@/config/concept-video';
 import {translator,type Locale} from '@/i18n/locales';
 import {art,bilingual,images} from './content';
-import {ActionBand,Intro,RouteAction,SectionTitle,Visual} from './editorial';
+import {Intro,RouteAction,SectionTitle,Visual} from './editorial';
 import s from './brand.module.css';
 import v from './venue.module.css';
 
 export function Venue({locale}: {locale:Locale}) {
   const t=translator(locale);
   const l=bilingual(locale);
-  const team=visibleTeam(process.env.CP_PUBLIC_REVIEW==='1');
+  const localMedia=process.env.CP_PUBLIC_REVIEW==='1'||process.env.CP_REVIEW_DEV==='1';
+  const demoFilm=localMedia&&existsSync('public/videos/demo.mp4');
+  const demoPortrait=localMedia&&existsSync('public/images/people/1.png');
+  const team=visibleTeam(false);
   const media=approvedConceptVideo();
   const history=[
     [l('Le refuge','The retreat'),l('Le Coin Paradis réunit le repos, les rencontres et les besoins du quotidien.','Le Coin Paradis brings rest, company and everyday needs together.')],
@@ -33,12 +38,14 @@ export function Venue({locale}: {locale:Locale}) {
     ['vision',l('La vision','The vision')],
     ['valeurs',l('Les valeurs','The values')],
     ['pourquoi',l('Pourquoi ici','Why here')],
-    ...(team.length ? [['fondateurs',l('Les fondateurs','The founders')]] : []),
+    ['fondateurs',l('L’équipe','The team')],
+    ['confiance',l('Ils nous font confiance','They trust us')],
     ['galerie',l('La galerie','The gallery')],
     ['visite',l('Votre visite','Your visit')],
   ];
   return <>
     <script src="/venue.js" defer/>
+    <script src="/venue-map.js" defer/>
     <Intro label={l('Le lieu · ','The venue · ')+business.location} title={l('Un refuge urbain où chaque détail apaise.','An urban retreat with room to slow down.')}
       description={l('Un lieu de repos, de convivialité, de rencontres et d’échanges.','A place for rest, good company and time together.')}
       signature="Paradis" inverse copyClassName={v.heroCopy} aside={
@@ -54,24 +61,37 @@ export function Venue({locale}: {locale:Locale}) {
       <ActionLink href="#video" kind="secondary">{l('Découvrir le concept','Discover the concept')}</ActionLink>
       <ActionLink href="#histoire" kind="outline">{l('Lire notre histoire','Read our story')}</ActionLink>
     </Intro>
+    <div className={v.editorial}>
     <nav className={v.rail} aria-label={l('Chapitres du lieu','Venue chapters')} data-chapter-rail>
-      <div className={s.container}>{rail.map(([id,label],i)=>
-        <Link key={id} href={'#'+id} icon={null} aria-current={i===0?'location':undefined} suppressHydrationWarning>{label}</Link>)}</div>
+      <div className={v.railInner}>
+        <span className={v.dial} aria-hidden="true"><span data-venue-hand suppressHydrationWarning/></span>
+        <p className="cp-eyebrow">{l('Au fil de la visite','Along the visit')}</p>
+        <ol>{rail.map(([id,label],i)=><li key={id}>
+          <a href={'#'+id} className="cp-label" aria-current={i===0?'location':undefined} suppressHydrationWarning>
+            <span aria-hidden="true">{String(i+1).padStart(2,'0')}</span>{label}
+          </a>
+        </li>)}</ol>
+      </div>
     </nav>
-    <section id="video" className={s.container+' '+s.section}>
-      <SectionTitle label={l('Le concept en vidéo','The concept on film')} title={l('Comprendre le lieu','Get to know the venue')}/>
-      <div className={v.video} data-reveal>
-        {media ? <>
-          <video controls playsInline preload="none" poster="/editorial/home.webp" src={media.file}>
-            <track kind="captions" src={media.captions.fr} srcLang="fr" label="Français" default={locale==='fr'}/>
-            <track kind="captions" src={media.captions.en} srcLang="en" label="English" default={locale==='en'}/>
+    <div className={v.sections}>
+    <section id="video" className={s.container+' '+s.section+' '+v.film}>
+      <div className={v.filmCopy}>
+        <SectionTitle label={l('Le concept en vidéo','The concept on film')} title={l('Quelques instants au Coin Paradis','A moment at Le Coin Paradis')}/>
+        <p className="cp-body">{l('Une rencontre entre la table, les soins et le plaisir de prendre son temps.','A meeting of food, care and the pleasure of taking your time.')}</p>
+        <p className={'cp-label '+v.filmLabel}><Icon name="play" size={16}/>{demoFilm?
+          l('Extrait de démonstration','Demo excerpt'):l('Carnet du lieu','The venue journal')}</p>
+      </div>
+      <div className={v.video}>
+        {media || demoFilm ? <>
+          <video controls playsInline preload="none" poster="/editorial/home-480.webp"
+            aria-label={l('Film du Coin Paradis','Le Coin Paradis film')} src={media?.file??'/videos/demo.mp4'}>
+            {media&&<>
+              <track kind="captions" src={media.captions.fr} srcLang="fr" label="Français" default={locale==='fr'}/>
+              <track kind="captions" src={media.captions.en} srcLang="en" label="English" default={locale==='en'}/>
+            </>}
           </video>
-          <p className="cp-small">Visuel généré / Generated visual</p>
-          <details><summary>{l('Transcription','Transcript')}</summary><p>{media.transcript[locale]}</p></details>
-        </> : <>
-          <Visual image={images.hero}/>
-          <div className={v.videoNote}><Icon name="image"/><span className="cp-body-strong">{l('Vidéo en préparation','Video in preparation')}</span></div>
-        </>}
+          {media&&<details><summary>{l('Transcription','Transcript')}</summary><p>{media.transcript[locale]}</p></details>}
+        </>:<Visual image={images.hero} caption={false}/>}
       </div>
     </section>
     <section id="histoire" className={s.container+' '+s.section} data-story suppressHydrationWarning>
@@ -81,7 +101,15 @@ export function Venue({locale}: {locale:Locale}) {
           <span key={i} data-story-letter={Math.floor(i*history.length/letters.length)+1} suppressHydrationWarning>{letter}</span>)}</p>
       </div>
       <div className={v.storyLayout}>
-        <Visual image={art.dining} className={v.storyStill}/>
+        <div className={v.storyStill} data-story-still>
+          <div className={v.cube} data-story-cube>
+            {[art.dining,images.hero,art.wellness,images.beauty,art.music].map((image,i)=>
+              <div className={v.cubeFace} key={image.name} data-story-face hidden={i!==0} suppressHydrationWarning>
+                <Visual image={image} caption={false}/>
+              </div>)}
+          </div>
+          <p className={'cp-small '+v.stillCaption}>{l('Carnet d’ambiances illustrées','Illustrated mood journal')}</p>
+        </div>
         <ol className={v.chapters}>{history.map(([title,body],i)=><li data-story-step key={title} className={v.chapter} suppressHydrationWarning>
           <p className={'cp-eyebrow '+v.chapterNumber}>{l('Chapitre','Chapter')} {String(i+1).padStart(2,'0')}</p>
           <h3 id={'chapitre-'+(i+1)} className="cp-heading-2">{title}</h3><p className="cp-body">{body}</p>
@@ -96,18 +124,20 @@ export function Venue({locale}: {locale:Locale}) {
         </SectionTitle>
       </div>
     </section>
-    <section id="valeurs" className={s.container+' '+s.section}>
+    <section id="valeurs" suppressHydrationWarning className={s.container+' '+s.section}>
       <SectionTitle label={l('Nos valeurs','Our values')} title={l('Quatre façons de vous accueillir','Four ways we welcome you')}/>
       <div className={v.values}>{values.map(([icon,title,body],i)=><details className={v.flip} key={title} data-reveal data-cursor={l('Retourner la carte','Turn the card')} data-cursor-back={l('Revenir au recto','Back to front')}>
         <summary><span className={v.front}>
+          <span className={v.cardMark}><Icon name={icon} size={144}/></span>
           <span className={v.marker}><span className="cp-heading-3">0{i+1}</span><Icon name={icon}/></span>
           <span className="cp-heading-2">{title}</span>
           <span className="cp-label"><Icon name="flip" size={18}/> {l('Retourner la carte','Turn the card')}</span>
         </span></summary>
         <div className={v.back}>
+          <div className={v.cardMark}><Icon name={icon} size={144}/></div>
           <div className={v.marker} aria-hidden="true"><span className="cp-heading-3">0{i+1}</span><Icon name={icon}/></div>
           <div><p className="cp-heading-3">{title}</p><p className="cp-body">{body}</p></div>
-          <span className="cp-label" aria-hidden="true"><Icon name="flip" size={18}/> {l('Retour au recto','Back to front')}</span>
+          <button type="button" className="cp-label" data-value-return><Icon name="flip" size={18}/> {l('Retour au recto','Back to front')}</button>
         </div>
       </details>)}</div>
     </section>
@@ -122,43 +152,91 @@ export function Venue({locale}: {locale:Locale}) {
           <p className="cp-body">{l('La table, le salon, la détente, l’hébergement et la musique se découvrent au même endroit.','Dining, beauty, relaxation, stays and music are all in one place.')}</p></article>
       </div>
     </section>
-    {team.length>0 && <section id="fondateurs" className={s.container+' '+s.section}>
-      <SectionTitle title={l('Les fondateurs','The founders')}/>
-      <div className={s.cardsTwo}>{team.map(person=><article className={v.team} key={person.name} data-reveal>
-        {person.portrait ? <div className={v.portrait}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={person.portrait} alt={person.name} loading="lazy"/>
-        </div> : <div className={v.monogram} aria-hidden="true"><span className="cp-display-xl">CP</span></div>}
-        <h3 className="cp-heading-2">{person.name}</h3>
-        <p className="cp-label">{person.role[locale]}</p>
-        {person.biography && <p className="cp-body">{person.biography[locale]}</p>}
-        {!person.consent && <p className={v.confirm+' cp-small'}>À confirmer par le client / To be confirmed by the client</p>}
-      </article>)}</div>
-    </section>}
+    <section id="fondateurs" className={s.container+' '+s.section}>
+      <SectionTitle label={l('Visages du lieu','The people behind the place')} title={l('L’équipe','The team')}/>
+      <div className={v.teamGrid}>{[0,1].map(i=>{
+        const person=team[i];
+        const portrait=person?.portrait??(i===1&&demoPortrait?'/images/people/1.png':null);
+        return <article className={v.team} key={i}>
+          <div className={v.portrait}>
+            {portrait ?
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={portrait} alt={person?.name??l('Portrait de démonstration','Demo portrait')} loading="lazy"/> :
+              <Icon name="users" size={96}/>
+            }
+          </div>
+          <div className={v.teamCopy}>
+            <p className="cp-eyebrow">{i===0?l('01 · Direction','01 · Leadership'):l('02 · Accueil','02 · Guest experience')}</p>
+            <h3 className="cp-heading-2">{person?.name??(i===0?l('Direction du lieu','Venue management'):l('Équipe d’accueil','Guest experience team'))}</h3>
+            <p className="cp-body">{person?.biography?.[locale]??(i===0?
+              l('Une vision commune pour les différents univers du lieu.','A shared vision for the distinct experiences under one roof.') :
+              l('Un point de contact pour préparer votre visite.','A point of contact for planning your visit.'))}</p>
+            {i===1&&demoPortrait&&!person?.portrait&&<p className="cp-small">{l('Portrait de démonstration','Demo portrait')}</p>}
+          </div>
+        </article>;
+      })}</div>
+    </section>
+    <VenuePartners locale={locale}/>
     <VenueGallery locale={locale}/>
-    <div id="visite"><ActionBand title={l('Venez vivre le lieu','Experience the venue')} description={business.location}>
-      <RouteAction locale={locale} route="table" kind="secondary">{t('t/282')}</RouteAction>
-      <RouteAction locale={locale} route="treatment" kind="outline">{t('t/057')}</RouteAction>
-    </ActionBand></div>
+    <section id="visite" className={v.visitBand}>
+      <div className={s.container+' '+v.visitGrid}>
+        <div className={v.visitCopy}>
+          <p className="cp-eyebrow">{l('Riviera Bonoumin','Riviera Bonoumin')}</p>
+          <h2 className="cp-display-l">{l('Venez vivre le lieu','Experience the venue')}</h2>
+          <p className="cp-body">{business.location}</p>
+          <div className={s.actions}>
+            <RouteAction locale={locale} route="table" kind="secondary">{t('t/282')}</RouteAction>
+            <RouteAction locale={locale} route="treatment" kind="outline">{t('t/057')}</RouteAction>
+          </div>
+        </div>
+        <VenueVisitMap locale={locale}/>
+      </div>
+    </section>
+    </div>
+    </div>
   </>;
 }
 
-const gallery=[images.hero,images.restaurant];
+const partners=[['sun','Solécume'],['gem','Atelier Nacre'],['leaf','Maison Sève'],['star','Orée Studio'],['waves','Rive & Rythme']] as const;
+function VenuePartners({locale}:{locale:Locale}) {
+  const l=bilingual(locale);
+  return <section id="confiance" className={s.container+' '+s.section+' '+v.partners} data-partners suppressHydrationWarning>
+    <SectionTitle label={l('Le cercle du lieu','The venue circle')} title={l('Ils nous font confiance','They trust us')}>
+      {l('Maquette de présentation avec des marques fictives.','Layout preview with fictional brands.')}
+    </SectionTitle>
+    <button className={'cp-label '+v.pause} type="button" data-partner-pause hidden suppressHydrationWarning
+      aria-label={l('Suspendre le défilement des logos','Pause logo motion')} aria-pressed={false}>
+      <Icon name="play" size={16}/>{l('Suspendre le défilement','Pause motion')}
+    </button>
+    <div className={v.partnerWindow} data-partner-window>
+      <div className={v.partnerTrack} data-partner-track suppressHydrationWarning>
+        {[false,true].map(duplicate=><ul key={String(duplicate)} aria-hidden={duplicate||undefined}>
+          {partners.map(([icon,name])=><li key={name} data-partner-mark suppressHydrationWarning><Icon name={icon} size={30}/><span className="cp-heading-3">{name}</span></li>)}
+        </ul>)}
+      </div>
+    </div>
+  </section>;
+}
+
+const gallery=[images.hero,images.restaurant,art.salon,art.wellness,art.music];
 function VenueGallery({locale}:{locale:Locale}) {
   const l=bilingual(locale);
   const title=(i:number)=>l('Visuel d’ambiance ','Concept image ')+(i+1);
-  return <section id="galerie" className={s.container+' '+s.section}>
-    <SectionTitle label={l('Galerie','Gallery')} title={l('Le lieu en images','A visual introduction')}/>
-    <div className={v.gallery}>{gallery.map((image,i)=><div key={image.name} data-reveal>
-      <a href={'/editorial/'+image.name+'.webp'} data-shell-dialog={'venue-image-'+i} aria-haspopup="dialog" data-cursor={l('Agrandir','Enlarge')} aria-label={title(i)+' · Visuel généré / Generated visual'}>
-        <Visual image={image} position={i===0?'center 55%':'center'}/>
+  return <section id="galerie" className={s.container+' '+s.section+' '+v.coverflow} data-coverflow suppressHydrationWarning>
+    <div className={v.galleryStage}>
+    <SectionTitle label={l('Galerie','Gallery')} title={l('Le lieu en images','A visual introduction')}>
+      {l('Une interprétation illustrée des ambiances du lieu.','An illustrated interpretation of the venue’s atmosphere.')}
+    </SectionTitle>
+    <div className={v.gallery} data-gallery-scroll>{gallery.map((image,i)=><div key={image.name} data-gallery-slide suppressHydrationWarning>
+      <a href={'/editorial/'+image.name+'.webp'} data-shell-dialog={'venue-image-'+i} aria-haspopup="dialog" data-cursor={l('Agrandir','Enlarge')} aria-label={title(i)}>
+        <Visual image={image} position={i===0?'center 55%':'center'} caption={false}/>
         <span className={v.galleryAction} aria-hidden="true"><Icon name="image"/></span>
       </a>
       <dialog className={s.lightbox} id={'venue-image-'+i} aria-label={title(i)} data-venue-image>
         <div className={s.lightboxBar}><h3 className="cp-heading-3">{title(i)}</h3>
           <button className="cp-label" type="button" data-dialog-close>{l('Fermer','Close')}</button>
         </div>
-        <Visual image={image}/>
+        <Visual image={image} caption={false}/>
         <div className={s.actions}>
           <Link href={'/editorial/'+gallery.at(i-1)!.name+'.webp'}
             data-gallery-target={'venue-image-'+((i+gallery.length-1)%gallery.length)} data-previous icon="chevron-left">{l('Précédent','Previous')}</Link>
@@ -167,5 +245,10 @@ function VenueGallery({locale}:{locale:Locale}) {
         </div>
       </dialog>
     </div>)}</div>
+    <nav className={v.galleryControls} aria-label={l('Parcourir les images','Browse images')} data-gallery-controls hidden suppressHydrationWarning>
+      {gallery.map((image,i)=><button type="button" key={image.name} data-gallery-index={i} aria-label={String(i+1).padStart(2,'0')+' · '+title(i)}
+        aria-pressed={i===0} suppressHydrationWarning><span>{String(i+1).padStart(2,'0')}</span></button>)}
+    </nav>
+    </div>
   </section>;
 }

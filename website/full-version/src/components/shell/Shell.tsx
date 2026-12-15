@@ -4,7 +4,7 @@ import {FooterFrame,FooterHours,DesignerCredit} from '@/components/controls/chro
 import {ActionLink,Link} from '@/components/controls/actions';
 import {copy} from '@/components/controls/labels';
 import {Icon} from '@/components/Icon';
-import {venueShell} from '@/config/venue-shell';
+import {venueShell,venueSocials} from '@/config/venue-shell';
 import {ShellHeader,ShellLanguage} from './ShellHeader';
 import styles from './shell.module.css';
 
@@ -52,7 +52,14 @@ export function Shell({locale,route,children,languageHref}: {locale:Locale; rout
       <FooterFrame slogan={t('t/522')} exploreTitle={t('t/149')} visitTitle={t('t/223')}
         links={links.slice(1,6).map(link=><Link key={link.href} href={link.href} tone="footer" icon={null}>{t(link.label)}</Link>)}
         legal={legal.map(link=><Link key={link.href} href={link.href} tone="footer" icon={null}>{t(link.label)}</Link>)}
-        visit={visit} language={<ShellLanguage locale={locale} href={shared.languageHref}/>}
+        visit={<>{visit}<div className={styles.venueSocial}>
+          <p className="cp-small">{french?'Réseaux sociaux du lieu':'Venue social channels'}</p>
+          <ul>{venueSocials.map(({icon,label,href})=><li key={icon}>
+            {href ? <a href={href} aria-label={label}><Icon name={icon} size={19}/></a> :
+              <span><Icon name={icon} size={19} label={label}/></span>}
+          </li>)}</ul>
+          {venueSocials.some(channel=>!channel.href)&&<p className="cp-small">{french?'Liens officiels à venir':'Official links coming soon'}</p>}
+        </div></>} language={<ShellLanguage locale={locale} href={shared.languageHref}/>}
         booking={<><ActionLink kind="secondary" href={shellPath(locale,'table')}>{t('t/282')}</ActionLink>
           <ActionLink kind="outline" href={shellPath(locale,'treatment')}>{t('t/057')}</ActionLink></>}
         hours={hours} credit={<DesignerCredit locale={locale}/>}

@@ -18,8 +18,8 @@ export function SectionTitle({label,title,children}: {label?:string; title:strin
   </div>;
 }
 
-export function Visual({image,priority=false,className,position}: {
-  image:EditorialImage; priority?:boolean; className?:string; position?:string;
+export function Visual({image,priority=false,className,position,caption=true}: {
+  image:EditorialImage; priority?:boolean; className?:string; position?:string; caption?:boolean;
 }) {
   const source='/editorial/'+image.name;
   const files=source+'-480.webp 480w, '+source+'.webp '+image.width+'w';
@@ -32,7 +32,7 @@ export function Visual({image,priority=false,className,position}: {
         data-editorial-hero={priority || undefined} fetchPriority={priority?'high':undefined}
         loading={priority?'eager':'lazy'} decoding={priority?'auto':'async'}/>
     </div>
-    <figcaption className="cp-small"><span lang="fr">Visuel généré</span> / <span lang="en">Generated visual</span></figcaption>
+    {caption && <figcaption className="cp-small"><span lang="fr">Visuel généré</span> / <span lang="en">Generated visual</span></figcaption>}
   </figure>;
 }
 

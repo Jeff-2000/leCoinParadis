@@ -12,3 +12,13 @@ export const venueShell = {
   ],
   dressCode: 't/310',
 } as const;
+
+
+export const venueSocials:readonly {icon:string;label:string;href?:string}[]=[
+  {icon:'instagram',label:'Instagram'},
+  {icon:'facebook',label:'Facebook'},
+  {icon:'tiktok',label:'TikTok'},
+  {icon:'youtube',label:'YouTube'},
+  {icon:'linkedin',label:'LinkedIn'},
+  {icon:'whatsapp',label:'WhatsApp'},
+];
