@@ -8,6 +8,7 @@ import type { ServiceKind } from '@/i18n/restaurant-routes';
 import type { Locale } from '@/i18n/locales';
 import { shellPath } from '@/i18n/shell-routes';
 import type { PaymentMethod } from '@/server/payments/provider';
+import type { JourneySummary } from '@/components/journeys/summary';
 import b from '@/components/booking/booking.module.css';
 import c from '@/components/controls/controls.module.css';
 import s from './checkout.module.css';
@@ -46,6 +47,9 @@ type CheckoutProps = {
   retryUnavailable?: boolean;
   bookingReference?: string;
   appointment?: {title:string;length:string;minutes:number;editHref:string;reselectHref:string};
+  summary?: JourneySummary;
+  quoteId?: string | null;
+  scopedHold?: boolean;
 };
 
 type Intent = 'guest'|'member'|'edit'|'details'|'payment'|'pay'|'retry'|'refresh';
@@ -59,7 +63,7 @@ function Submit({ intent, children }: { intent:Intent; children:ReactNode }) {
 // Native form and anchor variants of the Choice card. Both work without hydration.
 function Choice({ locale, icon, title, detail, ...target }: {
   locale:Locale; icon:IconName; title:string; detail:string;
-} & ({intent:'member'|'edit'} | {href:string; external?:boolean})) {
+} & ({intent:'member'|'edit'|'terms'|'privacy'} | {href:string; external?:boolean})) {
   const className = `${b.choice} ${s.choice}`;
   const body = <>
     <span className={b.disk}><Icon name={icon} /></span>
@@ -81,19 +85,19 @@ function ContactEditor({locale, contact, state}: Pick<CheckoutProps,'locale'|'co
   return <>
     {error && <div className={s.error} id="checkout-error" role="alert" tabIndex={-1} autoFocus>
       <strong className="cp-body-strong">{fr ? 'Vérifiez vos coordonnées' : 'Check your details'}</strong>
-      <a className="cp-label" href="#email">{fr ? 'Utilisez l’adresse fictive alex@example.com.' : 'Use the sample address alex@example.com.'}</a>
+      <a className="cp-label" href="#email">{fr ? 'Utilisez une adresse fictive, par exemple alex@example.com.' : 'Use a fictional address, such as alex@example.com.'}</a>
     </div>}
     <div className={c.field}>
       <label className="cp-label" htmlFor="name">{fr ? 'Prénom fictif' : 'Sample first name'}</label>
-      <input id="name" className="cp-body" name="name" value={contact.name || 'Alex'} readOnly />
+      <input id="name" className="cp-body" name="name" defaultValue={contact.name || 'Alex'} required autoComplete="off" maxLength={80} />
     </div>
     <div className={c.field}>
       <label className="cp-label" htmlFor="email">{fr ? 'Adresse e-mail fictive' : 'Sample email address'}</label>
       <input id="email" type="email" className="cp-body" name="email" required autoComplete="off"
         aria-invalid={error} aria-describedby="email-hint" defaultValue={error ? '' : contact.email || 'alex@example.com'} />
       <div id="email-hint" className="cp-small">
-        {fr ? 'Pour cet essai, utilisez uniquement alex@example.com. Aucun e-mail ne sera envoyé.'
-          : 'Use only alex@example.com for this preview. No email will be sent.'}
+        {fr ? 'Pour cet essai, utilisez une adresse fictive (example.com ou .test). Aucun e-mail ne sera envoyé.'
+          : 'Use a fictional address for this preview (example.com or .test). No email will be sent.'}
       </div>
     </div>
     <Submit intent="details">{fr ? 'Enregistrer les coordonnées' : 'Save details'}</Submit>
@@ -105,8 +109,8 @@ function Payment({locale, method, lastAttemptId, deposit}: Pick<CheckoutProps,'l
   const fr = locale === 'fr';
   return <>
     <input type="hidden" name="lastAttemptId" value={lastAttemptId ?? ''} />
-    <Choice locale={locale} icon="document" title={fr ? 'Conditions de réservation' : 'Booking terms'}
-      detail={fr ? 'Ouvrir dans un nouvel onglet' : 'Open in a new tab'} href={shellPath(locale,'terms')} external />
+    <Choice locale={locale} intent="terms" icon="document" title={fr ? 'Conditions de réservation' : 'Booking terms'}
+      detail={fr ? 'Revenir à votre acompte après lecture' : 'Return to your deposit after reading'} />
     <fieldset className={b.stack}>
       <legend className={s.hidden}>{fr ? 'Mode de paiement' : 'Payment method'}</legend>
       {methods.map(key=><PaymentOption key={key} locale={locale} name="method" value={key}
@@ -125,10 +129,11 @@ function time(date:Date, locale:Locale) {
   }).replace(':',locale === 'fr' ? ' h ' : ':').replace(/^0(?=\d)/,'').toLowerCase();
 }
 
-function Deadline({locale, hold, retry, appointment}:Pick<CheckoutProps,'locale'|'hold'|'appointment'> & {retry:boolean}) {
+function Deadline({locale, hold, retry, appointment, summary}:Pick<CheckoutProps,'locale'|'hold'|'appointment'|'summary'> & {retry:boolean}) {
   return <p className={`cp-small ${s.deadline}`}>
     <Icon name="clock" size={16}/>
     {retry ? locale === 'fr' ? 'Réessai possible jusqu’à' : 'Retry window ends at'
+      : summary ? summary.held[locale]+(locale === 'fr' ? ' jusqu’à' : ' until')
       : locale === 'fr' ? 'Créneau retenu jusqu’à' : appointment ? 'Appointment held until' : 'Table held until'} {time(hold.expiresAt,locale)} (Abidjan)
     {/* The clock can tick before hydration. Keep its single text node stable. */}
     <span role="timer" suppressHydrationWarning aria-label={locale === 'fr' ? 'Temps restant' : 'Time remaining'} data-deadline={hold.expiresAt.toISOString()}>{'\u00a0'}</span>
@@ -152,7 +157,10 @@ function isOutcome(state:CheckoutState): state is Outcome {
 }
 
 export function RestaurantCheckout(props:CheckoutProps) {
-  const {locale, state, hold, action, contact, reference, method, appointment} = props;
+  const {locale, state, hold, action, contact, reference, method, summary} = props;
+  // Expanded journeys reuse the appointment wording paths with their own server-built rows.
+  const appointment = props.appointment ?? (summary ? {title:summary.title, length:'', minutes:0,
+    editHref:summary.editHref, reselectHref:summary.reselectHref} : undefined);
   const fr = locale === 'fr';
   // An expired payment attempt can be retried only while its original hold is active.
   const paymentExpired = state === 'decline' && props.providerExpired;
@@ -188,7 +196,7 @@ export function RestaurantCheckout(props:CheckoutProps) {
     day:'numeric', month:'short', year:'numeric', timeZone:business.timeZone,
   });
   const seating = date+' · '+time(hold.startsAt,locale);
-  const rows = [
+  const rows = summary ? [...summary.rows] : [
     {icon:'calendar', label:fr ? 'Date et heure' : 'Date and time', value:seating},
     appointment?{icon:props.kind==='wellness'?'sparkle':'scissors',label:fr?'Durée':'Duration',
       value:appointment.minutes+' min'+(appointment.length?' · '+appointment.length:'')}:
@@ -208,7 +216,7 @@ export function RestaurantCheckout(props:CheckoutProps) {
     {fr ? 'Modifier la sélection' : 'Change selection'}
   </Link>;
   const ticketStatus = booked ? 'confirmed' : state === 'expired' || state === 'decline' ? 'closed' : 'pending';
-  const ticketLabel = booked ? undefined : !result ? (fr ? 'Créneau retenu' : appointment ? 'Appointment held' : 'Table held')
+  const ticketLabel = booked ? undefined : !result ? (summary ? summary.held[locale] : fr ? 'Créneau retenu' : appointment ? 'Appointment held' : 'Table held')
     : paymentExpired ? (fr ? 'Tentative expirée' : 'Attempt expired')
     : state === 'decline' ? (fr ? 'Refusé' : 'Declined')
     : state === 'expired' ? (fr ? 'Expiré' : 'Expired')
@@ -224,6 +232,10 @@ export function RestaurantCheckout(props:CheckoutProps) {
     {!exception && <BookingSteps locale={locale} current={confirmed ? 4 : payment || result ? 3 : 2}/>}
     <form className={s.layout} data-exception={exception || undefined} action={action} method="post" noValidate autoComplete="off">
       <input type="hidden" name="holdId" value={hold.id}/>
+      {props.quoteId && <input type="hidden" name="quote" value={props.quoteId}/>}
+      {props.scopedHold && <input type="hidden" name="scopedHold" value="1"/>}
+      <input type="hidden" name="returnStage" value={payment?'payment':'checkout'}/>
+      {editing && <input type="hidden" name="returnEdit" value="1"/>}
       {props.kind!=='restaurant' && <input type="hidden" name="service" value={props.kind}/>}
       <div className={s.intro}>
         <span className="cp-eyebrow">{fr ? 'Réservation' : 'Booking'}</span>
@@ -239,7 +251,7 @@ export function RestaurantCheckout(props:CheckoutProps) {
           <h1 className="cp-heading-1">{heading}</h1>
           {payment && <p className="cp-body">{fr ? 'Étape 3 sur 4' : 'Step 3 of 4'} · {percent} · FCFA</p>}
           {state === 'checkout' && <>
-            <p className="cp-body">{fr ? 'Étape 2 sur 4 · Créneau retenu' : appointment?'Step 2 of 4 · Appointment held':'Step 2 of 4 · Table held'}</p>
+            <p className="cp-body">{fr ? 'Étape 2 sur 4 · ' + (summary?.held.fr ?? 'Créneau retenu') : 'Step 2 of 4 · ' + (summary?.held.en ?? (appointment?'Appointment held':'Table held'))}</p>
             <Submit intent="guest">{fr ? 'Continuer sans compte' : 'Continue as a guest'}</Submit>
           </>}
           {(state === 'guest' || state === 'member') && <>
@@ -247,7 +259,7 @@ export function RestaurantCheckout(props:CheckoutProps) {
             <Submit intent="payment">{fr ? 'Valider mes coordonnées' : 'Confirm my details'}</Submit>
           </>}
         </>}
-        {showDeadline && <Deadline locale={locale} hold={hold} appointment={appointment} retry={state === 'decline'}/>}
+        {showDeadline && <Deadline locale={locale} hold={hold} appointment={appointment} summary={summary} retry={state === 'decline'}/>}
       </div>
 
       {payment && receipt}
@@ -258,14 +270,14 @@ export function RestaurantCheckout(props:CheckoutProps) {
         {(state === 'guest' || state === 'member') && <Choice locale={locale} intent="edit"
           icon="sparkle" title={fr ? 'Modifier' : 'Edit details'} detail={contact.name}/>}
         {payment && <Payment {...props} deposit={amounts.deposit}/>}
-        {!result && state !== 'checkout' && <Choice locale={locale} icon="shield-check" href={shellPath(locale,'privacy')} external
-          title={fr ? 'Confidentialité' : 'Privacy'} detail={fr ? 'Ouvrir dans un nouvel onglet' : 'Open in a new tab'} />}
+        {!result && state !== 'checkout' && <Choice locale={locale} intent="privacy" icon="shield-check"
+          title={fr ? 'Confidentialité' : 'Privacy'} detail={fr ? 'Revenir à votre réservation après lecture' : 'Return to your booking after reading'} />}
         {payment && changeSelection}
         {result && <>
           <Choice locale={locale} icon="ticket" href={shellPath(locale,'contact')}
             title={fr ? 'Contacter l’équipe' : 'Contact the team'} detail={tracking}/>
           <Timeline locale={locale} steps={[
-            {state:'done', title:appointment?(fr?'Demande de rendez-vous':'Appointment request'):(fr ? 'Demande de table' : 'Table request'), detail:seating},
+            {state:'done', title:summary?summary.title:appointment?(fr?'Demande de rendez-vous':'Appointment request'):(fr ? 'Demande de table' : 'Table request'), detail:seating},
             {state:confirmed ? 'done' : state === 'pending' ? 'current' : 'issue',
               title:(fr ? 'Acompte · ' : 'Deposit · ')+amounts.deposit, detail:result[fr ? 1 : 2]},
           ]}/>

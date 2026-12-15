@@ -11,16 +11,23 @@ enum BookingServiceKind {
   restaurant
   beauty
   wellness
+  stay
+  lesson
+  quote
 }
 
 enum ResourceKind {
   covers
   staff
+  room
 }
 
 enum PriceBasis {
   per_cover
   fixed
+  per_night
+  package
+  quoted
 }
 
 enum HoldState {
@@ -57,10 +64,12 @@ enum PaymentEventKind {
 }
 
 model BookingGuest {
-  id        String        @id @default(uuid()) @db.Uuid
-  tokenHash String        @unique @db.Char(64)
-  createdAt DateTime      @default(now()) @db.Timestamptz(3)
-  holds     BookingHold[]
+  id           String              @id @default(uuid()) @db.Uuid
+  tokenHash    String              @unique @db.Char(64)
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+  holds        BookingHold[]
+  quotes       Quote[]
+  entitlements LessonEntitlement[]
 }
 
 model BookingService {
@@ -80,6 +89,10 @@ model BookingVariant {
   priceXof        Int
   durationMinutes Int?
   bufferMinutes   Int            @default(0)
+  // Expanded preview attributes. Null keeps the Phase 4-7 behaviour.
+  maxGuests       Int?
+  sessions        Int?
+  validityDays    Int?
   holds           BookingHold[]
 }
 
@@ -97,40 +110,58 @@ model AvailabilityWindow {
   resource   BookingResource @relation(fields: [resourceId], references: [id])
   startsAt   DateTime        @db.Timestamptz(3)
   endsAt     DateTime        @db.Timestamptz(3)
+  // Optional nightly rate snapshot source for room windows.
+  priceXof   Int?
   holds      BookingHold[]
+  claims     BookingClaim[]
 
   @@unique([resourceId, startsAt])
 }
 
 model BookingHold {
-  id             String             @id @default(uuid()) @db.Uuid
-  guestId        String             @db.Uuid
-  guest          BookingGuest       @relation(fields: [guestId], references: [id])
-  windowId       String             @db.Uuid
-  window         AvailabilityWindow @relation(fields: [windowId], references: [id])
-  variantId      String             @db.Uuid
-  variant        BookingVariant     @relation(fields: [variantId], references: [id])
-  requestKey     String
-  state          HoldState          @default(held)
-  requestedAt    DateTime           @db.Timestamptz(3)
-  expiresAt      DateTime           @db.Timestamptz(3)
-  startsAt       DateTime           @db.Timestamptz(3)
-  serviceEndsAt  DateTime           @db.Timestamptz(3)
-  occupiedUntil  DateTime           @db.Timestamptz(3)
-  units          Int
-  totalXof       Int
-  depositXof     Int
-  balanceXof     Int
-  currency       String             @db.Char(3)
-  depositPercent Int
-  rounding       String
-  holdMinutes    Int
-  policyVersion  String
-  attempts       PaymentAttempt[]
-  booking        Booking?
+  id              String             @id @default(uuid()) @db.Uuid
+  guestId         String             @db.Uuid
+  guest           BookingGuest       @relation(fields: [guestId], references: [id])
+  windowId        String             @db.Uuid
+  window          AvailabilityWindow @relation(fields: [windowId], references: [id])
+  variantId       String             @db.Uuid
+  variant         BookingVariant     @relation(fields: [variantId], references: [id])
+  requestKey      String
+  state           HoldState          @default(held)
+  requestedAt     DateTime           @db.Timestamptz(3)
+  expiresAt       DateTime           @db.Timestamptz(3)
+  startsAt        DateTime           @db.Timestamptz(3)
+  serviceEndsAt   DateTime           @db.Timestamptz(3)
+  occupiedUntil   DateTime           @db.Timestamptz(3)
+  units           Int
+  totalXof        Int
+  depositXof      Int
+  balanceXof      Int
+  currency        String             @db.Char(3)
+  depositPercent  Int
+  rounding        String
+  holdMinutes     Int
+  policyVersion   String
+  // A multi hold keeps every occupied interval in BookingClaim. Its own
+  // window columns then describe the first claim and are never counted.
+  multi           Boolean            @default(false)
+  details         Json?
+  contactHash     String?            @db.Char(64)
+  accountId       String?            @db.Uuid
+  account         CustomerAccount?   @relation(fields: [accountId], references: [id])
+  quoteRevisionId String?            @db.Uuid
+  quoteRevision   QuoteRevision?     @relation(fields: [quoteRevisionId], references: [id])
+  attempts        PaymentAttempt[]
+  booking         Booking?
+  claims          BookingClaim[]
+  entitlement     LessonEntitlement?
+  creditUse       CreditUse?
+  requests        CustomerRequest[]
 
   @@unique([guestId, requestKey])
   @@index([windowId, startsAt, occupiedUntil])
+  @@index([accountId])
+  @@index([contactHash])
 }
 
 model Booking {
@@ -181,4 +212,185 @@ model PaymentEvent {
   evidence   Json?
 
   @@unique([attemptId, kind])
+}
+
+enum QuoteStatus {
+  requested
+  sent
+  accepted
+  declined
+  expired
+}
+
+enum AccessPurpose {
+  sign_in
+  guest_access
+}
+
+enum CustomerRequestKind {
+  change
+  cancel
+  refund_review
+}
+
+enum CustomerRequestStatus {
+  received
+  refused
+}
+
+model BookingClaim {
+  id            String             @id @default(uuid()) @db.Uuid
+  holdId        String             @db.Uuid
+  hold          BookingHold        @relation(fields: [holdId], references: [id])
+  windowId      String             @db.Uuid
+  window        AvailabilityWindow @relation(fields: [windowId], references: [id])
+  startsAt      DateTime           @db.Timestamptz(3)
+  occupiedUntil DateTime           @db.Timestamptz(3)
+  units         Int
+  priceXof      Int
+  creditUse     CreditUse?
+
+  @@unique([holdId, windowId, startsAt])
+  @@index([windowId, startsAt, occupiedUntil])
+}
+
+model CustomerAccount {
+  id           String              @id @default(uuid()) @db.Uuid
+  emailHash    String              @unique @db.Char(64)
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+  holds        BookingHold[]
+  sessions     AccountSession[]
+  quotes       Quote[]
+  entitlements LessonEntitlement[]
+}
+
+model AccountSession {
+  id        String          @id @default(uuid()) @db.Uuid
+  tokenHash String          @unique @db.Char(64)
+  accountId String          @db.Uuid
+  account   CustomerAccount @relation(fields: [accountId], references: [id])
+  expiresAt DateTime        @db.Timestamptz(3)
+  createdAt DateTime        @default(now()) @db.Timestamptz(3)
+}
+
+model AccessToken {
+  id        String        @id @default(uuid()) @db.Uuid
+  tokenHash String        @unique @db.Char(64)
+  purpose   AccessPurpose
+  emailHash String        @db.Char(64)
+  holdId    String?       @db.Uuid
+  quoteId   String?       @db.Uuid
+  next      String?
+  expiresAt DateTime      @db.Timestamptz(3)
+  usedAt    DateTime?     @db.Timestamptz(3)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+}
+
+model GuestGrant {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique @db.Char(64)
+  emailHash String   @db.Char(64)
+  holdId    String?  @db.Uuid
+  quoteId   String?  @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+}
+
+model Quote {
+  id              String           @id @default(uuid()) @db.Uuid
+  reference       String           @unique
+  guestId         String           @db.Uuid
+  guest           BookingGuest     @relation(fields: [guestId], references: [id])
+  accountId       String?          @db.Uuid
+  account         CustomerAccount? @relation(fields: [accountId], references: [id])
+  contactHash     String           @db.Char(64)
+  service         String
+  locale          String
+  request         Json
+  status          QuoteStatus      @default(requested)
+  currentRevision Int              @default(0)
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+  revisions       QuoteRevision[]
+
+  @@index([contactHash])
+}
+
+model QuoteRevision {
+  id         String        @id @default(uuid()) @db.Uuid
+  quoteId    String        @db.Uuid
+  quote      Quote         @relation(fields: [quoteId], references: [id])
+  number     Int
+  totalXof   Int
+  validUntil DateTime      @db.Timestamptz(3)
+  lines      Json
+  items      Json
+  note       String?
+  sentAt     DateTime      @db.Timestamptz(3)
+  holds      BookingHold[]
+
+  @@unique([quoteId, number])
+}
+
+model LessonEntitlement {
+  id           String           @id @default(uuid()) @db.Uuid
+  sourceHoldId String           @unique @db.Uuid
+  sourceHold   BookingHold      @relation(fields: [sourceHoldId], references: [id])
+  guestId      String           @db.Uuid
+  guest        BookingGuest     @relation(fields: [guestId], references: [id])
+  accountId    String?          @db.Uuid
+  account      CustomerAccount? @relation(fields: [accountId], references: [id])
+  discipline   String
+  credits      Int
+  validUntil   DateTime         @db.Timestamptz(3)
+  createdAt    DateTime         @db.Timestamptz(3)
+  uses         CreditUse[]
+}
+
+model CreditUse {
+  id            String            @id @default(uuid()) @db.Uuid
+  entitlementId String            @db.Uuid
+  entitlement   LessonEntitlement @relation(fields: [entitlementId], references: [id])
+  holdId        String?           @unique @db.Uuid
+  hold          BookingHold?      @relation(fields: [holdId], references: [id])
+  claimId       String?           @unique @db.Uuid
+  claim         BookingClaim?     @relation(fields: [claimId], references: [id])
+  requestKey    String
+  reference     String            @unique
+  createdAt     DateTime          @db.Timestamptz(3)
+
+  @@unique([entitlementId, requestKey])
+}
+
+model CustomerRequest {
+  id        String                @id @default(uuid()) @db.Uuid
+  holdId    String                @db.Uuid
+  hold      BookingHold           @relation(fields: [holdId], references: [id])
+  kind      CustomerRequestKind
+  status    CustomerRequestStatus
+  reason    String
+  createdAt DateTime              @db.Timestamptz(3)
+
+  @@unique([holdId, kind])
+}
+
+// Private preview delivery. Nothing here is ever sent. Recipients are masked.
+model PreviewOutbox {
+  id        String   @id @default(uuid()) @db.Uuid
+  kind      String
+  recipient String
+  locale    String
+  subject   String
+  body      String
+  link      String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+}
+
+model AlertSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  kind      String
+  emailHash String   @db.Char(64)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([kind, emailHash])
 }

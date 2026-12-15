@@ -1,3 +1,4 @@
+import {memberCheckout} from './account-helper';
 import {PrismaClient} from '@prisma/client';
 import AxeBuilder from '@axe-core/playwright';
 import {expect,test,type Page} from '@playwright/test';
@@ -22,8 +23,8 @@ async function workshop(page:Page,locale:'fr'|'en',treatment:string,skip:number)
 }
 
 async function pay(page:Page,method:string,guest=false) {
-  await click(page,guest?'guest':'member');
-  if(guest)await click(page,'details');
+  if(guest){await click(page,'guest');await click(page,'details');}
+  else await memberCheckout(page);
   await click(page,'payment');
   await state(page,'payment');
   await expect(page.getByRole('radio')).toHaveCount(3);

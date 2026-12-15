@@ -1,3 +1,4 @@
+import {memberCheckout} from './account-helper';
 import { PrismaClient, type PaymentMethod } from '@prisma/client';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
@@ -30,8 +31,8 @@ async function table(page: Page, offset: number, locale: 'fr'|'en' = 'fr') {
 }
 
 async function pay(page: Page, method: PaymentMethod, member = false) {
-  await intent(page,member?'member':'guest').click();
-  if (!member) await intent(page,'details').click();
+  if (member) await memberCheckout(page);
+  else { await intent(page,'guest').click(); await intent(page,'details').click(); }
   await intent(page,'payment').click();
   await state(page,'payment');
   await expect(page.getByRole('radio')).toHaveCount(3);
@@ -41,7 +42,7 @@ async function pay(page: Page, method: PaymentMethod, member = false) {
     expect((await edit.boundingBox())!.y).toBeGreaterThan((await intent(page,'pay').boundingBox())!.y);
     await intent(page,'pay').focus();
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('link',{name:/Confidentialité/}).first()).toBeFocused();
+    await expect(page.getByRole('button',{name:/Confidentialité/}).first()).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(edit).toBeFocused();
   }

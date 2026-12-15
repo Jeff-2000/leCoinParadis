@@ -1,3 +1,4 @@
+import {localizedNext,safeNext} from '@/server/account/access';
 import {LegalPage} from '@/components/public-pages/legal';
 import {Lesson,StayRequest} from '@/components/public-pages/requests';
 import {experienceCategory} from '@/components/brand-pages/discovery';
@@ -13,7 +14,16 @@ import {isLocale, translator} from '@/i18n/locales';
 import {shellAlternates,shellKeys,shellPath,shellRouteAt,shellRoutes} from '@/i18n/shell-routes';
 import {RestaurantFlow} from '@/components/restaurant';
 import {stageAt,stagePath} from '@/i18n/restaurant-routes';
+import {AccountFlow} from '@/components/account/AccountFlow';
+import {accountViewAt} from '@/i18n/account-routes';
+import {expandedEnabled} from '@/server/booking/expanded';
 import styles from '../smoke.module.css';
+
+// Account and retrieval views exist only in the private expanded preview.
+function accountAt(locale:Locale,destination:string[]) {
+  if(!expandedEnabled() || destination[0]!==shellRoutes.bookings[locale])return undefined;
+  return accountViewAt(locale,destination.slice(1));
+}
 
 const catalogueRoutes:readonly CatalogueKind[]=['treatment','spa'];
 
@@ -32,6 +42,7 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
   const {locale,destination}=await params;
   if(!isLocale(locale)) notFound();
   const path='/'+locale+'/'+destination.join('/');
+  if(accountAt(locale,destination))return {title:(locale==='fr'?'Mon espace':'My bookings')+' · Le Coin Paradis'};
   const stage=stageAt(locale,path);
   if(stage && stage!=='table' && stage!=='book' && stage!=='salon'){
     const fr=stagePath('fr',stage),en=stagePath('en',stage);
@@ -54,13 +65,19 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
 export function generateStaticParams({params}: {params:{locale:string}}) {
   const {locale}=params;
   if(!isLocale(locale)) return [];
-  return shellKeys.filter(key=>key!=='book'&&key!=='table'&&key!=='treatmentRequest'&&key!=='home'&&key!=='contact'&&key!=='enquiry'&&key!=='upcoming'&&key!=='studio'&&key!=='vehicles'&&key!=='quote').map(key=>({destination:shellRoutes[key][locale].split('/')}));
+  return shellKeys.filter(key=>key!=='book'&&key!=='table'&&key!=='treatmentRequest'&&key!=='home'&&key!=='contact'&&key!=='enquiry'&&key!=='upcoming'&&key!=='studio'&&key!=='vehicles'&&key!=='quote'&&key!=='bookings').map(key=>({destination:shellRoutes[key][locale].split('/')}));
 }
 
 export default async function Destination({params,searchParams}: Props) {
   const {locale,destination}=await params;
   if(!isLocale(locale)) notFound();
   const path='/'+locale+'/'+destination.join('/');
+  const view=accountAt(locale,destination);
+  if(view){
+    const search=await searchParams;
+    const query=new URLSearchParams(Object.entries(search).flatMap(([key,value])=>typeof value==='string'?[[key,value.slice(0,200)]]:[]));
+    return <AccountFlow locale={locale} view={view} query={query}/>;
+  }
   const stage=stageAt(locale,path);
   if(stage)return <RestaurantFlow locale={locale} stage={stage} search={await searchParams}/>;
   const match=catalogueAt(locale,path);
@@ -76,7 +93,14 @@ export default async function Destination({params,searchParams}: Props) {
   }
   const route=shellRouteAt(locale,path);
   if(!route) notFound();
-  if(route==='legal'||route==='privacy'||route==='terms'||route==='cookies')return <Shell locale={locale} route={route}><LegalPage locale={locale} route={route}/></Shell>;
+  if(route==='legal'||route==='privacy'||route==='terms'||route==='cookies'){
+    // A validated same-site return path restores the exact checkout or account step.
+    const from=safeNext(firstValue(await searchParams,'from'),'');
+    const other=locale==='fr'?'en':'fr';
+    const alternate=localizedNext(from,other,'');
+    const languageHref=shellPath(other,route)+(alternate?'?'+new URLSearchParams({from:alternate}):'');
+    return <Shell locale={locale} route={route} languageHref={languageHref}><LegalPage locale={locale} route={route} from={from}/></Shell>;
+  }
   if(route==='nights') {
     const search=await searchParams;
     const query=new URLSearchParams();

@@ -31,9 +31,9 @@ export const art = {
   vehicles: editorialImage('vehicles'),
 };
 export const services = {
-  restaurant: {icon:'utensils', eyebrow:'t/399', image:images.restaurant, detail:art.dining, signature:['Saveurs','Flavours'], action:'t/282', destination:'table'},
-  beauty: {icon:'scissors', eyebrow:'t/143', image:images.beauty, detail:art.salon, signature:['Éclat','Glow'], action:'t/057', destination:'treatment'},
-  wellness: {icon:'lotus', eyebrow:'t/048', image:art.wellness, signature:['Pause','Pause'], action:'t/204', destination:'spa'},
-  stays: {icon:'bed', eyebrow:'t/168', image:art.stays, signature:['Séjour','Stay'], action:'t/107', destination:'nights'},
-  music: {icon:'music', eyebrow:'t/235', image:art.music, signature:['Accords','Chords'], action:'t/500', destination:'enquiry'},
-} as const satisfies Record<Service,{icon:IconName; eyebrow:string; image:EditorialImage; detail?:EditorialImage; signature:readonly [string,string]; action:string; destination:string}>;
+  restaurant: {icon:'utensils', eyebrow:'t/399', image:images.restaurant, detail:art.dining, signature:['Saveurs','Flavours'], band:['Saveurs','Flavours'], action:'t/282', destination:'table'},
+  beauty: {icon:'scissors', eyebrow:'t/143', image:images.beauty, detail:art.salon, signature:['Éclat','Glow'], band:['Éclat','Glow'], action:'t/057', destination:'treatment'},
+  wellness: {icon:'lotus', eyebrow:'t/048', image:art.wellness, signature:['Pause','Pause'], band:['Sérénité','Serenity'], action:'t/204', destination:'spa'},
+  stays: {icon:'bed', eyebrow:'t/168', image:art.stays, signature:['Séjour','Stay'], band:['Repos','Rest'], action:'t/107', destination:'nights'},
+  music: {icon:'music', eyebrow:'t/235', image:art.music, signature:['Accords','Chords'], band:['Harmonie','Harmony'], action:'t/500', destination:'enquiry'},
+} as const satisfies Record<Service,{icon:IconName; eyebrow:string; image:EditorialImage; detail?:EditorialImage; signature:readonly [string,string]; band:readonly [string,string]; action:string; destination:string}>;

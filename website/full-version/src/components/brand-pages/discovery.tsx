@@ -28,8 +28,8 @@ function ExperienceCard({locale,route,number,status}: {locale:Locale; route:Serv
   return <article data-reveal className={s.experienceCard}>
     {current && <Visual image={current.image} position={route==='beauty'?'50% 58%':undefined}/>}
     <div className={s.cardBody}>
-      <p className="cp-eyebrow">{number&&<span className={s.cardNumber}>{String(number).padStart(2,'0')}</span>}
-        <Icon name={current?.icon??'hourglass'} size={17}/>{status??'Le Coin Paradis'}</p>
+      <p className={s.cardMeta}>{number&&<span className={'cp-eyebrow '+s.cardNumber}>{String(number).padStart(2,'0')}</span>}
+        <span className={'cp-small '+s.status}><Icon name={current?.icon??'hourglass'} size={16}/>{status??'Le Coin Paradis'}</span></p>
       <h3 className="cp-heading-2">{t(shellRoutes[route].label)}</h3>
       <p className="cp-body">{summaries(locale)[route]}</p>
       <Link href={shellPath(locale,route)} aria-label={l('Découvrir · ','Explore · ')+t(shellRoutes[route].label)}>{l('Découvrir','Explore')}</Link>
@@ -53,7 +53,7 @@ export function Home({locale}: {locale:Locale}) {
         <ActionLink className={s.homeCompactAction} href={book} data-shell-dialog="book-dialog">{t('t/279')}</ActionLink>
         <Link href={venueShell.directionsHref} icon="arrow-up-right">{t('t/363')}</Link>
       </>}
-      media={<Visual image={images.hero} signature="Paradis" priority className={s.homeVisual}/>}/>
+      media={<Visual image={images.hero} priority className={s.homeVisual}/>}/>
     <div className={[s.container,s.homeFollow].join(' ')}>
       <Link href={shellPath(locale,'experiences')}>{l('Explorer nos univers','Explore our experiences')}</Link>
     </div>

@@ -2,6 +2,7 @@ import {test,expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {shellPath,shellRouteAt} from '../../src/i18n/shell-routes';
 import {locales} from '../../src/i18n/locales';
+import {treatmentAt} from '../../src/content/catalogue';
 import limits from '../../budgets.json';
 
 const publicPages=['home','experiences','venue','restaurant','beauty','wellness','stays','music','upcoming','contact'] as const;
@@ -29,7 +30,8 @@ for (const width of widths) for (const locale of locales) for (const colorScheme
         const links=await main.locator('a[href]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('href')!));
         expect(links.length).toBeGreaterThan(0);
         for(const href of links.filter(href=>href.startsWith('/'+locale+'/')||href==='/'+locale)) {
-          expect(shellRouteAt(locale,new URL(href,'http://127.0.0.1').pathname),href).toBeTruthy();
+          const path=new URL(href,'http://127.0.0.1').pathname;
+          expect(shellRouteAt(locale,path)??treatmentAt(locale,path,'treatment')??treatmentAt(locale,path,'spa'),href).toBeTruthy();
         }
         const smallTargets=await main.locator('a, button, summary').evaluateAll(nodes=>nodes.flatMap(node=>{
           const rect=node.getBoundingClientRect();
@@ -81,17 +83,23 @@ test('no JavaScript or WebGL needed for public booking entry',async ({browser,ba
   await page.close();
 });
 
-test('sections reveal once on scroll and stay visible without motion',async ({page})=>{
-  const states=()=>page.locator('[data-reveal]').evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).opacity));
+test('editorial reveals follow scroll and retain a static reduced-motion view',async ({page})=>{
+  const section=page.locator('#carte [data-reveal]').first();
+  const opacity=()=>section.evaluate(node=>Number(getComputedStyle(node).opacity));
   await page.setViewportSize({width:1440,height:900});
-  await page.goto('/fr');
-  expect((await states()).every(opacity=>opacity==='1')).toBe(true);
+  await page.goto('/fr/restaurant');
+  await expect(section).toHaveCSS('opacity','1');
+  await expect(page.locator('.cp-cursor')).toHaveCount(0);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.reload();
-  expect(await states()).toContain('0');
-  const height=await page.evaluate(()=>document.documentElement.scrollHeight);
-  for(let y=0;y<height;y+=400) { await page.mouse.wheel(0,400); await page.waitForTimeout(80); }
-  await expect.poll(async()=>(await states()).every(opacity=>opacity==='1')).toBe(true);
+  await expect(page.getByRole('heading',{level:1})).toHaveCSS('animation-name','none');
+  await expect(page.locator('#carte [data-watermark]')).toHaveAttribute('aria-hidden','true');
+  await expect(page.locator('.cp-cursor')).toHaveCount(1);
+  await expect.poll(opacity).toBeLessThan(.05);
+  await section.evaluate(node=>node.scrollIntoView({block:'center'}));
+  await expect.poll(opacity).toBeGreaterThan(.98);
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await expect.poll(opacity).toBeLessThan(.05);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
 });
 

@@ -1,3 +1,4 @@
+import {memberCheckout} from './account-helper';
 import { PrismaClient } from '@prisma/client';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -21,7 +22,7 @@ test('declined payment offers a new seating when retry capacity is gone', async 
   await expect(flow(page, 'checkout')).toBeVisible();
   const holdId = await page.locator('input[name=holdId]').inputValue();
 
-  await intent(page, 'member').click();
+  await memberCheckout(page);
   await intent(page, 'payment').click();
   await intent(page, 'pay').click();
   await expect(flow(page, 'pending')).toBeVisible();

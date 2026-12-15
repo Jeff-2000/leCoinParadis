@@ -34,3 +34,5 @@
   border:var(--cp-stroke-hairline) solid var(--cp-border-strong);
   border-radius:var(--cp-radius-sm);
 }
+:global(html:lang(en)) .fr,:global(html:not(:lang(en))) .en{display:none}
+.fr,.en{display:contents}

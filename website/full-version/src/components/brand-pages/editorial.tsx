@@ -18,19 +18,13 @@ export function SectionTitle({label,title,children}: {label?:string; title:strin
   </div>;
 }
 
-export function Visual({image,priority=false,className,position,signature}: {
-  image:EditorialImage; priority?:boolean; className?:string; position?:string; signature?:string;
+export function Visual({image,priority=false,className,position,caption=true}: {
+  image:EditorialImage; priority?:boolean; className?:string; position?:string; caption?:boolean;
 }) {
   const source='/editorial/'+image.name;
   const files=source+'-480.webp 480w, '+source+'.webp '+image.width+'w';
   const sizes='(min-width: 1024px) 44vw, (min-width: 768px) 84vw, 90vw';
   return <figure data-generated className={[s.visual,className].filter(Boolean).join(' ')}>
-    {signature && <>
-      <Signature word={signature} kind="home"/>
-      {/* The same file, cut to the glass, so the word reads behind it. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <div className={s.glassDome} aria-hidden="true"><img src={source+'.webp'} srcSet={files} sizes={sizes} alt=""/></div>
-    </>}
     <div className={s.media}>
       {/* Native image keeps editorial assets outside the client JS budget. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -38,21 +32,22 @@ export function Visual({image,priority=false,className,position,signature}: {
         data-editorial-hero={priority || undefined} fetchPriority={priority?'high':undefined}
         loading={priority?'eager':'lazy'} decoding={priority?'auto':'async'}/>
     </div>
-    <figcaption className="cp-small"><span lang="fr">Visuel généré</span> / <span lang="en">Generated visual</span></figcaption>
+    {caption && <figcaption className="cp-small"><span lang="fr">Visuel généré</span> / <span lang="en">Generated visual</span></figcaption>}
   </figure>;
 }
 
-export function Hero({label,title,description,signature,actions,media,context,home=false}: {
-  label:string; title:string; description:string; signature:string; actions:ReactNode; media:ReactNode; context?:ReactNode; home?:boolean;
+export function Hero({label,title,description,signature,actions,media,context,chips,home=false}: {
+  label:string; title:string; description:string; signature:string; actions:ReactNode; media:ReactNode; context?:ReactNode; chips?:ReactNode; home?:boolean;
 }) {
   return <div className={s.container}>
     <section className={[s.hero,home?s.homeHero:s.serviceHero].join(' ')}>
+      <Signature word={signature} kind={home?'home':'hero'}/>
       <div className={s.heroCopy}>
-        {!home && <Signature word={signature}/>}
         {context}
         <p className="cp-eyebrow">{label}</p>
         <h1 className={home?'cp-display-xl':'cp-display-l'}>{title}</h1>
         <p className="cp-body-l">{description}</p>
+        {chips && <ul className={s.chips}>{chips}</ul>}
         <div className={s.heroActions}>{actions}</div>
       </div>
       {media}
@@ -60,15 +55,17 @@ export function Hero({label,title,description,signature,actions,media,context,ho
   </div>;
 }
 
-export function Intro({label,title,description,signature,children,inverse=false}: {
-  label:string; title:string; description:string; signature:string; children?:ReactNode; inverse?:boolean;
+export function Intro({label,title,description,signature,children,aside,copyClassName,inverse=false}: {
+  label:string; title:string; description:string; signature:string; children?:ReactNode; aside?:ReactNode;
+  copyClassName?:string; inverse?:boolean;
 }) {
   return <section data-inverse={inverse||undefined} className={[s.intro,inverse?s.inverse:''].join(' ')}>
-    <div className={[s.container,s.introCopy].join(' ')}>
+    <div className={[s.container,s.introCopy,copyClassName].filter(Boolean).join(' ')}>
       <p className="cp-eyebrow">{label}</p>
       <h1 className="cp-display-xl">{title}</h1>
       <p className="cp-body-l">{description}</p>
       {children && <div className={s.actions}>{children}</div>}
+      {aside}
       <Signature word={signature} kind="intro"/>
     </div>
   </section>;

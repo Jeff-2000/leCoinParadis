@@ -4,8 +4,7 @@ import {FooterFrame,FooterHours,DesignerCredit} from '@/components/controls/chro
 import {ActionLink,Link} from '@/components/controls/actions';
 import {copy} from '@/components/controls/labels';
 import {Icon} from '@/components/Icon';
-import {Signature} from '@/components/brand-pages/Signature';
-import {venueShell} from '@/config/venue-shell';
+import {venueShell,venueSocials} from '@/config/venue-shell';
 import {ShellHeader,ShellLanguage} from './ShellHeader';
 import styles from './shell.module.css';
 
@@ -34,7 +33,7 @@ export function Shell({locale,route,children,languageHref}: {locale:Locale; rout
   </div>;
   return <>
     <a href="#main-content" className={'cp-label '+styles.skip}>{french?'Aller au contenu':'Skip to content'}</a>
-    <header data-shell-header className={styles.shellHeader}>
+    <header data-shell-header className={styles.shellHeader} suppressHydrationWarning>
       <ShellHeader {...shared} home={shellPath(locale,'home')} links={links} bookingHref={shellPath(locale,'book')}
         glass={route==='home'} booking={<div className={styles.menuActions}>{actions}</div>} visit={visit}
         choices={<div className={styles.choices}>{choices.map(choice=>
@@ -53,14 +52,27 @@ export function Shell({locale,route,children,languageHref}: {locale:Locale; rout
       <FooterFrame slogan={t('t/522')} exploreTitle={t('t/149')} visitTitle={t('t/223')}
         links={links.slice(1,6).map(link=><Link key={link.href} href={link.href} tone="footer" icon={null}>{t(link.label)}</Link>)}
         legal={legal.map(link=><Link key={link.href} href={link.href} tone="footer" icon={null}>{t(link.label)}</Link>)}
-        visit={visit} language={<ShellLanguage locale={locale} href={shared.languageHref}/>}
+        visit={<>{visit}<div className={styles.venueSocial}>
+          <p className="cp-small">{french?'Réseaux sociaux du lieu':'Venue social channels'}</p>
+          <ul>{venueSocials.map(({icon,label,href})=><li key={icon}>
+            {href ? <a href={href} aria-label={label}><Icon name={icon} size={19}/></a> :
+              <span><Icon name={icon} size={19} label={label}/></span>}
+          </li>)}</ul>
+          {venueSocials.some(channel=>!channel.href)&&<p className="cp-small">{french?'Liens officiels à venir':'Official links coming soon'}</p>}
+        </div></>} language={<ShellLanguage locale={locale} href={shared.languageHref}/>}
         booking={<><ActionLink kind="secondary" href={shellPath(locale,'table')}>{t('t/282')}</ActionLink>
           <ActionLink kind="outline" href={shellPath(locale,'treatment')}>{t('t/057')}</ActionLink></>}
         hours={hours} credit={<DesignerCredit locale={locale}/>}
         notice="© 2026 Le Coin Paradis" compact={usesCompactFooter(route)}/>
-      {!usesCompactFooter(route) && <div className={styles.closing}><Signature word="Paradis" kind="closing"/></div>}
+      {!usesCompactFooter(route) && <Slogan text={french?'Au Coin Paradis, vivez l’Exceptionnel\u202f!':'At Le Coin Paradis, live the Exceptional!'}/>}
     </footer>
   </>;
+}
+
+/** The footer watermark: the house line, travelling endlessly from left to right. Decorative. */
+function Slogan({text}: {text:string}) {
+  const run=<span>{[0,1,2].map(i=><span key={i} data-text={text}><span className={styles.sloganStar}/></span>)}</span>;
+  return <div className={styles.slogan} aria-hidden="true"><div className={styles.sloganTrack}>{run}{run}</div></div>;
 }
 
 function usesCompactFooter(route?: ShellRoute) {

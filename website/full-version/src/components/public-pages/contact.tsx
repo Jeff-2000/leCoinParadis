@@ -1,5 +1,5 @@
 import {ActionLink,Link} from '@/components/controls/actions';
-import {Hero,MapCard,SectionTitle,VenueFacts} from '@/components/brand-pages/editorial';
+import {Hero,SectionTitle,VenueFacts} from '@/components/brand-pages/editorial';
 import {bilingual} from '@/components/brand-pages/content';
 import {business} from '@/config/business';
 import {venueShell} from '@/config/venue-shell';
@@ -8,6 +8,9 @@ import {shellPath} from '@/i18n/shell-routes';
 import {catalogue,firstValue,type Search} from '@/content/catalogue';
 import {validDay} from '@/components/booking/calendar-dates';
 import {ReviewSection} from './ReviewSection';
+import {ContactMap} from './ContactMap';
+import {QuoteRequest} from '@/components/journeys/QuoteRequest';
+import {expandedEnabled} from '@/server/booking/expanded';
 import s from '@/components/brand-pages/brand.module.css';
 
 export function Contact({locale,entry='contact',search={}}: {locale:Locale;entry?:'contact'|'enquiry'|'quote';search?:Search}) {
@@ -23,6 +26,11 @@ export function Contact({locale,entry='contact',search={}}: {locale:Locale;entry
   const lessonTitle=lesson==='piano'?'Piano':lesson==='singing'?l('Chant','Singing'):null;
   const lessonInfo=lessonTitle&&(format==='single'||format==='package')?lessonTitle+' · '+(format==='single'?
     l('Séance individuelle','Single lesson'):l('Forfait','Package')):null;
+  const context=treatment?treatment[locale]:dateInfo??lessonInfo??group;
+  const dateLabel=new Intl.DateTimeFormat(l('fr-FR','en-GB'),{dateStyle:'long',timeZone:'Africa/Abidjan'});
+  const initialMessage=treatment?l('Prestation : ','Treatment: ')+treatment[locale]:dateInfo?
+    [l('Arrivée : ','Arrival: ')+dateLabel.format(new Date(arrival)),l('Départ : ','Departure: ')+dateLabel.format(new Date(departure))].join('\n'):
+    lessonInfo?l('Cours : ','Lesson: ')+lessonInfo:group??undefined;
   return <>
     <Hero label={t('t/015')} title={t('t/350')} signature={l('Accès','Visit')}
       description={business.location}
@@ -30,7 +38,7 @@ export function Contact({locale,entry='contact',search={}}: {locale:Locale;entry
         <ActionLink href={venueShell.directionsHref}>{t('t/363')}</ActionLink>
         <ActionLink href={venueShell.phoneHref} kind="secondary">{t('t/032')}</ActionLink>
       </>}
-      media={<MapCard locale={locale}/>}/>
+      media={<ContactMap locale={locale}/>}/>
     <section className={[s.container,s.listSection].join(' ')}>
       <SectionTitle title={l('Préparer votre visite','Plan your visit')}/>
       <VenueFacts locale={locale} showDress/>
@@ -46,10 +54,11 @@ export function Contact({locale,entry='contact',search={}}: {locale:Locale;entry
       </div>
       <div>
         <p className="cp-small">{l('Formulaire de démonstration. Utilisez des coordonnées fictives.','Preview form. Use fictional contact details.')}</p>
-        {(treatment||dateInfo||lessonInfo||group)&&<p className="cp-label">
-          {treatment?treatment[locale]:dateInfo??lessonInfo??group}
-        </p>}
-        <ReviewSection kind="contact" locale={locale} permalink={shellPath(locale,entry)}/>
+        {context&&<p className="cp-label">{context}</p>}
+        {entry==='quote'&&expandedEnabled()?<QuoteRequest locale={locale} issue={firstValue(search,'issue')||null}
+          context={context}
+          service={treatment?'beauty':dateInfo?'stay':lessonInfo?'lesson':group?'restaurant':firstValue(search,'service')||undefined}/>:
+          <ReviewSection kind="contact" locale={locale} permalink={shellPath(locale,entry)} initialMessage={initialMessage}/>}
       </div>
     </section>
   </>;

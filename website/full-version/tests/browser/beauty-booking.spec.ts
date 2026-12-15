@@ -1,3 +1,4 @@
+import {memberCheckout} from './account-helper';
 import {PrismaClient, type PaymentMethod} from '@prisma/client';
 import AxeBuilder from '@axe-core/playwright';
 import {expect,test,type Page} from '@playwright/test';
@@ -25,8 +26,8 @@ async function choose(page:Page,date:string,locale:'fr'|'en',treatment=hair,leng
 }
 
 async function pay(page:Page,method:PaymentMethod,member=false){
-  await click(page,member?'member':'guest');
-  if(!member)await click(page,'details');
+  if(member)await memberCheckout(page);
+  else{await click(page,'guest');await click(page,'details');}
   await click(page,'payment');
   await state(page,'payment');
   await expect(page.getByRole('radio')).toHaveCount(3);

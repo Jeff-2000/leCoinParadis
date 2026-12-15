@@ -17,13 +17,18 @@ test('beauty index and restaurant dessert menu use the approved selection',async
   await expect(page.locator('#familles li')).toHaveCount(11);
   await page.goto('/fr/restaurant#carte');
   await expect(page.locator('#carte li')).toHaveCount(4);
-  await expect(page.locator('#carte').getByText('Tarif à valider')).toHaveCount(4);
+  await expect(page.locator('#carte').getByText('Tarifs à valider par la direction.')).toHaveCount(1);
 });
 
 test('legal pages provide contents and a readable print layout',async({page})=>{
   await page.goto('/en/cookies');
-  await expect(page.getByRole('navigation',{name:'Contents'}).getByRole('link')).toHaveCount(2);
-  await expect(page.getByRole('main')).toContainText('This site stores only your appearance preference in the current browser tab.');
+  const contents=page.getByRole('navigation',{name:'Contents'});
+  await expect(contents.getByRole('link')).toHaveCount(4);
+  await expect(contents.getByRole('link',{name:'Interactive map'})).toHaveAttribute('href','#carte');
+  // The page lists the cookies the booking flow really sets; appearance stays in tab storage.
+  await expect(page.getByRole('main')).toContainText('cp-visit');
+  await expect(page.getByRole('main')).toContainText('Your appearance preference is kept only in the current tab’s storage, not in a cookie.');
+  await expect(page.locator('#carte')).toContainText('loads external content when you choose to open it');
   await page.emulateMedia({media:'print'});
   await expect(page.locator('[data-shell-header]')).toBeHidden();
   await expect(page.getByRole('heading',{level:1})).toBeVisible();
